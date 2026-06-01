@@ -72,20 +72,26 @@ export default function Welcome({ setTab }) {
               </button>
             </div>
 
-            {/* Founder card */}
-            <div>
-              <div className="pull-quote">
+            {/* Image and Founder card */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
+              <div style={{ width: '100%', borderRadius: '4px', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.08)' }}>
+                <img src="/purpose-image.png" alt="Our Purpose at Harrington House" style={{ width: '100%', display: 'block', objectFit: 'cover', maxHeight: '350px' }} />
+              </div>
+
+              <div>
+                <div className="pull-quote">
                 "I have taught at Oxford, collaborated with colleagues in Barcelona and Bordeaux, and trained hundreds of educators. Yet nothing has moved me more profoundly than the work we are building together at Harrington House."
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.25rem', background: 'var(--cream)', border: '1px solid var(--border)' }}>
                 <div style={{ width: 56, height: 56, borderRadius: '50%', border: '2px solid var(--gold)', overflow: 'hidden', flexShrink: 0 }}>
-                  <img src="/dr-kateb.jpeg" alt="Dr Nadir Kateb" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }} />
+                  <img src="/nadir-kateb.jpeg" alt="Dr Nadir Kateb" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }} />
                 </div>
                 <div>
                   <div style={{ fontFamily: 'var(--font-ui)', fontSize: '0.75rem', letterSpacing: '0.1em', color: 'var(--navy)', fontWeight: 600 }}>DR. NADIR KATEB</div>
                   <div style={{ fontFamily: 'var(--font-body)', fontSize: '0.875rem', color: 'var(--ink-muted)', fontStyle: 'italic', marginTop: 2 }}>Founder & Head Teacher</div>
                   <div style={{ fontFamily: 'var(--font-body)', fontSize: '0.8rem', color: 'var(--ink-light)', marginTop: 2 }}>Oxford · Barcelona · Bordeaux · Dubai</div>
                 </div>
+              </div>
               </div>
             </div>
           </div>
@@ -126,8 +132,15 @@ export default function Welcome({ setTab }) {
       </section>
 
       {/* CTA band */}
-      <section style={{ background: 'var(--navy)', padding: '5rem 0' }}>
-        <div className="container text-center">
+      <section style={{ 
+        position: 'relative',
+        background: 'url(/cta-image.png) center/cover no-repeat',
+        padding: '6rem 0'
+      }}>
+        {/* Dark overlay */}
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.95))' }} />
+        
+        <div className="container text-center" style={{ position: 'relative', zIndex: 1 }}>
           <span className="eyebrow" style={{ color: 'var(--gold)' }}>Open Admissions</span>
           <h2 className="heading-lg" style={{ color: 'white', margin: '1rem 0 0.75rem' }}>
             Your Journey Begins Here

@@ -76,8 +76,16 @@ export default function Volunteer({ setTab }) {
 
   return (
     <>
-      <section style={{ background: 'var(--navy)', padding: '5rem 0 4rem', borderBottom: '3px solid var(--gold)' }}>
-        <div className="container">
+      <section style={{ 
+        position: 'relative',
+        background: 'url(/volunteer-header.png) center/cover no-repeat',
+        padding: '7rem 0 5rem', 
+        borderBottom: '3px solid var(--gold)' 
+      }}>
+        {/* Dark overlay */}
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to right, rgba(15, 23, 42, 0.95) 0%, rgba(15, 23, 42, 0.7) 100%)' }} />
+
+        <div className="container" style={{ position: 'relative', zIndex: 1 }}>
           <span className="eyebrow" style={{ color: 'var(--gold)' }}>Join Our Team</span>
           <h1 className="heading-xl" style={{ color: 'white', marginTop: '0.5rem', maxWidth: 600 }}>Volunteer Opportunities</h1>
           <span className="rule-gold" style={{ marginTop: '1.5rem' }} />
@@ -102,13 +110,18 @@ export default function Volunteer({ setTab }) {
                 Harrington House is committed to investing in the people who invest in us. We offer a clear, structured pathway for volunteers who wish to develop professionally — from access to our TOT and Teacher Training programmes to direct mentorship from Dr. Kateb and priority consideration for paid positions as they become available.
               </p>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              {['Access to free certified courses (TOT & Teacher Training)', 'Direct mentorship from Dr. Nadir Kateb', 'Observation and co-teaching opportunities', 'Priority pathway to paid roles', 'An international reference letter upon completion'].map((b, i) => (
-                <div key={i} style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', padding: '0.9rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)' }}>
-                  <CheckCircle size={16} style={{ color: 'var(--gold)', flexShrink: 0, marginTop: 2 }} />
-                  <span style={{ fontSize: '0.95rem' }}>{b}</span>
-                </div>
-              ))}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+              <div style={{ width: '100%', borderRadius: '4px', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.08)' }}>
+                <img src="/invest-community.png" alt="Volunteer working with a student" style={{ width: '100%', display: 'block', objectFit: 'cover', maxHeight: '300px' }} />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {['Access to free certified courses (TOT & Teacher Training)', 'Direct mentorship from Dr. Nadir Kateb', 'Observation and co-teaching opportunities', 'Priority pathway to paid roles', 'An international reference letter upon completion'].map((b, i) => (
+                  <div key={i} style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', padding: '0.9rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)' }}>
+                    <CheckCircle size={16} style={{ color: 'var(--gold)', flexShrink: 0, marginTop: 2 }} />
+                    <span style={{ fontSize: '0.95rem' }}>{b}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>

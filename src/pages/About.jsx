@@ -79,7 +79,7 @@ export default function About({ setTab }) {
               <div style={{ flexShrink: 0, width: 300, minWidth: 260, position: 'relative', background: 'var(--navy)' }}>
                 <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, transparent 60%, rgba(15,23,42,0.9) 100%)' }} />
                 <img
-                  src="/dr-kateb.jpeg"
+                  src="/nadir-kateb.jpeg"
                   alt="Dr. Nadir Kateb, Founder & Head Teacher"
                   style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block', minHeight: 400 }}
                 />
