@@ -8,7 +8,7 @@ const EVENTS = [
     title: 'Monthly Open Day',
     date: 'Saturday, 6 June 2026',
     time: '10:00 – 16:00',
-    desc: 'Free public open day. Tour our Sidi Bel Abbes centre, meet Dr. Nadir Kateb, experience mini-lessons, and secure course placements. Open to all — no registration required.',
+    desc: 'Free public open day. Tour our Sidi Bel Abbes centre, meet Dr. Nadir Kateb, experience mini-lessons, and secure course placements. The event is open to all and no registration is required.',
   },
   {
     tag: 'Competition',
@@ -93,7 +93,7 @@ export default function NewsEnrol({ setTab }) {
               <h2 className="heading-lg" style={{ marginBottom: '0.75rem' }}>Upcoming Events</h2>
               <span className="rule-gold" />
               <p style={{ color: 'var(--ink-muted)', marginTop: '1rem', marginBottom: '2rem', fontSize: '0.975rem' }}>
-                From Monthly Open Days to graduation ceremonies — our events are open to all.
+                Whether it is our Monthly Open Days or graduation ceremonies, our events are open to all.
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>

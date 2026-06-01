@@ -4,10 +4,10 @@ import { ChevronDown, Search, ChevronRight } from 'lucide-react';
 const PROGRAMS = [
   {
     id: 'language', label: 'Language Education',
-    intro: 'Informed by Dr. Kateb\'s applied linguistics research at leading European universities, our language programmes focus on English and French — the two most strategically valuable international languages for Algerian learners.',
+    intro: 'Informed by Dr. Kateb\'s applied linguistics research at leading European universities, our language programmes focus on English and French, the two most strategically valuable international languages for Algerian learners.',
     courses: [
       { name: 'Starter English', level: 'Beginner', desc: 'Foundational letters, basic vocabulary, and essential spoken greetings for learners with no prior knowledge.' },
-      { name: 'Elementary English', level: 'Elementary', desc: 'Core vocabulary and everyday communication — introducing yourself and engaging in simple conversations.' },
+      { name: 'Elementary English', level: 'Elementary', desc: 'Core vocabulary and everyday communication where you learn to introduce yourself and engage in simple conversations.' },
       { name: 'Pre-Intermediate English', level: 'Pre-Intermediate', desc: 'Basic tenses, sentence builders, and vocabulary for travel or entry-level employment.' },
       { name: 'Intermediate English', level: 'Intermediate', desc: 'Grammar consolidation, broader expression, structured paragraphs and short essays.' },
       { name: 'Upper-Intermediate English', level: 'Upper-Intermediate', desc: 'Academic and professional contexts, structured debates, public presentations, and standard job settings.' },
@@ -21,10 +21,10 @@ const PROGRAMS = [
     intro: 'Digital skills are essential in the modern economy. Our programmes address the technology gender gap and equip learners with practical, industry-relevant computing and programming knowledge.',
     courses: [
       { name: 'Digital Literacy Foundations', level: 'Beginner', desc: 'Computer basics, operating systems, internet, email, and productivity tools.' },
-      { name: 'Introduction to Programming', level: 'Beginner', desc: 'Core concepts — variables, loops, conditions, functions — using visual, beginner-friendly languages.' },
+      { name: 'Introduction to Programming', level: 'Beginner', desc: 'Learn core concepts like variables, loops, conditions, and functions using visual, beginner-friendly languages.' },
       { name: 'Web Development Essentials', level: 'Intermediate', desc: 'Structure and design of standard websites using HTML5, CSS3, and basic JavaScript.' },
       { name: 'Advanced Programming', level: 'Advanced', desc: 'Object-oriented programming, algorithms, and building desktop or mobile applications.' },
-      { name: 'ICDL Certification Preparation', level: 'Certification', desc: 'International Computer Driving Licence track — globally recognised computer examination.' },
+      { name: 'ICDL Certification Preparation', level: 'Certification', desc: 'International Computer Driving Licence track, the globally recognised computer examination.' },
     ]
   },
   {
@@ -38,7 +38,7 @@ const PROGRAMS = [
     id: 'tot', label: 'Training of Trainers',
     intro: 'A globally recognised TOT methodology. Equips participants not only with subject knowledge but with advanced pedagogical facilitation techniques to become professional trainers.',
     courses: [
-      { name: 'Training of Trainers (TOT)', level: 'Professional', desc: 'Design syllabi, deliver workshops, lead group dynamics, and mentor adult learners. Internationally certified.' },
+      { name: 'Training of Trainers (TOT)', level: 'Professional', desc: 'Learn to design syllabi, deliver workshops, lead group dynamics, and mentor adult learners to become internationally certified.' },
     ]
   },
   {
@@ -72,7 +72,7 @@ export default function Programs({ setTab }) {
           </h1>
           <span className="rule-gold" style={{ marginTop: '1.5rem' }} />
           <p style={{ color: 'rgba(255,255,255,0.7)', maxWidth: 520, marginTop: '1.25rem', fontSize: '1rem' }}>
-            Five academic programmes spanning language, technology, communication, and professional training — all informed by internationally recognised frameworks.
+            Five academic programmes spanning language, technology, communication, and professional training, all informed by internationally recognised frameworks.
           </p>
         </div>
       </section>

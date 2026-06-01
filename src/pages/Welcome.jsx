@@ -13,7 +13,7 @@ export default function Welcome({ setTab }) {
               Where Ambition<br />Meets Excellence
             </h1>
             <p className="hero-lead">
-              A world-class educational institution in Sidi Bel Abbes, Algeria — providing internationally certified language, technology, and professional programmes to learners who deserve the very best.
+              We are a world-class educational institution in Sidi Bel Abbes, Algeria, providing internationally certified language, technology, and professional programmes to learners who deserve the very best.
             </p>
             <div className="flex flex-wrap gap-2">
               <button className="btn btn-gold" onClick={() => setTab('programs')}>
@@ -62,10 +62,10 @@ export default function Welcome({ setTab }) {
               </h2>
               <span className="rule-gold" />
               <p className="drop-cap" style={{ marginTop: '1.5rem', textAlign: 'justify' }}>
-                Harrington House is more than an educational centre — it is a movement. Located in the heart of Sidi Bel Abbes, we open our doors to every learner regardless of background, with a particular commitment to girls and young women who have been failed by conventional systems.
+                Harrington House is more than just an educational centre; it is a movement. Located in the heart of Sidi Bel Abbes, we open our doors to every learner regardless of background, with a particular commitment to girls and young women who have been failed by conventional systems.
               </p>
               <p style={{ textAlign: 'justify', color: 'var(--ink-muted)' }}>
-                We believe that a single course, a single skill, or a single moment of empowerment can change the trajectory of an entire life. Fluency in an international language and digital literacy are no longer luxuries — they are survival skills in the twenty-first century.
+                We believe that a single course, a single skill, or a single moment of empowerment can change the trajectory of an entire life. Fluency in an international language and digital literacy are no longer luxuries; they are survival skills in the twenty-first century.
               </p>
               <button className="btn btn-navy mt-4" onClick={() => setTab('about')}>
                 Read Our Story <ChevronRight size={14} />
@@ -105,7 +105,7 @@ export default function Welcome({ setTab }) {
               { icon: <BookOpen size={24} />, title: 'Language Education', desc: 'English & French from Starter to Advanced, Business English, and sector-specific ESP modules.' },
               { icon: <Globe size={24} />, title: 'IT & Digital Skills', desc: 'Computer literacy, programming fundamentals, web development, and ICDL certification.' },
               { icon: <Users size={24} />, title: 'Public Speaking', desc: 'Rhetoric, presentation design, voice modulation, and confident communication in professional settings.' },
-              { icon: <Award size={24} />, title: 'Training of Trainers', desc: 'Internationally certified TOT methodology — become a qualified professional educator.' },
+              { icon: <Award size={24} />, title: 'Training of Trainers', desc: 'Our internationally certified TOT methodology helps you become a qualified professional educator.' },
               { icon: <GraduationCap size={24} />, title: 'Teacher Training', desc: 'Full certification in pedagogical methods, classroom management, and educational technology.' },
               { icon: <Globe size={24} />, title: 'Online Campus', desc: 'Hybrid and fully online programmes via Mindots Academy Dubai, accessible across Algeria.' },
             ].map((p, i) => (
@@ -133,7 +133,7 @@ export default function Welcome({ setTab }) {
             Your Journey Begins Here
           </h2>
           <p style={{ color: 'rgba(255,255,255,0.7)', maxWidth: 500, margin: '0 auto 2rem', fontSize: '1rem' }}>
-            Scholarship places available for eligible learners. Apply today — no prior qualifications required.
+            Scholarship places are available for eligible learners. Apply today, as no prior qualifications are required.
           </p>
           <div className="flex justify-center gap-2 flex-wrap">
             <button className="btn btn-gold" onClick={() => setTab('enrol')}>Apply Now</button>

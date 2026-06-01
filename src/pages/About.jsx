@@ -34,7 +34,7 @@ export default function About({ setTab }) {
               </h2>
               <span className="rule-gold" />
               <p className="drop-cap" style={{ marginTop: '1.5rem', textAlign: 'justify' }}>
-                Harrington House is more than an educational centre — it is a movement. Located in the heart of Sidi Bel Abbes, Algeria, we open our doors to every learner, with a particular commitment to girls and young women who have been failed by conventional educational systems.
+                Harrington House is more than just an educational centre; it is a movement. Located in the heart of Sidi Bel Abbes, Algeria, we open our doors to every learner, with a particular commitment to girls and young women who have been failed by conventional educational systems.
               </p>
               <p style={{ textAlign: 'justify', color: 'var(--ink-muted)' }}>
                 Our mission is straightforward: to make education practical and life-changing. Every programme we design, every trainer we deploy, and every partnership we forge is guided by this core belief. There are no prerequisites for ambition.
@@ -45,7 +45,7 @@ export default function About({ setTab }) {
             </div>
             <div>
               <div className="pull-quote">
-                "The name 'Harrington House' carries a deliberate resonance — it evokes the tradition of great British seats of learning, conjuring an atmosphere of intellectual rigour, quiet determination, and aspirational achievement."
+                "The name 'Harrington House' carries a deliberate resonance. It evokes the tradition of great British seats of learning, conjuring an atmosphere of intellectual rigour, quiet determination, and aspirational achievement."
               </div>
               <div className="card-cream" style={{ marginTop: '1.5rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
@@ -53,7 +53,7 @@ export default function About({ setTab }) {
                   <span style={{ fontFamily: 'var(--font-ui)', fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--navy)' }}>International Footprint</span>
                 </div>
                 <p style={{ fontSize: '0.925rem', color: 'var(--ink-muted)', textAlign: 'justify' }}>
-                  Harrington House operates in close collaboration with <strong>Mindots Academy Dubai</strong> — the UAE's first digital campus. This partnership ensures our learners benefit from globally recognised methodologies and connections to international educational networks.
+                  Harrington House operates in close collaboration with <strong>Mindots Academy Dubai</strong>, the UAE's first digital campus. This partnership ensures our learners benefit from globally recognised methodologies and connections to international educational networks.
                 </p>
               </div>
             </div>
@@ -80,7 +80,7 @@ export default function About({ setTab }) {
                 <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, transparent 60%, rgba(15,23,42,0.9) 100%)' }} />
                 <img
                   src="/dr-kateb.jpeg"
-                  alt="Dr. Nadir Kateb — Founder & Head Teacher"
+                  alt="Dr. Nadir Kateb, Founder & Head Teacher"
                   style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', display: 'block', minHeight: 400 }}
                 />
                 {/* Name overlay at bottom of photo */}
@@ -98,13 +98,13 @@ export default function About({ setTab }) {
 
                 <div style={{ padding: '2.5rem 2.5rem 2rem', flex: 1 }}>
                   <p style={{ textAlign: 'justify', marginBottom: '1.25rem', lineHeight: 1.85 }}>
-                    Harrington House was founded by <strong>Dr. Nadir Kateb</strong>, a distinguished linguist, applied language researcher, and university lecturer whose career has spanned institutions of international renown — including Oxford University, the University of Barcelona, and the University of Bordeaux.
+                    Harrington House was founded by <strong>Dr. Nadir Kateb</strong>, a distinguished linguist, applied language researcher, and university lecturer whose career has spanned institutions of international renown, including Oxford University, the University of Barcelona, and the University of Bordeaux.
                   </p>
                   <p style={{ textAlign: 'justify', color: 'var(--ink-muted)', marginBottom: '1.25rem', lineHeight: 1.85 }}>
                     With over 18 years of experience in education and language teaching across Europe, the Middle East, and North Africa, Dr. Kateb recognised a profound gap between the quality of education available in Algeria and the potential of its people.
                   </p>
                   <p style={{ textAlign: 'justify', color: 'var(--ink-muted)', lineHeight: 1.85 }}>
-                    Driven by this vision, he established Harrington House as an initiative rooted in his home region — a city and province with enormous untapped intellectual capital. The centre represents his most personal and ambitious project yet: bringing world-class educational standards to those who need them most.
+                    Driven by this vision, he established Harrington House as an initiative rooted in his home region, a city and province with enormous untapped intellectual capital. The centre represents his most personal and ambitious project yet: bringing world-class educational standards to those who need them most.
                   </p>
                 </div>
 
@@ -147,7 +147,7 @@ export default function About({ setTab }) {
         <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '2rem' }}>
           <div>
             <h3 className="heading-md" style={{ color: 'white', marginBottom: '0.5rem' }}>Ready to Join Our Community?</h3>
-            <p style={{ color: 'rgba(255,255,255,0.7)', margin: 0, fontSize: '0.975rem' }}>Scholarship places available — no prior qualifications required.</p>
+            <p style={{ color: 'rgba(255,255,255,0.7)', margin: 0, fontSize: '0.975rem' }}>Scholarship places are available and no prior qualifications are required.</p>
             <p style={{ color: 'rgba(255,255,255,0.5)', marginTop: '0.75rem', fontSize: '0.875rem' }}>
               Contact us: <a href="mailto:info@theharrington.org" style={{ color: 'var(--gold)' }}>info@theharrington.org</a>
             </p>
