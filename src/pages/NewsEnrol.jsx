@@ -120,6 +120,27 @@ export default function NewsEnrol({ setTab }) {
                   </div>
                 ))}
               </div>
+
+              <div style={{ marginTop: '2.5rem', padding: '1.5rem', background: 'var(--cream)', border: '1px solid var(--border)' }}>
+                <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '1.05rem', color: 'var(--navy)', marginBottom: '0.75rem' }}>Direct Enquiries</h4>
+                <p style={{ fontSize: '0.875rem', color: 'var(--ink-muted)', marginBottom: '1rem' }}>
+                  Have questions about registration or our international campuses? Contact our regional offices directly:
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.85rem' }}>
+                  <div>
+                    <span style={{ fontWeight: 600, color: 'var(--navy)' }}>Harrington Dubai:</span>{' '}
+                    <a href="https://wa.me/971528018865" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none', fontWeight: 500 }}>+971 52 801 8865</a>
+                  </div>
+                  <div>
+                    <span style={{ fontWeight: 600, color: 'var(--navy)' }}>Harrington Sidi Bel Abbes:</span>{' '}
+                    <a href="https://wa.me/213542979668" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none', fontWeight: 500 }}>+213 542 97 96 68</a>
+                  </div>
+                  <div>
+                    <span style={{ fontWeight: 600, color: 'var(--navy)' }}>Harrington Bordeaux:</span>{' '}
+                    <a href="https://wa.me/33768796208" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none', fontWeight: 500 }}>+33 7 68 79 62 08</a>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Enrolment Form Column */}

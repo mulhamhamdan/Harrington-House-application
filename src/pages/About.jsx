@@ -148,9 +148,16 @@ export default function About({ setTab }) {
           <div>
             <h3 className="heading-md" style={{ color: 'white', marginBottom: '0.5rem' }}>Ready to Join Our Community?</h3>
             <p style={{ color: 'rgba(255,255,255,0.7)', margin: 0, fontSize: '0.975rem' }}>Scholarship places are available and no prior qualifications are required.</p>
-            <p style={{ color: 'rgba(255,255,255,0.5)', marginTop: '0.75rem', fontSize: '0.875rem' }}>
-              Contact us: <a href="mailto:info@theharrington.org" style={{ color: 'var(--gold)' }}>info@theharrington.org</a>
-            </p>
+            <div style={{ color: 'rgba(255,255,255,0.5)', marginTop: '0.75rem', fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              <div>
+                Contact us: <a href="mailto:info@theharrington.org" style={{ color: 'var(--gold)', textDecoration: 'none' }}>info@theharrington.org</a>
+              </div>
+              <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', fontSize: '0.825rem', color: 'rgba(255,255,255,0.7)' }}>
+                <span>Dubai: <a href="https://wa.me/971528018865" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none' }}>+971 52 801 8865</a></span>
+                <span>Sidi Bel Abbes: <a href="https://wa.me/213542979668" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none' }}>+213 542 97 96 68</a></span>
+                <span>Bordeaux: <a href="https://wa.me/33768796208" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none' }}>+33 7 68 79 62 08</a></span>
+              </div>
+            </div>
           </div>
           <div className="flex gap-2 flex-wrap">
             <button className="btn btn-gold" onClick={() => setTab('enrol')}>Apply for Admission <ChevronRight size={14} /></button>

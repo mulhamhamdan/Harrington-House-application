@@ -152,9 +152,16 @@ export default function Welcome({ setTab }) {
             <button className="btn btn-gold" onClick={() => setTab('enrol')}>Apply Now</button>
             <button className="btn btn-outline-white" onClick={() => setTab('volunteer')}>Volunteer With Us</button>
           </div>
-          <p style={{ color: 'rgba(255,255,255,0.5)', marginTop: '2.5rem', fontSize: '0.875rem' }}>
-            Have questions? Contact us directly at <a href="mailto:info@theharrington.org" style={{ color: 'var(--gold)' }}>info@theharrington.org</a>
-          </p>
+          <div style={{ color: 'rgba(255,255,255,0.5)', marginTop: '2.5rem', fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: '0.6rem', alignItems: 'center' }}>
+            <div>
+              Have questions? Contact us directly at <a href="mailto:info@theharrington.org" style={{ color: 'var(--gold)', textDecoration: 'none' }}>info@theharrington.org</a>
+            </div>
+            <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center', fontSize: '0.825rem', color: 'rgba(255,255,255,0.7)' }}>
+              <span>Dubai: <a href="https://wa.me/971528018865" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none' }}>+971 52 801 8865</a></span>
+              <span>Sidi Bel Abbes: <a href="https://wa.me/213542979668" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none' }}>+213 542 97 96 68</a></span>
+              <span>Bordeaux: <a href="https://wa.me/33768796208" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none' }}>+33 7 68 79 62 08</a></span>
+            </div>
+          </div>
         </div>
       </section>
     </>

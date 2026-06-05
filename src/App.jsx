@@ -33,7 +33,7 @@ export default function App() {
       <div style={{ background: '#001530', borderBottom: '1px solid rgba(196,149,42,0.3)', padding: '0.4rem 2rem' }}>
         <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontFamily: 'var(--font-ui)', fontSize: '0.6rem', letterSpacing: '0.15em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)' }}>
-            Sidi Bel Abbes, Algeria &bull; In Partnership with Mindots Academy Dubai
+            Sidi Bel Abbes, Algeria &bull; In Partnership with <a href="https://www.mindots.institute" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none', fontWeight: 600 }}>Mindots Academy Dubai</a>
           </span>
           <span style={{ fontFamily: 'var(--font-ui)', fontSize: '0.6rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold)' }}>
             Admissions Open 2026
@@ -147,15 +147,30 @@ export default function App() {
 
             <div>
               <h4>Contact &amp; Partners</h4>
-              <p style={{ fontSize: '0.9rem', marginBottom: '0.5rem' }}>Sidi Bel Abbes, Algeria</p>
               <p style={{ fontSize: '0.9rem', marginBottom: '0.5rem' }}>
                 <a href="mailto:info@theharrington.org" style={{ color: 'var(--gold)', textDecoration: 'none' }}>info@theharrington.org</a>
               </p>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.85rem', color: 'rgba(255,255,255,0.7)', marginTop: '0.75rem', marginBottom: '1rem' }}>
+                <div>
+                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>Dubai:</span>{' '}
+                  <a href="https://wa.me/971528018865" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>+971 52 801 8865</a>
+                </div>
+                <div>
+                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>Sidi Bel Abbes:</span>{' '}
+                  <a href="https://wa.me/213542979668" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>+213 542 97 96 68</a>
+                </div>
+                <div>
+                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>Bordeaux:</span>{' '}
+                  <a href="https://wa.me/33768796208" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>+33 7 68 79 62 08</a>
+                </div>
+              </div>
+
               <p style={{ fontSize: '0.9rem', marginBottom: '0.5rem' }}>
                 In partnership with<br />
-                <span style={{ color: 'var(--gold)' }}>Mindots Academy Dubai</span>
+                <a href="https://www.mindots.institute" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none', fontWeight: 600 }}>Mindots Academy Dubai</a>
               </p>
-              <p style={{ fontSize: '0.9rem', marginBottom: '1.5rem' }}>
+              <p style={{ fontSize: '0.9rem', marginBottom: '1.25rem' }}>
                 Founder: Dr. Nadir Kateb
               </p>
               <button className="btn btn-outline-white" style={{ fontSize: '0.65rem', padding: '0.6rem 1.25rem' }} onClick={() => setTab('enrol')}>

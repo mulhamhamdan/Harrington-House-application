@@ -155,7 +155,16 @@ export default function Programs({ setTab }) {
             <div>
               <h4 className="heading-sm" style={{ marginBottom: '0.35rem' }}>Ready to enrol?</h4>
               <p style={{ color: 'var(--ink-muted)', margin: 0, fontSize: '0.9rem' }}>Register online or visit us in Sidi Bel Abbes. Scholarship places available.</p>
-              <p style={{ color: 'var(--ink-muted)', marginTop: '0.5rem', fontSize: '0.9rem' }}>Questions? Email us at <a href="mailto:info@theharrington.org" style={{ color: 'var(--gold)' }}>info@theharrington.org</a></p>
+              <div style={{ color: 'var(--ink-muted)', marginTop: '0.5rem', fontSize: '0.9rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                <div>
+                  Questions? Email us at <a href="mailto:info@theharrington.org" style={{ color: 'var(--gold)', textDecoration: 'none' }}>info@theharrington.org</a>
+                </div>
+                <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', fontSize: '0.825rem', color: 'var(--ink-muted)' }}>
+                  <span>Dubai: <a href="https://wa.me/971528018865" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--navy)', textDecoration: 'none', fontWeight: 500 }}>+971 52 801 8865</a></span>
+                  <span>Sidi Bel Abbes: <a href="https://wa.me/213542979668" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--navy)', textDecoration: 'none', fontWeight: 500 }}>+213 542 97 96 68</a></span>
+                  <span>Bordeaux: <a href="https://wa.me/33768796208" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--navy)', textDecoration: 'none', fontWeight: 500 }}>+33 7 68 79 62 08</a></span>
+                </div>
+              </div>
             </div>
             <button className="btn btn-navy" onClick={() => setTab('enrol')}>
               Apply Now <ChevronRight size={14} />
