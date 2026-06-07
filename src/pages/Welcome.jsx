@@ -26,7 +26,7 @@ export default function Welcome({ setTab }) {
 
             <div className="stat-row">
               <div className="stat-item">
-                <div className="stat-num">5</div>
+                <div className="stat-num">100+</div>
                 <div className="stat-label">Academic Programmes</div>
               </div>
               <div className="stat-item">
@@ -34,7 +34,7 @@ export default function Welcome({ setTab }) {
                 <div className="stat-label">Course Levels</div>
               </div>
               <div className="stat-item">
-                <div className="stat-num">2</div>
+                <div className="stat-num">30+</div>
                 <div className="stat-label">International Partners</div>
               </div>
             </div>
@@ -127,6 +127,75 @@ export default function Welcome({ setTab }) {
                 </button>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Global Accreditations & Partnerships Network */}
+      <section className="section" style={{ background: 'var(--white)', borderTop: '1px solid var(--border)', padding: '5rem 0' }}>
+        <div className="container">
+          <div className="text-center mb-4">
+            <span className="eyebrow">Institutional Recognition</span>
+            <h2 className="heading-lg">Global Partnerships & Accreditations</h2>
+            <span className="rule-gold center" />
+            <p style={{ maxWidth: '600px', margin: '1rem auto 0', color: 'var(--ink-muted)', fontSize: '0.95rem' }}>
+              Our educational programmes, training standards, and certification pathways are aligned with and recognized by leading international organizations, local authorities, and public health institutions.
+            </p>
+          </div>
+
+          <div className="partners-grid" style={{ marginTop: '3rem' }}>
+            <a href="https://www.transvalor.com" target="_blank" rel="noopener noreferrer" className="partner-logo-item" title="Transvalor">
+              <img src="/Transvalor Logo.PNG" alt="Transvalor" />
+            </a>
+
+            <a href="https://www.ox.ac.uk" target="_blank" rel="noopener noreferrer" className="partner-logo-item" title="University of Oxford">
+              <svg viewBox="0 0 180 40" width="150" height="34">
+                <path d="M4 2c0 0 0 8 0 10c0 5 4.5 9 10 9s10-4 10-9c0-2 0-10 0-10H4z" fill="#002147" />
+                <path d="M7 6.5h14v8H7v-8z" fill="#ffffff" />
+                <path d="M7 6.5v8M14 6.5v8M21 6.5v8M7 6.5h14M7 14.5h14" stroke="#002147" strokeWidth="0.8" fill="none" />
+                <text x="8.5" y="9.5" fontFamily="serif" fontSize="3" fill="#002147" fontWeight="bold">DOM-IN-US</text>
+                <text x="8.5" y="13.5" fontFamily="serif" fontSize="3.2" fill="#002147" fontWeight="bold">ILLU-MINA</text>
+                <path d="M8 17.5l1.5-1 1.5 1v-2.2h-3v2.2zM16 17.5l1.5-1 1.5 1v-2.2h-3v2.2zM12 5l1.5-1 1.5 1v-2h-3v2z" fill="#C4952A" />
+                <text x="32" y="22" fontFamily="Georgia, serif" fontSize="12" fontWeight="bold" fill="#002147" letterSpacing="0.08em">UNIVERSITY OF</text>
+                <text x="32" y="33" fontFamily="Georgia, serif" fontSize="10.5" fontWeight="bold" fill="#002147" letterSpacing="0.12em">OXFORD</text>
+              </svg>
+            </a>
+
+            <a href="https://www.cronos-conseil.fr" target="_blank" rel="noopener noreferrer" className="partner-logo-item" title="Cronos Conseil">
+              <img src="/Cronos Conseil Logo.PNG" alt="Cronos Conseil" />
+            </a>
+
+            <a href="https://www.ielts.org" target="_blank" rel="noopener noreferrer" className="partner-logo-item" title="IELTS">
+              <img src="/IELTS Logo.PNG" alt="IELTS" />
+            </a>
+
+            <a href="https://www.ets.org/toeic.html" target="_blank" rel="noopener noreferrer" className="partner-logo-item" title="TOEIC">
+              <img src="/Toeic Logo.PNG" alt="TOEIC" />
+            </a>
+
+            <a href="https://www.ets.org/toefl.html" target="_blank" rel="noopener noreferrer" className="partner-logo-item" title="TOEFL">
+              <img src="/Toifl Logo.PNG" alt="TOEFL" />
+            </a>
+
+            <a href="https://www.dm.gov.ae" target="_blank" rel="noopener noreferrer" className="partner-logo-item" title="Dubai Municipality">
+              <img src="/Dubai Municipality Logo.PNG" alt="Dubai Municipality" />
+            </a>
+
+            <a href="https://dubaiculture.gov.ae" target="_blank" rel="noopener noreferrer" className="partner-logo-item" title="Dubai Culture">
+              <img src="/Dubai Culture Logo.PNG" alt="Dubai Culture" />
+            </a>
+
+            <a href="https://www.aphp.fr" target="_blank" rel="noopener noreferrer" className="partner-logo-item" title="Les Hôpitaux de Paris (AP-HP)">
+              <img src="/Hopitaux de paris Logo.PNG" alt="AP-HP Paris" />
+            </a>
+
+            <a href="https://www.univ-sba.dz" target="_blank" rel="noopener noreferrer" className="partner-logo-item" title="CHU Abdelkader Hassani">
+              <img src="/Sidi Bel Abbes University Logo.PNG" alt="CHU Abdelkader Hassani" style={{ maxHeight: '55px' }} />
+            </a>
+
+            <a href="https://www.google.org/intl/en_us/" target="_blank" rel="noopener noreferrer" className="partner-logo-item" title="Google">
+              <img src="/Google Logo.PNG" alt="Google" />
+            </a>
           </div>
         </div>
       </section>
