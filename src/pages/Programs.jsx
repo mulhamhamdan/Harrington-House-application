@@ -4,16 +4,65 @@ import { ChevronDown, Search, ChevronRight } from 'lucide-react';
 const PROGRAMS = [
   {
     id: 'language', label: 'Language Education',
-    intro: 'Informed by Dr. Kateb\'s applied linguistics research at leading European universities, our language programmes focus on English and French, the two most strategically valuable international languages for Algerian learners.',
+    intro: 'Informed by Dr. Kateb\'s applied linguistics research at leading European universities, our language programmes focus on strategically valuable international languages for Algerian learners, in partnership with Mindots Academy Dubai.',
     courses: [
-      { name: 'Starter English', level: 'Beginner', desc: 'Foundational letters, basic vocabulary, and essential spoken greetings for learners with no prior knowledge.' },
-      { name: 'Elementary English', level: 'Elementary', desc: 'Core vocabulary and everyday communication where you learn to introduce yourself and engage in simple conversations.' },
-      { name: 'Pre-Intermediate English', level: 'Pre-Intermediate', desc: 'Basic tenses, sentence builders, and vocabulary for travel or entry-level employment.' },
-      { name: 'Intermediate English', level: 'Intermediate', desc: 'Grammar consolidation, broader expression, structured paragraphs and short essays.' },
-      { name: 'Upper-Intermediate English', level: 'Upper-Intermediate', desc: 'Academic and professional contexts, structured debates, public presentations, and standard job settings.' },
-      { name: 'Advanced English', level: 'Advanced', desc: 'Near-native fluency, complex writing, and understanding high-level literary and scientific texts.' },
-      { name: 'Business English & ESP', level: 'Professional', desc: 'Corporate communication, CV drafting, job-seeker readiness, and sector-specific terminology.' },
-      { name: 'French Language Programme', level: 'All Levels', desc: 'Structured French literacy and professional communication, Starter through Professional.' },
+      // English
+      { name: 'Starter English', level: 'Beginner', desc: 'Foundational letters, basic vocabulary, and essential spoken greetings for learners with no prior knowledge.', lang: 'English' },
+      { name: 'Elementary English', level: 'Elementary', desc: 'Core vocabulary and everyday communication where you learn to introduce yourself and engage in simple conversations.', lang: 'English' },
+      { name: 'Pre-Intermediate English', level: 'Pre-Intermediate', desc: 'Basic tenses, sentence builders, and vocabulary for travel or entry-level employment.', lang: 'English' },
+      { name: 'Intermediate English', level: 'Intermediate', desc: 'Grammar consolidation, broader expression, structured paragraphs and short essays.', lang: 'English' },
+      { name: 'Upper-Intermediate English', level: 'Upper-Intermediate', desc: 'Academic and professional contexts, structured debates, public presentations, and standard job settings.', lang: 'English' },
+      { name: 'Advanced English', level: 'Advanced', desc: 'Near-native fluency, complex writing, and understanding high-level literary and scientific texts.', lang: 'English' },
+      { name: 'Business English & ESP', level: 'Professional', desc: 'Corporate communication, CV drafting, job-seeker readiness, and sector-specific terminology.', lang: 'English' },
+      { name: 'General English Course', level: 'General', desc: 'Conducted by Mindots Academy, offering ample tips for speaking in English, with sessions on the four primary language skill areas: Reading, Speaking, Writing, and Listening.', lang: 'English' },
+      { name: 'Business English Course', level: 'Professional', desc: 'Mindots Academy’s Business English Course offers a complete package in professional, Business English, together with elements for acquiring efficient proficiency.', lang: 'English' },
+      { name: 'Speaking English Course', level: 'Speaking', desc: 'A complete intensive course based on speaking and pronunciation, allowing you to express daily needs in elaborated and proficient ways.', lang: 'English' },
+      { name: 'Intensive English Course', level: 'Intensive', desc: 'Designed to unlock the key to English speaking and achieve high fluency in a short time. Provides practical classes and methods.', lang: 'English' },
+      { name: 'Intensive Business English Course', level: 'Professional', desc: 'Designed for corporate teams and companies to improve business communication and presentation standards.', lang: 'English' },
+      { name: 'Writing English Course', level: 'Writing', desc: 'A course based on spelling and syntax, helping you write professional English without mistakes.', lang: 'English' },
+      { name: 'Oxford English Course', level: 'Advanced', desc: 'Designed by Dr. Nadir Kateb from Oxford University. Teaches popular idioms to help you speak like a native speaker faster.', lang: 'English' },
+      { name: 'Corporate English Course', level: 'Professional', desc: 'Designed for companies and business groups to improve grammar, vocabulary, and corporate terminology.', lang: 'English' },
+      { name: 'English Speaking Club', level: 'Club', desc: 'Practice speaking English twice weekly over coffee with no restrictions, enjoying an active schedule and building community.', lang: 'English' },
+
+      // French
+      { name: 'French Language Programme', level: 'All Levels', desc: 'Structured French literacy and professional communication, Starter through Professional.', lang: 'French' },
+      { name: 'Intensive French Language Course', level: 'Intensive', desc: 'Dive into French vocabulary and grammar with intensive sessions guided by native speakers.', lang: 'French' },
+      { name: 'Online French Language Course', level: 'Online', desc: 'Highly interactive online classes combining sound pronunciation patterns and conversational practice.', lang: 'French' },
+      { name: 'Corporate French Language Course', level: 'Professional', desc: 'Tailored vocabulary for business negotiations, professional presentations, and corporate correspondence.', lang: 'French' },
+      { name: 'French Language Course', level: 'General', desc: 'A comprehensive course to build strong grammatical foundations and expand everyday speaking fluency.', lang: 'French' },
+      { name: 'Speaking French Language Course', level: 'Speaking', desc: 'Practice speaking like a native, focusing on accent, rhythm, and common idioms.', lang: 'French' },
+      { name: 'French Language Class', level: 'General', desc: 'Interactive face-to-face and online lessons designed to master everyday communications.', lang: 'French' },
+
+      // Spanish
+      { name: 'General Spanish Course', level: 'General', desc: 'Learn speaking, listening, reading, writing, grammar, vocabulary, and Spanish culture.', lang: 'Spanish' },
+      { name: 'Private Spanish Class', level: 'Private', desc: 'One-on-one sessions with native instructors tailored to your specific goals and pace.', lang: 'Spanish' },
+      { name: 'Online Spanish Course', level: 'Online', desc: 'Flexible online learning combining rich study materials and native tutor sessions.', lang: 'Spanish' },
+      { name: 'Corporate Spanish Course', level: 'Professional', desc: 'Equip your team to successfully negotiate, present, and close deals in Spanish.', lang: 'Spanish' },
+      { name: 'Business Spanish Class', level: 'Professional', desc: 'Master business terminology and communication styles for professional interactions.', lang: 'Spanish' },
+      { name: 'Learn Spanish Dubai', level: 'General', desc: 'Practical language instruction focusing on fast-paced conversational mastery.', lang: 'Spanish' },
+
+      // Arabic
+      { name: 'Intensive Arabic Course', level: 'Intensive', desc: 'Discover the joy of speaking Arabic fluently across different regional accents and dialects.', lang: 'Arabic' },
+      { name: 'Online Arabic Course', level: 'Online', desc: 'Learn to speak Arabic online, covering Khaleeji, Lebanese, Egyptian, and other dialects.', lang: 'Arabic' },
+      { name: 'Corporate Arabic Course', level: 'Professional', desc: 'Designed for corporate professionals seeking fluent and professional business Arabic.', lang: 'Arabic' },
+      { name: 'Arabic Language Course', level: 'General', desc: 'Comprehensive coverage of the four main skills: listening, speaking, reading, and writing.', lang: 'Arabic' },
+      { name: 'Corporate Intensive Arabic Class', level: 'Professional', desc: 'Fast-paced corporate instruction to enable fluent communication with business partners.', lang: 'Arabic' },
+
+      // Italian
+      { name: 'Intensive Italian Language Course', level: 'Intensive', desc: 'Unlock fluent conversational Italian in record time with native instructors.', lang: 'Italian' },
+      { name: 'Learn Italian Language in Dubai', level: 'General', desc: 'Immerse yourself in Italian language and expression right from the beginning.', lang: 'Italian' },
+      { name: 'Italian Speaking Course', level: 'Speaking', desc: 'Elevate your conversational skills and master authentic Italian expressions.', lang: 'Italian' },
+      { name: 'Online Italian Course', level: 'Online', desc: 'Bringing Italy to your fingertips through flexible, expert-led online modules.', lang: 'Italian' },
+      { name: 'Corporate Italian Course', level: 'Professional', desc: 'Tailored course focusing on language proficiency and cultural etiquette in business.', lang: 'Italian' },
+      { name: 'Italian Language & Culture Course', level: 'General', desc: 'Explore the rich culture, history, and linguistic details of the Italian language.', lang: 'Italian' },
+
+      // Other
+      { name: 'Korean Speaking Course', level: 'General', desc: 'Authentic interactions led by native instructors for conversational fluency and cultural nuance.', lang: 'Other' },
+      { name: 'Japanese Course in Dubai', level: 'General', desc: 'Learn the complex and beautiful aspects of Japanese language and culture.', lang: 'Other' },
+      { name: 'Learn Portuguese in Dubai', level: 'General', desc: 'Linguistic adventure focusing on the melodic tones and everyday use of Portuguese.', lang: 'Other' },
+      { name: 'Chinese Course', level: 'General', desc: 'Master conversational Mandarin, sentence structures, and Chinese business etiquette.', lang: 'Other' },
+      { name: 'Tamil Language Course', level: 'General', desc: 'A warm and engaging course to learn reading, writing, and speaking this classical language.', lang: 'Other' },
+      { name: 'Urdu Language Course', level: 'General', desc: 'Discover the beauty of Urdu script, pronunciation, and literature.', lang: 'Other' }
     ]
   },
   {
@@ -52,11 +101,17 @@ const PROGRAMS = [
 
 export default function Programs({ setTab }) {
   const [activeProgram, setActiveProgram] = useState('language');
+  const [activeLang, setActiveLang] = useState('English');
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState(null);
 
   const program = PROGRAMS.find(p => p.id === activeProgram);
-  const filtered = program.courses.filter(c =>
+  
+  const coursesToFilter = activeProgram === 'language'
+    ? program.courses.filter(c => c.lang === activeLang)
+    : program.courses;
+
+  const filtered = coursesToFilter.filter(c =>
     c.name.toLowerCase().includes(search.toLowerCase()) ||
     c.desc.toLowerCase().includes(search.toLowerCase())
   );
@@ -85,16 +140,33 @@ export default function Programs({ setTab }) {
               <button
                 key={p.id}
                 className={`program-tab ${activeProgram === p.id ? 'active' : ''}`}
-                onClick={() => { setActiveProgram(p.id); setSearch(''); setExpanded(null); }}
+                onClick={() => { setActiveProgram(p.id); setActiveLang('English'); setSearch(''); setExpanded(null); }}
               >
                 {p.label}
               </button>
             ))}
           </div>
 
+          {/* Language sub-tabs for Language Education */}
+          {activeProgram === 'language' && (
+            <div className="lang-tabs">
+              {['English', 'French', 'Spanish', 'Arabic', 'Italian', 'Other'].map(lang => (
+                <button
+                  key={lang}
+                  className={`lang-tab ${activeLang === lang ? 'active' : ''}`}
+                  onClick={() => { setActiveLang(lang); setSearch(''); setExpanded(null); }}
+                >
+                  {lang === 'Other' ? 'Other Languages' : `${lang}`}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Programme intro */}
           <div style={{ background: 'var(--cream)', border: '1px solid var(--border)', borderLeft: '4px solid var(--gold)', padding: '1.5rem 2rem', marginBottom: '2.5rem' }}>
-            <h2 className="heading-md" style={{ marginBottom: '0.75rem' }}>{program.label}</h2>
+            <h2 className="heading-md" style={{ marginBottom: '0.75rem' }}>
+              {activeProgram === 'language' ? `${program.label} - ${activeLang === 'Other' ? 'Other Languages' : activeLang}` : program.label}
+            </h2>
             <p style={{ color: 'var(--ink-muted)', margin: 0, fontSize: '0.975rem' }}>{program.intro}</p>
           </div>
 

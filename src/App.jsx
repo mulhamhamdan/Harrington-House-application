@@ -4,7 +4,8 @@ import About from './pages/About.jsx';
 import Programs from './pages/Programs.jsx';
 import Online from './pages/Online.jsx';
 import Volunteer from './pages/Volunteer.jsx';
-import NewsEnrol from './pages/NewsEnrol.jsx';
+import NewsEvents from './pages/NewsEvents.jsx';
+import Enrolment from './pages/Enrolment.jsx';
 import { Menu, X, Facebook, Instagram, Linkedin } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -12,7 +13,8 @@ const NAV_ITEMS = [
   { id: 'programs', label: 'Programmes' },
   { id: 'online', label: 'Online Campus' },
   { id: 'volunteer', label: 'Volunteer' },
-  { id: 'enrol', label: 'News & Enrolment' },
+  { id: 'news', label: 'News & Events' },
+  { id: 'enrol', label: 'Admissions' },
 ];
 
 export default function App() {
@@ -24,7 +26,7 @@ export default function App() {
     setMenuOpen(false);
   }, [tab]);
 
-  const pages = { welcome: Welcome, about: About, programs: Programs, online: Online, volunteer: Volunteer, enrol: NewsEnrol };
+  const pages = { welcome: Welcome, about: About, programs: Programs, online: Online, volunteer: Volunteer, news: NewsEvents, enrol: Enrolment };
   const Page = pages[tab] || Welcome;
 
   return (
