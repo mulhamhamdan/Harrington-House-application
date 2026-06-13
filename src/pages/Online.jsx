@@ -26,8 +26,23 @@ export default function Online({ setTab }) {
   return (
     <>
       {/* Page header */}
-      <section style={{ background: 'var(--navy)', padding: '5rem 0 4rem', borderBottom: '3px solid var(--gold)' }}>
-        <div className="container">
+      <section 
+        style={{ 
+          position: 'relative', 
+          background: 'url("/online-header-bg.png") center/cover no-repeat', 
+          padding: '5.5rem 0 4.5rem', 
+          borderBottom: '3px solid var(--gold)',
+          overflow: 'hidden'
+        }}
+      >
+        {/* Dark overlay for premium typography legibility */}
+        <div style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'linear-gradient(to right, rgba(0, 21, 71, 0.93) 0%, rgba(0, 21, 71, 0.75) 50%, rgba(0, 21, 71, 0.93) 100%)',
+          zIndex: 1
+        }} />
+        <div className="container" style={{ position: 'relative', zIndex: 2 }}>
           <span className="eyebrow" style={{ color: 'var(--gold)' }}>Distance Learning</span>
           <h1 className="heading-xl" style={{ color: 'white', marginTop: '0.5rem', maxWidth: 600 }}>
             Online Campus
