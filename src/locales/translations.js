@@ -1032,5 +1032,537 @@ export const translations = {
       btn_another: 'التسجيل في دورة أخرى',
       required_error: 'يرجى تقديم الاسم والبريد الإلكتروني ورقم الهاتف بشكل صحيح.'
     }
+  },
+  fr: {
+    nav: {
+      about: 'À propos',
+      programs: 'Programmes',
+      online: 'Campus en ligne',
+      volunteer: 'Bénévolat',
+      news: 'Actualités & Événements',
+      enrol: 'Admissions',
+      apply_now: 'Postuler maintenant'
+    },
+    common: {
+      location: 'Sidi Bel Abbès, Algérie',
+      partnership: 'En partenariat avec',
+      mindots: 'Mindots Academy Dubai',
+      admissions_open: 'Admissions ouvertes 2026',
+      read_story: 'Découvrir notre histoire',
+      explore_programs: 'Explorer nos programmes',
+      enquire_now: 'Se renseigner',
+      apply_admission: 'Déposer une candidature',
+      view_programs: 'Voir les programmes',
+      volunteer_with_us: 'Devenir bénévole',
+      rights_reserved: 'Harrington House Educational Centre. Tous droits réservés.',
+      footer_desc: 'Un établissement d\'enseignement d\'excellence à Sidi Bel Abbès, dédié à la transformation des vies par l\'apprentissage des langues et des technologies.',
+      founder: 'Fondateur : Dr Nadir Kateb',
+      contact_us: 'Contactez-nous',
+      have_questions: 'Des questions ? Contactez-nous directement au',
+      navigation: 'Navigation'
+    },
+    welcome: {
+      hero_eyebrow: 'Harrington House Educational Centre',
+      hero_title: 'Quand l\'ambition\nrencontre l\'excellence',
+      hero_lead: 'Nous sommes un établissement d\'enseignement de premier plan à Sidi Bel Abbès, en Algérie, proposant des programmes de langues, de technologies et de développement professionnel certifiés à l\'échelle internationale pour les apprenants qui visent l\'excellence.',
+      stat_programs: 'Programmes académiques',
+      stat_levels: 'Niveaux de cours',
+      stat_partners: 'Partenaires internationaux',
+      quote_divider: '"Rigueur intellectuelle · Détermination tranquille · Réussite ambitieuse"',
+      purpose_eyebrow: 'Notre mission',
+      purpose_title: 'L\'éducation comme un droit humain fondamental',
+      purpose_dropcap: 'Harrington House est bien plus qu\'un simple établissement d\'enseignement ; c\'est un mouvement. Situés au cœur de Sidi Bel Abbès, nous ouvrons nos portes à tous les apprenants, quel que soit leur parcours, avec un engagement particulier envers les filles et les jeunes femmes laissées de côté par les systèmes conventionnels.',
+      purpose_body: 'Nous croyons qu\'un seul cours, une seule compétence ou un seul moment d\'autonomie peut changer la trajectoire d\'une vie entière. La maîtrise d\'une langue internationale et les compétences numériques ne sont plus des luxes ; ce sont des compétences de survie au XXIe siècle.',
+      quote_nadir: '"J\'ai enseigné à Oxford, collaboré avec des collègues à Barcelone et à Bordeaux, et formé des centaines d\'éducateurs. Pourtant, rien ne m\'a plus profondément touché que ce que nous construisons ensemble à Harrington House."',
+      nadir_title: 'DR NADIR KATEB',
+      nadir_subtitle: 'Fondateur & Directeur',
+      nadir_creds: 'Oxford · Barcelone · Bordeaux · Dubaï',
+      pillars_eyebrow: 'Nos formations',
+      pillars_title: 'Cinq piliers de l\'excellence académique',
+      learn_more: 'En savoir plus',
+      pillars: {
+        lang: {
+          title: 'Enseignement des langues',
+          desc: 'Anglais et français du niveau débutant à avancé, anglais des affaires et modules de français professionnel.'
+        },
+        it: {
+          title: 'Compétences numériques',
+          desc: 'Bureautique, bases de la programmation, développement web et préparation à la certification ICDL.'
+        },
+        speaking: {
+          title: 'Prise de parole en public',
+          desc: 'Rhétorique, conception de présentations, modulation de la voix et communication confiante en milieu professionnel.'
+        },
+        tot: {
+          title: 'Formation des formateurs',
+          desc: 'Notre méthodologie TOT certifiée internationalement vous prépare à devenir un éducateur professionnel qualifié.'
+        },
+        training: {
+          title: 'Formation pédagogique',
+          desc: 'Certification complète en méthodes pédagogiques, gestion de classe et technologies éducatives.'
+        },
+        online: {
+          title: 'Campus en ligne',
+          desc: 'Programmes hybrides et entièrement en ligne via Mindots Academy Dubai, accessibles dans toute l\'Algérie.'
+        }
+      },
+      partners_eyebrow: 'Reconnaissance institutionnelle',
+      partners_title: 'Partenariats globaux & Accréditations',
+      partners_text: 'Nos programmes éducatifs, nos normes de formation et nos parcours de certification sont alignés et reconnus par de grandes organisations internationales, les autorités locales et les institutions de santé publique.',
+      cta_eyebrow: 'Admissions ouvertes',
+      cta_title: 'Votre parcours commence ici',
+      cta_text: 'Des bourses d\'études sont disponibles pour les apprenants éligibles. Postulez dès aujourd\'hui, aucun diplôme préalable n\'est requis.'
+    },
+    about: {
+      header_eyebrow: 'Notre institution',
+      header_title: 'À propos de Harrington House',
+      identity_eyebrow: 'Notre identité',
+      identity_title: 'Un mouvement, pas seulement une institution',
+      identity_dropcap: 'Harrington House est bien plus qu\'un simple établissement d\'enseignement ; c\'est un mouvement. Situés au cœur de Sidi Bel Abbès, nous ouvrons nos portes à tous les apprenants, avec un engagement particulier envers les filles et les jeunes femmes laissées de côté par les systèmes conventionnels.',
+      identity_p1: 'Notre mission is simple : rendre l\'éducation pratique et capable de transformer des vies. Chaque programme que nous concevons, chaque formateur que nous déployons et chaque partenariat que nous nouons est guidé par cette conviction fondamentale. Il n\'y a pas de prérequis pour l\'ambition.',
+      identity_p2: 'Nous nous consacrons particulièrement à atteindre ceux qui ont traditionnellement été laissés pour compte — les apprenants issus de familles modestes, les jeunes femmes ayant quitté l\'école prématurément et les personnes n\'ayant jamais eu accès à un cadre d\'apprentissage structuré.',
+      quote_name: '"Le nom \'Harrington House\' porte une résonance délibérée. Il évoque la tradition des grands centres d\'apprentissage britanniques, suggérant une atmosphère de rigueur intellectuelle, de détermination tranquille et de réussite ambitieuse."',
+      footprint_title: 'Présence internationale',
+      footprint_desc: 'Harrington House fonctionne en étroite collaboration avec Mindots Academy Dubai, le premier campus numérique des Émirats arabes unis. Ce partenariat garantit que nos apprenants bénéficient de méthodologies reconnues mondialement et de connexions avec des réseaux éducatifs internationaux.',
+      founder_eyebrow: 'Direction',
+      founder_title: 'Notre fondateur & directeur',
+      founder_p1: 'Harrington House a été fondé par le Dr Nadir Kateb, linguiste distingué, chercheur en linguistique appliquée et enseignant universitaire dont la carrière s\'est déroulée au sein d\'institutions de renommée internationale, notamment l\'Université d\'Oxford, l\'Université de Barcelone et l\'Université de Bordeaux.',
+      founder_p2: 'Avec plus de 18 ans d\'expérience dans l\'enseignement et l\'apprentissage des langues en Europe, au Moyen-Orient et en Afrique du Nord, le Dr Kateb a constaté un écart profond entre la qualité de l\'éducation disponible en Algérie et le potentiel de sa population.',
+      founder_p3: 'Guidé par cette vision, il a créé Harrington House comme une initiative ancrée dans sa région natale, une ville et une province au capital intellectuel inexploité immense. Ce centre représente son projet le plus personnel et le plus ambitieux : apporter des normes éducatives de classe mondiale à ceux qui en ont le plus besoin.',
+      values_eyebrow: 'Ce qui nous anime',
+      values_title: 'Nos principes fondamentaux',
+      values: {
+        inclusivity: {
+          title: 'Inclusivité',
+          desc: 'Chaque apprenant a sa place ici, sans distinction de genre, d\'âge ou de situation financière.'
+        },
+        excellence: {
+          title: 'Normes d\'excellence',
+          desc: 'We hold our programmes, trainers, and outcomes to the highest international standards.'
+        },
+        empowerment: {
+          title: 'Autonomisation',
+          desc: 'Nous fournissons aux apprenants non seulement des connaissances, mais aussi la confiance nécessaire pour s\'en servir.'
+        },
+        community: {
+          title: 'Communauté',
+          desc: 'Nous construisons des écosystèmes de soutien, de mentorat et d\'objectifs partagés.'
+        },
+        innovation: {
+          title: 'Innovation',
+          desc: 'Nous faisons évoluer continuellement nos méthodes pour rester pertinents dans un monde en mutation rapide.'
+        }
+      },
+      ready_join: 'Prêt à rejoindre notre communauté ?',
+      scholarship_hint: 'Des bourses d\'études sont disponibles et aucun diplôme préalable n\'est requis.'
+    },
+    programs: {
+      header_eyebrow: 'Développement des connaissances & compétences',
+      header_title: 'Nos programmes & cours',
+      header_desc: 'Découvrez nos five core academic pillars and curated courses designed to empower you with globally recognised qualifications.',
+      search_placeholder: 'Rechercher un cours...',
+      courses_available: 'Cours disponibles',
+      no_matches: 'Aucun cours ne correspond à "{search}".',
+      ready_enrol: 'Prêt à vous inscrire ?',
+      enrol_desc: 'Inscrivez-vous en ligne ou visitez notre centre à Sidi Bel Abbès. Bourses d\'études disponibles.',
+      questions_mail: 'Des questions ? Envoyez-nous un e-mail à',
+      dubai: 'Dubaï',
+      sba: 'Sidi Bel Abbès',
+      bordeaux: 'Bordeaux',
+      certification_title: 'Certification internationale',
+      certification_desc: 'Chaque certificat délivré par Harrington House bénéficie de la double accréditation avec Mindots Academy Dubai. Nos cours sont structurés pour vous préparer aux normes d\'évaluation mondiales, vous offrant un levier concret pour l\'emploi et les études supérieures en Algérie et à l\'étranger.',
+      cert_badges: [
+        'Parcours linguistiques alignés sur le CECRL',
+        'Certifié par Mindots Academy',
+        'Vérifié par le Centre de Sidi Bel Abbès',
+        'Aligné sur l\'ICDL et les normes technologiques'
+      ],
+      tot_pathway_title: 'Le parcours TOT & Éducateur professionnel',
+      tot_pathway_desc: 'Nos programmes de formation des formateurs (TOT) et de formation pédagogique sont conçus pour transformer les apprenants passionnés en éducateurs certifiés. Nous fournissons les bases théoriques, des ateliers pratiques de co-enseignement et un mentorat assuré par le Dr Nadir Kateb. Les diplômés exceptionnels sont prioritaires pour rejoindre notre équipe de formateurs rémunérés ou nos écoles partenaires.',
+      other_langs: 'Autres langues',
+      badge_mindots: 'Certifié Mindots',
+      badge_scholarship: 'Éligible aux bourses',
+      badge_modes: 'En présentiel & En ligne',
+      catalog: [
+        {
+          id: 'language',
+          label: 'Enseignement des langues',
+          intro: 'Inspirés par les recherches en linguistique appliquée du Dr Kateb au sein de grandes universités européennes, nos programmes de langues se concentrent sur des langues internationales stratégiques pour les apprenants algériens, en partenariat avec Mindots Academy Dubai.',
+          courses: [
+            { name: 'Starter English', level: 'Débutant', desc: 'Alphabet, vocabulaire de base et expressions orales essentielles pour les apprenants n\'ayant aucune connaissance préalable.', lang: 'Anglais' },
+            { name: 'Elementary English', level: 'Élémentaire', desc: 'Vocabulaire de base et communication quotidienne pour apprendre à se présenter et mener des conversations simples.', lang: 'Anglais' },
+            { name: 'Pre-Intermediate English', level: 'Pré-intermédiaire', desc: 'Temps de base, construction de phrases et vocabulaire pour le voyage ou un emploi de premier échelon.', lang: 'Anglais' },
+            { name: 'Intermediate English', level: 'Intermédiaire', desc: 'Consolidation de la grammaire, expression élargie, rédaction de paragraphes structurés et d\'essais courts.', lang: 'Anglais' },
+            { name: 'Upper-Intermediate English', level: 'Intermédiaire supérieur', desc: 'Contextes académiques et professionnels, débats structurés, présentations publiques et situations de travail courantes.', lang: 'Anglais' },
+            { name: 'Advanced English', level: 'Avancé', desc: 'Fluidité quasi-native, rédaction complexe et compréhension de textes littéraires et scientifiques de haut niveau.', lang: 'Anglais' },
+            { name: 'Business English & ESP', level: 'Professionnel', desc: 'Communication d\'entreprise, rédaction de CV, préparation aux entretiens et terminologie sectorielle.', lang: 'Anglais' },
+            { name: 'General English Course', level: 'Général', desc: 'Animé par Mindots Academy, offrant de nombreux conseils pour s\'exprimer en anglais, avec des sessions sur les quatre compétences linguistiques de base : lecture, expression orale, écriture et écoute.', lang: 'Anglais' },
+            { name: 'Business English Course', level: 'Professionnel', desc: 'Le cours d\'anglais des affaires de Mindots Academy offre une formation complète en anglais professionnel, combinée avec les clés pour acquérir une maîtrise efficace.', lang: 'Anglais' },
+            { name: 'Speaking English Course', level: 'Conversation', desc: 'Un cours intensif complet basé sur l\'expression orale et la prononciation, vous permettant d\'exprimer vos besoins quotidiens de manière élaborée et fluide.', lang: 'Anglais' },
+            { name: 'Intensive English Course', level: 'Intensif', desc: 'Conçu pour débloquer la parole en anglais et atteindre une grande fluidité en peu de temps. Propose des classes et des méthodes pratiques.', lang: 'Anglais' },
+            { name: 'Intensive Business English Course', level: 'Professionnel', desc: 'Conçu pour les équipes d\'entreprise et les dirigeants afin d\'améliorer les standards de communication et de présentation professionnelle.', lang: 'Anglais' },
+            { name: 'Writing English Course', level: 'Écriture', desc: 'Un cours basé sur l\'orthographe et la syntaxe pour vous aider à rédiger un anglais professionnel sans fautes.', lang: 'Anglais' },
+            { name: 'Oxford English Course', level: 'Avancé', desc: 'Conçu par le Dr Nadir Kateb de l\'Université d\'Oxford. Enseigne les expressions idiomatiques courantes pour parler comme un natif plus rapidement.', lang: 'Anglais' },
+            { name: 'Corporate English Course', level: 'Professionnel', desc: 'Conçu pour les entreprises et les groupes professionnels afin de perfectionner la grammaire, le vocabulaire et la terminologie d\'entreprise.', lang: 'Anglais' },
+            { name: 'English Speaking Club', level: 'Club', desc: 'Pratiquez l\'anglais deux fois par semaine autour d\'un café, en profitant d\'un calendrier d\'activités dynamiques pour bâtir une communauté.', lang: 'Anglais' },
+
+            { name: 'Programme de langue française', level: 'Tous niveaux', desc: 'Alphabétisation structurée en français et communication professionnelle, du niveau débutant au niveau professionnel.', lang: 'Français' },
+            { name: 'Cours intensif de langue française', level: 'Intensif', desc: 'Plongez dans le vocabulaire et la grammaire française grâce à des sessions intensives guidées par des locuteurs natifs.', lang: 'Français' },
+            { name: 'Cours de français en ligne', level: 'En ligne', desc: 'Classes en ligne hautement interactives combinant des modèles de prononciation clairs et des exercices de conversation.', lang: 'Français' },
+            { name: 'Cours de français professionnel', level: 'Professionnel', desc: 'Vocabulaire adapté pour les négociations commerciales, les présentations professionnelles et la correspondance d\'affaires.', lang: 'Français' },
+            { name: 'Cours de langue française', level: 'Général', desc: 'Un cours complet pour acquérir des bases grammaticales solides et développer la fluidité dans la conversation quotidienne.', lang: 'Français' },
+            { name: 'Cours de conversation en français', level: 'Conversation', desc: 'Pratiquez l\'expression orale pour parler comme un natif, en mettant l\'accent sur l\'accent, le rythme et les expressions idiomatiques.', lang: 'Français' },
+            { name: 'Classe de langue française', level: 'Général', desc: 'Cours interactifs en présentiel et en ligne conçus pour maîtriser les communications quotidiennes.', lang: 'Français' },
+
+            { name: 'Cours général d\'espagnol', level: 'Général', desc: 'Apprentissage de l\'expression orale, de l\'écoute, de la lecture, de l\'écriture, de la grammaire, du vocabulaire et de la culture espagnole.', lang: 'Espagnol' },
+            { name: 'Classe d\'espagnol privée', level: 'Privé', desc: 'Sessions individuelles avec des instructeurs natifs, adaptées à vos objectifs spécifiques et à votre rythme.', lang: 'Espagnol' },
+            { name: 'Cours d\'espagnol en ligne', level: 'En ligne', desc: 'Apprentissage en ligne flexible combinant des supports d\'étude riches et des sessions avec des tuteurs natifs.', lang: 'Espagnol' },
+            { name: 'Cours d\'espagnol pour entreprises', level: 'Professionnel', desc: 'Préparez votre équipe à négocier, présenter et conclure des contrats en espagnol avec succès.', lang: 'Espagnol' },
+            { name: 'Classe d\'espagnol des affaires', level: 'Professionnel', desc: 'Maîtrisez la terminologie d\'affaires et les styles de communication pour les interactions professionnelles.', lang: 'Espagnol' },
+            { name: 'Apprendre l\'espagnol Dubaï', level: 'Général', desc: 'Instruction linguistique pratique axée sur une maîtrise rapide de la conversation.', lang: 'Espagnol' },
+
+            { name: 'Cours intensif d\'arabe', level: 'Intensif', desc: 'Découvrez le plaisir de parler l\'arabe couramment à travers différents accents et dialectes régionaux.', lang: 'Arabe' },
+            { name: 'Cours d\'arabe en ligne', level: 'En ligne', desc: 'Apprenez à parler l\'arabe en ligne, couvrant les dialectes du Golfe, libanais, égyptien et autres.', lang: 'Arabe' },
+            { name: 'Cours d\'arabe pour entreprises', level: 'Professionnel', desc: 'Conçu pour les professionnels cherchant un arabe d\'affaires fluide et professionnel.', lang: 'Arabe' },
+            { name: 'Cours de langue arabe', level: 'Général', desc: 'Couverture complète des quatre compétences principales : écoute, expression orale, lecture et écriture.', lang: 'Arabe' },
+            { name: 'Classe intensive d\'arabe pour entreprises', level: 'Professionnel', desc: 'Formation professionnelle accélérée pour permettre une communication fluide avec vos partenaires.', lang: 'Arabe' },
+
+            { name: 'Cours intensif d\'italien', level: 'Intensif', desc: 'Maîtrisez l\'italien parlé couramment en un temps record avec des instructeurs natifs.', lang: 'Italien' },
+            { name: 'Apprendre l\'italien à Dubaï', level: 'Général', desc: 'Plongez dans la langue et l\'expression italiennes dès le début.', lang: 'Italien' },
+            { name: 'Cours de conversation en italien', level: 'Conversation', desc: 'Améliorez vos compétences conversationnelles et maîtrisez des expressions italiennes authentiques.', lang: 'Italien' },
+            { name: 'Cours d\'italien en ligne', level: 'En ligne', desc: 'Mettez l\'Italie à votre portée grâce à des modules en ligne flexibles animés par des experts.', lang: 'Italien' },
+            { name: 'Cours d\'italien pour entreprises', level: 'Professionnel', desc: 'Cours sur mesure axé sur la maîtrise de la langue et le protocole culturel dans les affaires.', lang: 'Italien' },
+            { name: 'Cours de langue & culture italiennes', level: 'Général', desc: 'Explorez la richesse culturelle, l\'histoire et les spécificités de la langue italienne.', lang: 'Italien' },
+
+            { name: 'Cours de conversation en coréen', level: 'Général', desc: 'Interactions authentiques guidées par des locuteurs natifs pour la fluidité et les nuances culturelles.', lang: 'Autre' },
+            { name: 'Cours de japonais à Dubaï', level: 'Général', desc: 'Découvrez les aspects complexes et magnifiques de la langue et de la culture japonaises.', lang: 'Autre' },
+            { name: 'Apprendre le portugais à Dubaï', level: 'Général', desc: 'Aventure linguistique axée sur les sonorités mélodieuses et l\'usage quotidien du portugais.', lang: 'Autre' },
+            { name: 'Cours de chinois', level: 'Général', desc: 'Maîtrisez le mandarin parlé, les structures de phrases et l\'étiquette des affaires en Chine.', lang: 'Autre' },
+            { name: 'Cours de langue tamoule', level: 'Général', desc: 'Un cours chaleureux et engageant pour apprendre à lire, écrire et parler cette langue classique.', lang: 'Autre' },
+            { name: 'Cours de langue ourdoue', level: 'Général', desc: 'Découvrez la beauté de l\'écriture, de la prononciation et de la littérature ourdoues.', lang: 'Autre' }
+          ]
+        },
+        {
+          id: 'it',
+          label: 'Compétences numériques',
+          intro: 'Les compétences numériques sont indispensables dans l\'économie moderne. Nos programmes s\'attaquent à la fracture numérique liée au genre et dotent les apprenants de connaissances pratiques en informatique et en programmation.',
+          courses: [
+            { name: 'Bases de l\'alphabétisation numérique', level: 'Débutant', desc: 'Principes de base de l\'ordinateur, systèmes d\'exploitation, internet, e-mail et outils de productivité.' },
+            { name: 'Introduction à la programmation', level: 'Débutant', desc: 'Apprenez les concepts clés comme les variables, les boucles, les conditions et les fonctions avec des langages visuels simples.' },
+            { name: 'Essentiels du développement web', level: 'Intermédiaire', desc: 'Structure et conception de sites web standards en utilisant HTML5, CSS3 et JavaScript de base.' },
+            { name: 'Programmation avancée', level: 'Avancé', desc: 'Programmation orientée objet, algorithmes et création d\'applications de bureau ou mobiles.' },
+            { name: 'Préparation à la certification ICDL', level: 'Certification', desc: 'Parcours vers le permis de conduire informatique international (ICDL), le diplôme technologique mondialement reconnu.' }
+          ]
+        },
+        {
+          id: 'speaking',
+          label: 'Prise de parole en public',
+          intro: 'Une compétence clé souvent délaissée par l\'éducation traditionnelle. Reposant sur la linguistique appliquée, la rhétorique et le coaching scénique pour bâtir une confiance absolue dans la communication.',
+          courses: [
+            { name: 'Techniques de présentation & Prise de parole', level: 'Tous niveaux', desc: 'Surmonter la peur, structurer son discours, moduler sa voix et utiliser le langage corporel. Inclut des séances d\'analyse vidéo.' }
+          ]
+        },
+        {
+          id: 'tot',
+          label: 'Formation des formateurs',
+          intro: 'Une méthodologie TOT reconnue mondialement. Prépare les participants non seulement à maîtriser leur sujet, mais également aux techniques avancées de facilitation pédagogique pour devenir des formateurs certifiés.',
+          courses: [
+            { name: 'Formation des formateurs (TOT)', level: 'Professionnel', desc: 'Concevoir des programmes, animer des ateliers, gérer les dynamiques de groupe et encadrer des apprenants adultes pour obtenir une certification internationale.' }
+          ]
+        },
+        {
+          id: 'teacher',
+          label: 'Formation pédagogique',
+          intro: 'Dispensée en partenariat avec Mindots Academy Dubai. Couvre la préparation des cours, la gestion de classe, l\'évaluation des élèves et l\'intégration des technologies éducatives.',
+          courses: [
+            { name: 'Programme de formation des enseignants', level: 'Certification', desc: 'Certification complète pour des carrières dans les écoles, académies ou centres de langues. Placement prioritaire disponible.' }
+          ]
+        }
+      ]
+    },
+    online: {
+      header_eyebrow: 'Apprentissage d\'excellence',
+      header_title: 'Campus en ligne',
+      header_desc: 'Accédez aux programmes certifiés de Harrington House, à des tuteurs experts et à un réseau d\'apprenants global, depuis le confort de votre maison.',
+      intro_eyebrow: 'E-Learning',
+      intro_title: 'L\'éducation sans frontières',
+      intro_dropcap: 'L\'éducation ne devrait pas s\'arrêter aux frontières d\'un code postal, d\'un réseau de transport ou d\'un handicap. Chez Harrington House, nous nous engageons à briser toutes les barrières entre nos apprenants et leur potentiel — et notre Campus en ligne en est l\'expression directe.',
+      intro_p1: 'En partenariat avec Mindots Academy Dubai — le premier campus numérique des Émirats arabes unis — et en s\'appuyant sur les technologies d\'apprentissage en ligne les plus avancées, nous proposons un catalogue croissant de cours hybrides et entièrement en ligne. Ces programmes apportent notre rigueur, notre expertise et notre esprit communautaire aux apprenants de toute l\'Algérie et d\'ailleurs.',
+      intro_p2: 'L\'apprentissage en ligne n\'est pas un compromis — c\'est un élargissement des opportunités. Pour les étudiants qui ne peuvent se déplacer physiquement à Sidi Bel Abbès en raison de la distance, d\'obligations familiales, d\'horaires professionnels ou de contraintes de mobilité, nos cours en ligne éliminent des obstacles autrement insurmontables.',
+      platform_title: 'Notre portail d\'apprentissage numérique',
+      platform_desc: 'Nos cours en ligne sont dispensés via une plateforme numérique intuitive, accessible depuis tout appareil connecté — smartphone, tablette ou ordinateur. Tous les supports de cours, vidéos, exercices et devoirs sont disponibles à la demande, et les cours en direct avec des formateurs qualifiés sont planifiés à des heures adaptées au rythme des étudiants.',
+      online_features_title: 'Pourquoi choisir notre campus en ligne ?',
+      feature_1: {
+        title: 'Titres internationaux',
+        desc: 'Les certificats sont délivrés conjointement par Harrington House et Mindots Academy Dubai, garantissant une reconnaissance internationale.'
+      },
+      feature_2: {
+        title: 'Apprentissage flexible',
+        desc: 'Apprenez à votre rythme selon votre propre emploi du temps. Idéal pour les étudiants universitaires, les professionnels et les parents au foyer.'
+      },
+      feature_3: {
+        title: 'Suivi pédagogique personnalisé',
+        desc: 'Vous n\'êtes jamais seul. Nos formateurs qualifiés évaluent vos travaux, répondent à vos questions et animent des ateliers en direct.'
+      },
+      courses_title: 'Modules disponibles en ligne',
+      courses_desc: 'Nos modules en ligne sont structurés à l\'identique de nos formations en présentiel, assurant la même rigueur académique et le même nombre d\'heures d\'enseignement.',
+      courses_list: {
+        english: {
+          title: 'Anglais en ligne (Débutant à Avancé)',
+          desc: 'Parcours linguistiques complets avec leçons vidéo, grammaire interactive et cercles de conversation en direct.'
+        },
+        french: {
+          title: 'Français en ligne (Parcours bilingue)',
+          desc: 'Bases et français professionnel axé sur la rédaction commerciale, la correspondance d\'affaires et la fluidité orale.'
+        },
+        it: {
+          title: 'Informatique & Développement Web en ligne',
+          desc: 'Cours pratiques de programmation et de code avec des portfolios de projets revus par des professionnels de l\'informatique.'
+        },
+        speaking: {
+          title: 'Prise de parole & Voix en ligne',
+          desc: 'Utilisation de devoirs vidéo, d\'évaluations par les pairs et de coaching à distance pour maîtriser l\'art de la présentation.'
+        },
+        tot: {
+          title: 'Formation des formateurs (TOT) en ligne',
+          desc: 'Parcours certifiant combinant des modules théoriques en autonomie et des séances de micro-enseignement supervisées en vidéo.'
+        }
+      },
+      mindots_title: 'Le partenariat Mindots Dubai',
+      mindots_desc: 'Grâce à notre partenariat avec Mindots Academy Dubai, les étudiants en ligne de Harrington House bénéficient d\'un accès à la vaste bibliothèque numérique de Mindots, à des parcours de formation certifiés et à une communauté mondiale de plus de 6 000 apprenants. Ce lien garantit que vous faites partie d\'une grande famille éducative internationale dès le premier jour.',
+      enrol_title: 'Comment s\'inscrire en ligne',
+      step_1: 'Sélectionnez le cours de votre choix dans notre catalogue.',
+      step_2: 'Remplissez le formulaire d\'inscription en ligne sur notre page Admissions, en cochant l\'option "Mode En Ligne".',
+      step_3: 'Recevez vos identifiants d\'accès à la plateforme par e-mail sous 48 heures et commencez votre apprentissage.'
+    },
+    volunteer: {
+      header_eyebrow: 'Avoir un impact',
+      header_title: 'Opportunités de bénévolat',
+      header_desc: 'Rejoignez notre communauté collaborative à Sidi Bel Abbès. Partagez vos compétences, accompagnez d\'autres apprenants et grandissez professionnellement.',
+      why_eyebrow: 'Notre écosystème',
+      why_title: 'Pourquoi s\'engager avec Harrington House ?',
+      why_dropcap: 'Chez Harrington House, nous sommes convaincus que le bénévolat n\'est pas à sens unique. En offrant votre temps et vos compétences à notre communauté, vous recevez énormément en retour : de l\'expérience, un épanouissement personnel, du développement professionnel et la profonde satisfaction de savoir que vous avez changé une vie.',
+      why_p1: 'Nos bénévoles ne sont pas de simples spectateurs ou assistants — ils participent activement à un mouvement pour l\'égalité d\'accès à l\'éducation. En nous rejoignant, vous faites partie d\'un réseau international d\'éducateurs et d\'acteurs du changement unis par une même conviction : chaque personne mérite une éducation de qualité.',
+      why_p2: 'En tant que bénévole à Harrington House, vous recevez un accompagnement structuré, le parrainage d\'éducateurs expérimentés et un accès à l\'ensemble de nos programmes de formation — dont plusieurs sont proposés gratuitement ou à tarif réduit pour nos bénévoles.',
+      pathway_title: 'Du bénévolat vers la professionnalisation',
+      pathway_desc: 'Nous nous investissons pour les personnes qui s\'investissent pour nous. Nous proposons un parcours clair et structuré aux bénévoles qui souhaitent évoluer professionnellement au sein de notre centre. Cela comprend un accès prioritaire à nos formations TOT et de formation pédagogique, un mentorat direct avec le Dr Nadir Kateb, ainsi qu\'une priorité d\'embauche pour les postes de formateurs rémunérés à pourvoir.',
+      roles_title: 'Postes de bénévolat à pourvoir',
+      how_apply_title: 'Comment nous rejoindre',
+      how_apply_desc: 'Si vous êtes passionné par l\'éducation, engagé pour votre communauté et désireux d\'évoluer, nous voulons vous rencontrer. Remplissez le formulaire de candidature de bénévolat sur notre site, ou rendez-vous directement à notre centre de Sidi Bel Abbès pour échanger avec notre bureau de coordination. Les candidatures sont ouvertes toute l\'année.',
+      details_lbl: 'Voir les détails du poste',
+      modal_title: 'Rôle de bénévolat',
+      req_lbl: 'Critères requis',
+      benefit_lbl: 'Vos avantages',
+      apply_this_btn: 'Postuler pour ce rôle',
+      form_heading: 'Formulaire de candidature bénévole',
+      lbl_name: 'Nom complet',
+      ph_name: 'Ex. Fatima Zohra Benali',
+      lbl_email: 'Adresse e-mail',
+      ph_email: 'nom@example.com',
+      lbl_phone: 'Numéro de téléphone',
+      ph_phone: '+213 5XX XX XX XX',
+      lbl_role: 'Rôle souhaité',
+      lbl_experience: 'Votre parcours & expérience',
+      ph_experience: 'Décrivez vos études, vos expériences précédentes ou les langues parlées...',
+      lbl_motivation: 'Pourquoi souhaitez-vous être bénévole à Harrington House ?',
+      ph_motivation: 'Partagez vos motivations et votre engagement pour l\'éducation à Sidi Bel Abbès...',
+      btn_submit: 'Soumettre la candidature',
+      btn_submitting: 'Envoi en cours…',
+      success_title: 'Candidature reçue',
+      success_desc: 'Merci, {name}. Votre candidature pour le rôle de {role} a bien été enregistrée.',
+      success_ref: 'Référence :',
+      success_note: 'Notre équipe vous contactera sous 5 jours ouvrés.',
+      btn_another: 'Soumettre une autre demande',
+      required_error: 'Veuillez remplir tous les champs obligatoires avant de soumettre.',
+      benefits_list: [
+        'Accès gratuit à des cours certifiants (TOT & Formation pédagogique)',
+        'Mentorat direct par le Dr Nadir Kateb',
+        'Opportunités d\'observation et de co-enseignement',
+        'Parcours d\'embauche prioritaire pour les postes rémunérés',
+        'Une lettre de recommandation internationale à la fin du bénévolat'
+      ],
+      roles: {
+        lang: {
+          title: 'Assistants d\'enseignement de langues',
+          summary: 'Soutenez les enseignants qualifiés dans les cours d\'anglais et de français.',
+          req: 'Maîtrise de l\'anglais ou du français. Aucun diplôme d\'enseignement formel requis — nous vous formerons.',
+          benefit: 'Accès gratuit à nos cours certifiés et parrainage par des éducateurs chevronnés.',
+          desc: 'Idéal pour les personnes bilingues, les diplômés en langues ou toute personne passionnée par la communication. Vous travaillerez aux côtés de notre équipe pour accompagner les apprenants à tous les niveaux.'
+        },
+        it: {
+          title: 'Mentors en compétences numériques',
+          summary: 'Partagez vos connaissances techniques dans les classes d\'informatique et de codage.',
+          req: 'Compétences solides en informatique, développement web ou programmation. Pédagogie et patience.',
+          benefit: 'Perfectionnez vos compétences d\'animation technique et développez votre réseau professionnel.',
+          desc: 'Accompagnez des élèves qui découvrent l\'ordinateur et le code pour la première fois. Une opportunité concrète de réduire la fracture numérique locale.'
+        },
+        admin: {
+          title: 'Bénévoles administratifs',
+          summary: 'Soutenez l\'administration générale, la planification et la communication.',
+          req: 'Sens de l\'organisation, rigueur, aisance relationnelle et maîtrise des outils informatiques de base.',
+          benefit: 'Expérience concrète en gestion et leadership au sein d\'une institution éducative en pleine croissance.',
+          desc: 'Aidez-nous à faire fonctionner le centre efficacement en coulisses — de l\'inscription des étudiants à l\'organisation des plannings, des événements et de la communication sur les réseaux sociaux.'
+        },
+        outreach: {
+          title: 'Sensibilisation communautaire',
+          summary: 'Faites connaître Harrington House auprès des publics qui en ont le plus besoin.',
+          req: 'Passionné par l\'équité éducative et doté d\'une bonne connaissance de Sidi Bel Abbès.',
+          benefit: 'Impact social direct et participation à la structuration de réseaux d\'entraide communautaire.',
+          desc: 'Aidez-nous à aller à la rencontre des filles et des jeunes femmes issues de milieux modestes. Vos connaissances locales sont précieuses.'
+        },
+        tot: {
+          title: 'Formateurs diplômés du TOT',
+          summary: 'Diplômés de la formation TOT animant des ateliers sous la supervision de formateurs seniors.',
+          req: 'Avoir validé la certification Training of Trainers (TOT) de Harrington House.',
+          benefit: 'Parcours direct et encadré vers des postes d\'enseignement rémunérés au sein du centre.',
+          desc: 'Une excellente opportunité pour nos diplômés du programme TOT de mettre en pratique leurs acquis dans des classes réelles, avec une perspective d\'embauche.'
+        }
+      }
+    },
+    news: {
+      header_eyebrow: 'Annonces & Calendrier',
+      header_title: 'Actualités & Événements',
+      header_desc: 'Suivez les dernières actualités, annonces du centre, remises de diplômes et compétitions d\'éloquence à Harrington House.',
+      events_title: 'Événements à venir',
+      events_desc: 'Rejoignez nos journées portes ouvertes mensuelles, conférences et cérémonies. Cliquez sur une carte d\'événement pour voir l\'emplacement et le programme détaillé.',
+      news_title: 'Annonces officielles',
+      news_desc: 'Restez informé du développement du centre, des nouveaux catalogues de cours et des actualités académiques.',
+      newsletter_title: 'Abonnez-vous à notre newsletter',
+      newsletter_desc: 'Recevez nos actualités mensuelles, les annonces de cours et les réflexions pédagogiques du Dr Nadir Kateb.',
+      placeholder_email: 'Entrez votre adresse e-mail',
+      btn_subscribe: 'S\'abonner',
+      subscribe_success: 'Merci pour votre inscription à notre newsletter !',
+      lbl_calendar: 'Calendrier',
+      lbl_latest: 'Dernières actualités',
+      enquiry_title: 'Renseignements sur les admissions',
+      enquiry_desc: 'Des questions sur les dates limites d\'inscription, les tests de niveau ou les plannings des cours ? Contactez directement nos bureaux internationaux :',
+      dubai_lbl: 'Harrington Dubaï',
+      sba_lbl: 'Harrington Sidi Bel Abbès',
+      bordeaux_lbl: 'Harrington Bordeaux',
+      modal_close: 'Fermer',
+      modal_hint: 'Événement ouvert à nos étudiants, anciens élèves et au grand public. Entrée libre.',
+      events_list: [
+        {
+          tag: 'Portes Ouvertes',
+          title: 'Journée Portes Ouvertes Mensuelle',
+          date: 'Samedi 6 juin 2026',
+          time: '10h00 – 16h00',
+          desc: 'Découvrez notre centre de Sidi Bel Abbès, rencontrez le Dr Nadir Kateb, participez à des mini-leçons d\'essai et réservez votre place de formation. Entrée libre pour tous sans inscription préalable.'
+        },
+        {
+          tag: 'Concours',
+          title: 'Concours d\'Éloquence & de Rhétorique',
+          date: 'Jeudi 18 juin 2026',
+          time: '14h00 – 17h30',
+          desc: 'Venez célébrer les diplômés de notre programme de prise de parole. Les étudiants présenteront leurs discours sur des thématiques allant des compétences numériques à l\'égalité des genres, dans un cadre bienveillant et festif.'
+        },
+        {
+          tag: 'Conférence',
+          title: 'Conférence sur l\'Entrepreneuriat Numérique',
+          date: 'Mardi 30 juin 2026',
+          time: '17h00 – 18h30',
+          desc: 'Des innovateurs du numérique, en partenariat avec Mindots Academy Dubai, partagent les tendances du code, du marketing visuel et du freelancing en ligne pour les jeunes femmes.'
+        },
+        {
+          tag: 'Cérémonie',
+          title: 'Remise des diplômes TOT & Formation pédagogique',
+          date: 'Vendredi 10 juillet 2026',
+          time: '15h00 – 18h00',
+          desc: 'Cérémonie officielle de remise des certificats à nos nouveaux éducateurs, suivie d\'un cocktail de réseautage avec des directeurs d\'écoles locales et des acteurs du secteur éducatif.'
+        }
+      ],
+      news_list: [
+        {
+          title: 'Ouverture des candidatures pour les bourses d\'été',
+          date: '1 juin 2026',
+          content: 'Les demandes de bourses d\'études entièrement financées pour nos programmes de langues et d\'informatique sont ouvertes. Les candidats peuvent postuler en ligne sur notre page Admissions.'
+        },
+        {
+          title: 'Ajout de nouveaux cours de langues au catalogue',
+          date: '25 mai 2026',
+          content: 'En collaboration avec Mindots Academy Dubai, notre catalogue linguistique s\'élargit avec l\'arrivée de l\'espagnol, de l\'arabe, de l\'italien, du chinois, du coréen et du japonais.'
+        },
+        {
+          title: 'Agrandissement du centre de Sidi Bel Abbès',
+          date: '10 mai 2026',
+          content: 'Afin d\'accueillir au mieux nos étudiants de plus en plus nombreux, nous construisons deux nouvelles salles multimédias ainsi qu\'un laboratoire de langues en libre accès. Ouverture prévue en juillet.'
+        }
+      ]
+    },
+    enrol: {
+      header_eyebrow: 'Admissions 2026',
+      header_title: 'Admissions & Inscription',
+      header_desc: 'Débutez votre parcours académique à Harrington House. Inscrivez-vous en ligne à nos programmes de langues, technologies ou développement professionnel.',
+      guide_eyebrow: 'Guide pratique',
+      guide_title: 'Informations d\'admission',
+      steps_list: [
+        {
+          step: '01',
+          title: 'Inscription en ligne',
+          desc: 'Remplissez le formulaire d\'inscription sur la droite en sélectionnant le cours souhaité.'
+        },
+        {
+          step: '02',
+          title: 'Entretien de niveau',
+          desc: 'Notre service des admissions vous contactera pour planifier un rapide test d\'évaluation.'
+        },
+        {
+          step: '03',
+          title: 'Planning & Matériel',
+          desc: 'Recevez votre emploi du temps personnalisé, votre affectation de classe et vos supports de cours.'
+        },
+        {
+          step: '04',
+          title: 'Début des cours',
+          desc: 'Rejoignez votre classe, bénéficiez du soutien de formateurs natifs et progressez.'
+        }
+      ],
+      scholarship_title: 'Bourses d\'études prioritaires disponibles',
+      scholarship_desc: 'Des bourses partielles et complètes sont réservées aux étudiants issus de familles modestes, avec une priorité accordée aux jeunes filles et aux femmes. Cochez l\'option bourse dans le formulaire pour en faire la demande.',
+      faqs_title: 'Foire Aux Questions',
+      faqs_list: [
+        {
+          q: 'Faut-il des diplômes préalables pour s\'inscrire ?',
+          a: 'Non. Nos niveaux de départ en langues et nos bases d\'informatique sont conçus pour les grands débutants n\'ayant aucune connaissance préalable.'
+        },
+        {
+          q: 'Comment se passe l\'évaluation de niveau ?',
+          a: 'Dès que vous soumettez votre demande, notre équipe planifie un entretien diagnostic de 20 minutes (en présentiel ou en ligne) pour vous placer dans le groupe correspondant à vos capacités.'
+        },
+        {
+          q: 'Les cours sont-ils dispensés en ligne ou en présentiel ?',
+          a: 'Nous proposons trois modes d\'apprentissage : en présentiel à notre campus de Sidi Bel Abbès, en ligne via notre plateforme Mindots Academy Dubai, ou en formule hybride (cours théoriques en ligne et ateliers pratiques en présentiel).'
+        },
+        {
+          q: 'Les diplômes et certificats sont-ils reconnus à l\'international ?',
+          a: 'Oui. Tous les certificats sont délivrés conjointement par Harrington House et Mindots Academy Dubai, offrant une véritable valeur académique et professionnelle reconnue à l\'international.'
+        },
+        {
+          q: 'Comment demander une place boursière ?',
+          a: 'Activez l\'option "Demander une bourse d\'études" dans le formulaire d\'inscription. Il vous sera demandé de détailler brièvement votre situation financière ou vos motivations. Ces places sont attribuées en priorité aux apprenants issus de familles à faibles revenus.'
+        }
+      ],
+      form_title: 'Formulaire d\'inscription',
+      form_name: 'Nom complet',
+      form_name_placeholder: 'Ex. Nadir Kateb',
+      form_email: 'Adresse e-mail',
+      form_email_placeholder: 'nom@example.com',
+      form_phone: 'Numéro de téléphone',
+      form_phone_placeholder: '+213 5XX XX XX XX',
+      form_programme: 'Sélectionnez le programme',
+      form_scholarship_chk: 'Demander une bourse d\'études',
+      form_scholarship_desc: 'Un nombre limité de places boursières est réservé aux apprenants éligibles issus de milieux modestes.',
+      form_scholarship_textarea: 'Situation & Motivation pour la bourse',
+      form_scholarship_placeholder: 'Décrivez brièvement vos motivations éducatives ou votre situation financière...',
+      btn_submit: 'Confirmer l\'inscription',
+      btn_submitting: 'Envoi en cours…',
+      success_title: 'Inscription confirmée',
+      success_greeting: 'Bienvenue, {name}. Votre demande d\'inscription pour le cours de {course} a bien été reçue.',
+      success_ref: 'Numéro de référence :',
+      success_scholarship_msg: 'Votre demande de bourse d\'études a été marquée pour examen prioritaire.',
+      success_next: 'Notre équipe des admissions vous contactera sous 5 jours ouvrés pour fixer votre entretien d\'évaluation.',
+      btn_another: 'Inscrire à un autre cours',
+      required_error: 'Veuillez saisir votre nom, e-mail et numéro de téléphone.'
+    }
   }
 };

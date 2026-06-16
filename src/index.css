@@ -309,6 +309,15 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  width: 320px;
+  height: 88px;
+  overflow: hidden;
+  background: var(--navy);
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  min-width: 0;
 }
 
 .nav-links {
@@ -871,6 +880,11 @@ a:hover {
   .nav-inner {
     height: 80px;
   }
+
+  .nav-brand {
+    width: 280px;
+    height: 80px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -1227,5 +1241,23 @@ a:hover {
 @media (max-width: 900px) {
   [dir="rtl"] .nav-inner {
     flex-direction: row-reverse;
+  }
+}
+
+/* Responsive Top Utility Bar for Mobile devices */
+@media (max-width: 768px) {
+  .topbar-container {
+    padding: 0.4rem 1rem !important;
+  }
+  .topbar-left-text {
+    display: none !important;
+  }
+  .topbar-inner {
+    justify-content: center !important;
+  }
+  .topbar-right-content {
+    width: 100% !important;
+    justify-content: center !important;
+    gap: 0.5rem !important;
   }
 }

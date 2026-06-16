@@ -10,9 +10,32 @@ import { Menu, X, Facebook, Instagram, Linkedin } from 'lucide-react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext.jsx';
 
 function AppContent() {
-  const [tab, setTab] = useState('welcome');
+  const [tab, setTabState] = useState(() => {
+    const hash = window.location.hash.replace('#', '');
+    const validTabs = ['about', 'programs', 'online', 'volunteer', 'news', 'enrol'];
+    return validTabs.includes(hash) ? hash : 'welcome';
+  });
   const [menuOpen, setMenuOpen] = useState(false);
   const { language, setLanguage, t, isRtl } = useLanguage();
+
+  const setTab = (newTab) => {
+    setTabState(newTab);
+    if (newTab === 'welcome') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } else {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search + '#' + newTab);
+    }
+  };
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.replace('#', '');
+      const validTabs = ['about', 'programs', 'online', 'volunteer', 'news', 'enrol'];
+      setTabState(validTabs.includes(hash) ? hash : 'welcome');
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -43,31 +66,74 @@ function AppContent() {
   return (
     <>
       {/* Top utility bar */}
-      <div style={{ background: '#001530', borderBottom: '1px solid rgba(196,149,42,0.3)', padding: '0.4rem 2rem' }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexDirection: isRtl ? 'row-reverse' : 'row' }}>
-          <span style={{ fontFamily: 'var(--font-ui)', fontSize: '0.6rem', letterSpacing: '0.05em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)' }}>
+      <div className="topbar-container" style={{ background: '#001530', borderBottom: '1px solid rgba(196,149,42,0.3)', padding: '0.4rem 2rem' }}>
+        <div className="topbar-inner" style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexDirection: isRtl ? 'row-reverse' : 'row' }}>
+          <span className="topbar-left-text" style={{ fontFamily: 'var(--font-ui)', fontSize: '0.6rem', letterSpacing: '0.05em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)' }}>
             {t('common.location')} &bull; {t('common.partnership')} <a href="https://www.mindots.institute" target="_blank" rel="noopener noreferrer" className="topbar-partner-link">{t('common.mindots')}</a>
           </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexDirection: isRtl ? 'row-reverse' : 'row' }}>
+          <div className="topbar-right-content" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexDirection: isRtl ? 'row-reverse' : 'row' }}>
             {/* Language Switcher */}
-            <button
-              onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')}
-              className="topbar-lang-btn"
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--gold)',
-                fontFamily: 'var(--font-ui)',
-                fontSize: '0.65rem',
-                fontWeight: 600,
-                letterSpacing: '0.05em',
-                cursor: 'pointer',
-                padding: '0 0.5rem',
-                textTransform: 'uppercase'
-              }}
-            >
-              {language === 'en' ? 'العربية' : 'English'}
-            </button>
+            <div className="topbar-lang-switcher" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', flexDirection: isRtl ? 'row-reverse' : 'row' }}>
+              <button
+                onClick={() => setLanguage('ar')}
+                className={`topbar-lang-btn ${language === 'ar' ? 'active' : ''}`}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: language === 'ar' ? 'var(--gold)' : 'rgba(255,255,255,0.5)',
+                  fontFamily: 'var(--font-ui)',
+                  fontSize: '0.65rem',
+                  fontWeight: language === 'ar' ? 700 : 500,
+                  letterSpacing: '0.05em',
+                  cursor: 'pointer',
+                  padding: '0 0.25rem',
+                  textTransform: 'uppercase',
+                  transition: 'color 0.2s ease'
+                }}
+              >
+                العربية
+              </button>
+              <span style={{ color: 'rgba(255,255,255,0.15)', fontSize: '0.65rem' }}>|</span>
+              <button
+                onClick={() => setLanguage('en')}
+                className={`topbar-lang-btn ${language === 'en' ? 'active' : ''}`}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: language === 'en' ? 'var(--gold)' : 'rgba(255,255,255,0.5)',
+                  fontFamily: 'var(--font-ui)',
+                  fontSize: '0.65rem',
+                  fontWeight: language === 'en' ? 700 : 500,
+                  letterSpacing: '0.05em',
+                  cursor: 'pointer',
+                  padding: '0 0.25rem',
+                  textTransform: 'uppercase',
+                  transition: 'color 0.2s ease'
+                }}
+              >
+                English
+              </button>
+              <span style={{ color: 'rgba(255,255,255,0.15)', fontSize: '0.65rem' }}>|</span>
+              <button
+                onClick={() => setLanguage('fr')}
+                className={`topbar-lang-btn ${language === 'fr' ? 'active' : ''}`}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: language === 'fr' ? 'var(--gold)' : 'rgba(255,255,255,0.5)',
+                  fontFamily: 'var(--font-ui)',
+                  fontSize: '0.65rem',
+                  fontWeight: language === 'fr' ? 700 : 500,
+                  letterSpacing: '0.05em',
+                  cursor: 'pointer',
+                  padding: '0 0.25rem',
+                  textTransform: 'uppercase',
+                  transition: 'color 0.2s ease'
+                }}
+              >
+                Français
+              </button>
+            </div>
             <span style={{ color: 'rgba(255,255,255,0.2)', fontSize: '0.7rem' }}>|</span>
             
             <span style={{ fontFamily: 'var(--font-ui)', fontSize: '0.6rem', letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--gold)' }}>
@@ -97,7 +163,7 @@ function AppContent() {
             className="nav-brand"
             onClick={() => setTab('welcome')}
             aria-label="Go to Home"
-            style={{ flexShrink: 0, minWidth: 0, display: 'flex', alignItems: 'center', width: '320px', height: '90px', overflow: 'hidden', background: 'var(--navy)', border: 'none', cursor: 'pointer', padding: 0, flexDirection: isRtl ? 'row-reverse' : 'row' }}
+            style={{ display: 'flex', alignItems: 'center', flexDirection: isRtl ? 'row-reverse' : 'row' }}
           >
             <img src="/logo.png" alt="Harrington House Logo" className="logo-img" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 45%', mixBlendMode: 'screen', display: 'block' }} />
           </button>
@@ -209,22 +275,22 @@ function AppContent() {
             </div>
 
             <div>
-              <h4>{t('common.contact_us')} &amp; {isRtl ? 'الشركاء' : 'Partners'}</h4>
+              <h4>{t('common.contact_us')} &amp; {language === 'ar' ? 'الشركاء' : language === 'fr' ? 'Partenaires' : 'Partners'}</h4>
               <p style={{ fontSize: '0.9rem', marginBottom: '0.5rem', textAlign: isRtl ? 'right' : 'left' }}>
                 <a href="mailto:info@theharrington.org" style={{ color: 'var(--gold)', textDecoration: 'none' }}>info@theharrington.org</a>
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.85rem', color: 'rgba(255,255,255,0.7)', marginTop: '0.75rem', marginBottom: '1rem', textAlign: isRtl ? 'right' : 'left' }}>
                 <div>
-                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{isRtl ? 'دبي:' : 'Dubai:'}</span>{' '}
+                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{language === 'ar' ? 'دبي:' : language === 'fr' ? 'Dubaï :' : 'Dubai:'}</span>{' '}
                   <a href="https://wa.me/971528018865" target="_blank" rel="noopener noreferrer" dir="ltr" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-block' }}>+971 52 801 8865</a>
                 </div>
                 <div>
-                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{isRtl ? 'سيدي بلعباس:' : 'Sidi Bel Abbes:'}</span>{' '}
+                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{language === 'ar' ? 'سيدي بلعباس:' : language === 'fr' ? 'Sidi Bel Abbès :' : 'Sidi Bel Abbes:'}</span>{' '}
                   <a href="https://wa.me/213542979668" target="_blank" rel="noopener noreferrer" dir="ltr" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-block' }}>+213 542 97 96 68</a>
                 </div>
                 <div>
-                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{isRtl ? 'بوردو:' : 'Bordeaux:'}</span>{' '}
+                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{language === 'ar' ? 'بوردو:' : language === 'fr' ? 'Bordeaux :' : 'Bordeaux:'}</span>{' '}
                   <a href="https://wa.me/33768796208" target="_blank" rel="noopener noreferrer" dir="ltr" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-block' }}>+33 7 68 79 62 08</a>
                 </div>
               </div>
@@ -243,8 +309,8 @@ function AppContent() {
           </div>
 
           <div className="footer-bottom" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', flexDirection: isRtl ? 'row-reverse' : 'row' }}>
-            <span>&copy; {new Date().getFullYear()} {isRtl ? 'هارينغتون هاوس للتعليم. جميع الحقوق محفوظة.' : 'Harrington House Educational Centre. All Rights Reserved.'}</span>
-            <span>{isRtl ? 'سيدي بلعباس • الجزائر' : 'Sidi Bel Abbes • Algeria'}</span>
+            <span>&copy; {new Date().getFullYear()} {t('common.rights_reserved')}</span>
+            <span>{t('common.location')}</span>
           </div>
         </div>
       </footer>
