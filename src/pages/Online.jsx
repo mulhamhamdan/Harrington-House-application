@@ -30,7 +30,7 @@ export default function Online({ setTab }) {
     { step: isRtl ? '٠١' : '01', title: language === 'ar' ? 'التسجيل الرقمي' : 'Apply Online', desc: language === 'ar' ? 'املأ استمارة التسجيل وحدد المسار الدراسي الرقمي المفضل لديك.' : 'Complete the registration form and select your preferred online programme.' },
     { step: isRtl ? '٠٢' : '02', title: language === 'ar' ? 'التقييم والمستوى' : 'Assessment', desc: language === 'ar' ? 'خض تقييماً سريعاً لتحديد المستوى المناسب لانطلاق دراستك.' : 'Take a short placement assessment to determine the ideal starting level.' },
     { step: isRtl ? '٠٣' : '03', title: language === 'ar' ? 'التسجيل والدراسة' : 'Enrol & Study', desc: language === 'ar' ? 'ادخل لحسابك الدراسي والتحق بالمحاضرات المباشرة والمواد المنهجية.' : 'Access your course dashboard, live sessions, and learning materials.' },
-    { step: isRtl ? '٠٤' : '04', title: language === 'ar' ? 'التخرج والشهادة' : 'Graduate', desc: language === 'ar' ? 'احصل على شهادتك المعتمدة المشتركة من دار هارينغتون ومايندتس دبي.' : 'Earn your joint Harrington House & Mindots Dubai certification.' },
+    { step: isRtl ? '٠٤' : '04', title: language === 'ar' ? 'التخرج والشهادة' : 'Graduate', desc: language === 'ar' ? 'احصل على شهادتك المعتمدة المشتركة من هارينغتون هاوس ومايندتس دبي.' : 'Earn your joint Harrington House & Mindots Dubai certification.' },
   ];
 
   return (

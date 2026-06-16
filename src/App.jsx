@@ -243,7 +243,7 @@ function AppContent() {
           </div>
 
           <div className="footer-bottom" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', flexDirection: isRtl ? 'row-reverse' : 'row' }}>
-            <span>&copy; {new Date().getFullYear()} {isRtl ? 'دار هارينغتون للتعليم. جميع الحقوق محفوظة.' : 'Harrington House Educational Centre. All Rights Reserved.'}</span>
+            <span>&copy; {new Date().getFullYear()} {isRtl ? 'هارينغتون هاوس للتعليم. جميع الحقوق محفوظة.' : 'Harrington House Educational Centre. All Rights Reserved.'}</span>
             <span>{isRtl ? 'سيدي بلعباس • الجزائر' : 'Sidi Bel Abbes • Algeria'}</span>
           </div>
         </div>
