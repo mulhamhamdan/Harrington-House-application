@@ -2,7 +2,7 @@
    HARRINGTON HOUSE — OXFORD-STYLE INSTITUTIONAL DESIGN SYSTEM
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Tajawal:wght@400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 
 :root {
   --navy: #002147;
@@ -1105,4 +1105,127 @@ a:hover {
   background: var(--navy);
   color: var(--white);
   border-color: var(--navy);
+}
+
+/* ---- Value Cards (About Page) ---- */
+.value-card {
+  flex: 1 1 220px;
+  max-width: 250px;
+  text-align: center;
+  padding: 2.25rem 1.75rem;
+  border: 1px solid var(--border);
+  background: var(--cream);
+  transition: all 0.3s var(--ease);
+  position: relative;
+  border-radius: 2px;
+}
+
+.value-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 24px rgba(0, 21, 71, 0.06);
+  border-color: rgba(196, 149, 42, 0.4);
+  background: var(--white);
+}
+
+.value-icon-container {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(196, 149, 42, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.5rem;
+  transition: all 0.3s var(--ease);
+  color: var(--gold);
+}
+
+.value-card:hover .value-icon-container {
+  background: var(--navy);
+  color: var(--white);
+}
+
+/* ============================================================
+   RTL (RIGHT-TO-LEFT) LOCALIZATION STYLES FOR ARABIC
+   ============================================================ */
+
+[dir="rtl"] {
+  --font-display: 'Cairo', 'Playfair Display', Georgia, serif;
+  --font-ui: 'Tajawal', 'Cinzel', serif;
+  --font-body: 'Amiri', 'EB Garamond', Georgia, serif;
+  text-align: right;
+}
+
+[dir="rtl"] body {
+  line-height: 1.85;
+}
+
+[dir="rtl"] .text-center,
+[dir="rtl"] .modal-box {
+  text-align: center;
+}
+
+[dir="rtl"] .nav-brand {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .pull-quote {
+  border-left: none;
+  border-right: 4px solid var(--gold);
+  text-align: right;
+}
+
+[dir="rtl"] .success-panel {
+  border-left: none;
+  border-right: 4px solid var(--gold);
+}
+
+[dir="rtl"] .drop-cap::first-letter {
+  float: right;
+  padding: 0.1em 0 0 0.12em;
+}
+
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+  display: inline-block;
+}
+
+/* Dynamic font adjustments for Arabic readability */
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3,
+[dir="rtl"] h4,
+[dir="rtl"] h5 {
+  letter-spacing: normal;
+  line-height: 1.35;
+}
+
+[dir="rtl"] .eyebrow {
+  letter-spacing: 0.1em;
+}
+
+[dir="rtl"] .btn {
+  letter-spacing: 0.05em;
+}
+
+[dir="rtl"] .topbar-partner-link,
+[dir="rtl"] .topbar-social-link {
+  display: inline-block;
+}
+
+/* Align select dropdown icon to the left in RTL */
+[dir="rtl"] .form-select {
+  background-position: left 12px center !important;
+  padding-left: 2.5rem !important;
+  padding-right: 1rem !important;
+}
+
+[dir="rtl"] .accordion-trigger {
+  text-align: right;
+}
+
+@media (max-width: 900px) {
+  [dir="rtl"] .nav-inner {
+    flex-direction: row-reverse;
+  }
 }

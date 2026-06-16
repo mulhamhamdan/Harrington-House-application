@@ -1,41 +1,44 @@
 import React from 'react';
 import { GraduationCap, BookOpen, Globe, Users, Award, ChevronRight } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext.jsx';
 
 export default function Welcome({ setTab }) {
+  const { t, isRtl } = useLanguage();
+
   return (
     <>
       {/* Hero */}
-      <section className="hero">
+      <section className="hero" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
         <div className="container">
-          <div style={{ maxWidth: 680 }}>
-            <span className="eyebrow hero-eyebrow">Harrington House Educational Centre</span>
-            <h1 className="heading-xl" style={{ color: 'white', marginBottom: '1.5rem' }}>
-              Where Ambition<br />Meets Excellence
+          <div style={{ maxWidth: 680, textAlign: isRtl ? 'right' : 'left' }}>
+            <span className="eyebrow hero-eyebrow">{t('welcome.hero_eyebrow')}</span>
+            <h1 className="heading-xl" style={{ color: 'white', marginBottom: '1.5rem', whiteSpace: 'pre-line' }}>
+              {t('welcome.hero_title')}
             </h1>
             <p className="hero-lead">
-              We are a world-class educational institution in Sidi Bel Abbes, Algeria, providing internationally certified language, technology, and professional programmes to learners who deserve the very best.
+              {t('welcome.hero_lead')}
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2" style={{ justifyContent: isRtl ? 'flex-start' : 'flex-start', flexDirection: isRtl ? 'row-reverse' : 'row' }}>
               <button className="btn btn-gold" onClick={() => setTab('programs')}>
-                Explore Programmes <ChevronRight size={14} />
+                {t('common.explore_programs')} <ChevronRight size={14} className={isRtl ? 'rtl-flip' : ''} />
               </button>
               <button className="btn btn-outline-white" onClick={() => setTab('enrol')}>
-                Apply for Admission
+                {t('common.apply_admission')}
               </button>
             </div>
 
-            <div className="stat-row">
-              <div className="stat-item">
-                <div className="stat-num">100+</div>
-                <div className="stat-label">Academic Programmes</div>
+            <div className="stat-row" style={{ flexDirection: isRtl ? 'row-reverse' : 'row', justifyContent: 'flex-start' }}>
+              <div className="stat-item" style={{ textAlign: isRtl ? 'right' : 'left' }}>
+                <div className="stat-num">{isRtl ? '١٠٠+' : '100+'}</div>
+                <div className="stat-label">{t('welcome.stat_programs')}</div>
               </div>
-              <div className="stat-item">
-                <div className="stat-num">20+</div>
-                <div className="stat-label">Course Levels</div>
+              <div className="stat-item" style={{ textAlign: isRtl ? 'right' : 'left' }}>
+                <div className="stat-num">{isRtl ? '٢٠+' : '20+'}</div>
+                <div className="stat-label">{t('welcome.stat_levels')}</div>
               </div>
-              <div className="stat-item">
-                <div className="stat-num">30+</div>
-                <div className="stat-label">International Partners</div>
+              <div className="stat-item" style={{ textAlign: isRtl ? 'right' : 'left' }}>
+                <div className="stat-num">{isRtl ? '٣٠+' : '30+'}</div>
+                <div className="stat-label">{t('welcome.stat_partners')}</div>
               </div>
             </div>
           </div>
@@ -46,29 +49,29 @@ export default function Welcome({ setTab }) {
       <div style={{ background: 'var(--gold)', padding: '1rem 2rem' }}>
         <div className="container">
           <p style={{ fontFamily: 'var(--font-display)', fontStyle: 'italic', fontSize: '1.1rem', color: 'white', textAlign: 'center', margin: 0 }}>
-            "Intellectual Rigour · Quiet Determination · Aspirational Achievement"
+            {t('welcome.quote_divider')}
           </p>
         </div>
       </div>
 
       {/* Introduction */}
-      <section className="section" style={{ background: 'var(--white)' }}>
+      <section className="section" style={{ background: 'var(--white)', direction: isRtl ? 'rtl' : 'ltr' }}>
         <div className="container">
           <div className="grid-2" style={{ alignItems: 'start', gap: '5rem' }}>
             <div>
-              <span className="eyebrow">Our Purpose</span>
-              <h2 className="heading-lg" style={{ marginBottom: '1.5rem' }}>
-                Education as a Fundamental Human Right
+              <span className="eyebrow">{t('welcome.purpose_eyebrow')}</span>
+              <h2 className="heading-lg" style={{ marginBottom: '1.5rem', textAlign: isRtl ? 'right' : 'left' }}>
+                {t('welcome.purpose_title')}
               </h2>
-              <span className="rule-gold" />
+              <span className="rule-gold" style={{ [isRtl ? 'marginRight' : 'marginLeft']: '0' }} />
               <p className="drop-cap" style={{ marginTop: '1.5rem', textAlign: 'justify' }}>
-                Harrington House is more than just an educational centre; it is a movement. Located in the heart of Sidi Bel Abbes, we open our doors to every learner regardless of background, with a particular commitment to girls and young women who have been failed by conventional systems.
+                {t('welcome.purpose_dropcap')}
               </p>
               <p style={{ textAlign: 'justify', color: 'var(--ink-muted)' }}>
-                We believe that a single course, a single skill, or a single moment of empowerment can change the trajectory of an entire life. Fluency in an international language and digital literacy are no longer luxuries; they are survival skills in the twenty-first century.
+                {t('welcome.purpose_body')}
               </p>
               <button className="btn btn-navy mt-4" onClick={() => setTab('about')}>
-                Read Our Story <ChevronRight size={14} />
+                {t('common.read_story')} <ChevronRight size={14} className={isRtl ? 'rtl-flip' : ''} />
               </button>
             </div>
 
@@ -80,18 +83,18 @@ export default function Welcome({ setTab }) {
 
               <div>
                 <div className="pull-quote">
-                "I have taught at Oxford, collaborated with colleagues in Barcelona and Bordeaux, and trained hundreds of educators. Yet nothing has moved me more profoundly than the work we are building together at Harrington House."
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.25rem', background: 'var(--cream)', border: '1px solid var(--border)' }}>
-                <div style={{ width: 56, height: 56, borderRadius: '50%', border: '2px solid var(--gold)', overflow: 'hidden', flexShrink: 0 }}>
-                  <img src="/nadir-kateb.jpeg" alt="Dr Nadir Kateb" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }} />
+                  {t('welcome.quote_nadir')}
                 </div>
-                <div>
-                  <div style={{ fontFamily: 'var(--font-ui)', fontSize: '0.75rem', letterSpacing: '0.1em', color: 'var(--navy)', fontWeight: 600 }}>DR. NADIR KATEB</div>
-                  <div style={{ fontFamily: 'var(--font-body)', fontSize: '0.875rem', color: 'var(--ink-muted)', fontStyle: 'italic', marginTop: 2 }}>Founder & Head Teacher</div>
-                  <div style={{ fontFamily: 'var(--font-body)', fontSize: '0.8rem', color: 'var(--ink-light)', marginTop: 2 }}>Oxford · Barcelona · Bordeaux · Dubai</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', flexDirection: isRtl ? 'row-reverse' : 'row' }}>
+                  <div style={{ width: 56, height: 56, borderRadius: '50%', border: '2px solid var(--gold)', overflow: 'hidden', flexShrink: 0 }}>
+                    <img src="/nadir-kateb.jpeg" alt="Dr Nadir Kateb" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }} />
+                  </div>
+                  <div style={{ textAlign: isRtl ? 'right' : 'left' }}>
+                    <div style={{ fontFamily: 'var(--font-ui)', fontSize: '0.75rem', letterSpacing: '0.1em', color: 'var(--navy)', fontWeight: 600 }}>{t('welcome.nadir_title')}</div>
+                    <div style={{ fontFamily: 'var(--font-body)', fontSize: '0.875rem', color: 'var(--ink-muted)', fontStyle: 'italic', marginTop: 2 }}>{t('welcome.nadir_subtitle')}</div>
+                    <div style={{ fontFamily: 'var(--font-body)', fontSize: '0.8rem', color: 'var(--ink-light)', marginTop: 2 }}>{t('welcome.nadir_creds')}</div>
+                  </div>
                 </div>
-              </div>
               </div>
             </div>
           </div>
@@ -99,31 +102,31 @@ export default function Welcome({ setTab }) {
       </section>
 
       {/* Programmes overview */}
-      <section className="section" style={{ background: 'var(--cream)' }}>
+      <section className="section" style={{ background: 'var(--cream)', direction: isRtl ? 'rtl' : 'ltr' }}>
         <div className="container">
           <div className="text-center mb-4">
-            <span className="eyebrow">What We Offer</span>
-            <h2 className="heading-lg">Five Pillars of Academic Excellence</h2>
+            <span className="eyebrow">{t('welcome.pillars_eyebrow')}</span>
+            <h2 className="heading-lg">{t('welcome.pillars_title')}</h2>
             <span className="rule-gold center" />
           </div>
           <div className="grid-3" style={{ marginTop: '2.5rem' }}>
             {[
-              { icon: <BookOpen size={24} />, title: 'Language Education', desc: 'English & French from Starter to Advanced, Business English, and sector-specific ESP modules.' },
-              { icon: <Globe size={24} />, title: 'IT & Digital Skills', desc: 'Computer literacy, programming fundamentals, web development, and ICDL certification.' },
-              { icon: <Users size={24} />, title: 'Public Speaking', desc: 'Rhetoric, presentation design, voice modulation, and confident communication in professional settings.' },
-              { icon: <Award size={24} />, title: 'Training of Trainers', desc: 'Our internationally certified TOT methodology helps you become a qualified professional educator.' },
-              { icon: <GraduationCap size={24} />, title: 'Teacher Training', desc: 'Full certification in pedagogical methods, classroom management, and educational technology.' },
-              { icon: <Globe size={24} />, title: 'Online Campus', desc: 'Hybrid and fully online programmes via Mindots Academy Dubai, accessible across Algeria.' },
+              { icon: <BookOpen size={24} />, key: 'lang', title: t('welcome.pillars.lang.title'), desc: t('welcome.pillars.lang.desc') },
+              { icon: <Globe size={24} />, key: 'it', title: t('welcome.pillars.it.title'), desc: t('welcome.pillars.it.desc') },
+              { icon: <Users size={24} />, key: 'speaking', title: t('welcome.pillars.speaking.title'), desc: t('welcome.pillars.speaking.desc') },
+              { icon: <Award size={24} />, key: 'tot', title: t('welcome.pillars.tot.title'), desc: t('welcome.pillars.tot.desc') },
+              { icon: <GraduationCap size={24} />, key: 'training', title: t('welcome.pillars.training.title'), desc: t('welcome.pillars.training.desc') },
+              { icon: <Globe size={24} />, key: 'online', title: t('welcome.pillars.online.title'), desc: t('welcome.pillars.online.desc') },
             ].map((p, i) => (
-              <div key={i} className="card" style={{ background: 'white' }}>
+              <div key={i} className="card" style={{ background: 'white', display: 'flex', flexDirection: 'column', alignItems: isRtl ? 'flex-start' : 'flex-start' }}>
                 <div style={{ color: 'var(--gold)', marginBottom: '1rem' }}>{p.icon}</div>
-                <h3 className="heading-sm" style={{ marginBottom: '0.75rem' }}>{p.title}</h3>
-                <p style={{ fontSize: '0.925rem', color: 'var(--ink-muted)', marginBottom: '1rem' }}>{p.desc}</p>
+                <h3 className="heading-sm" style={{ marginBottom: '0.75rem', textAlign: isRtl ? 'right' : 'left' }}>{p.title}</h3>
+                <p style={{ fontSize: '0.925rem', color: 'var(--ink-muted)', marginBottom: '1rem', textAlign: 'justify', flexGrow: 1 }}>{p.desc}</p>
                 <button
-                  onClick={() => setTab(p.title === 'Online Campus' ? 'online' : 'programs')}
-                  style={{ fontFamily: 'var(--font-ui)', fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: 4 }}
+                  onClick={() => setTab(p.key === 'online' ? 'online' : 'programs')}
+                  style={{ fontFamily: 'var(--font-ui)', fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: 4, flexDirection: isRtl ? 'row-reverse' : 'row' }}
                 >
-                  Learn more <ChevronRight size={12} />
+                  {t('welcome.learn_more')} <ChevronRight size={12} className={isRtl ? 'rtl-flip' : ''} />
                 </button>
               </div>
             ))}
@@ -132,14 +135,14 @@ export default function Welcome({ setTab }) {
       </section>
 
       {/* Global Accreditations & Partnerships Network */}
-      <section className="section" style={{ background: 'var(--white)', borderTop: '1px solid var(--border)', padding: '5rem 0' }}>
+      <section className="section" style={{ background: 'var(--white)', borderTop: '1px solid var(--border)', padding: '5rem 0', direction: isRtl ? 'rtl' : 'ltr' }}>
         <div className="container">
           <div className="text-center mb-4">
-            <span className="eyebrow">Institutional Recognition</span>
-            <h2 className="heading-lg">Global Partnerships & Accreditations</h2>
+            <span className="eyebrow">{t('welcome.partners_eyebrow')}</span>
+            <h2 className="heading-lg">{t('welcome.partners_title')}</h2>
             <span className="rule-gold center" />
             <p style={{ maxWidth: '600px', margin: '1rem auto 0', color: 'var(--ink-muted)', fontSize: '0.95rem' }}>
-              Our educational programmes, training standards, and certification pathways are aligned with and recognized by leading international organizations, local authorities, and public health institutions.
+              {t('welcome.partners_text')}
             </p>
           </div>
 
@@ -204,31 +207,32 @@ export default function Welcome({ setTab }) {
       <section style={{ 
         position: 'relative',
         background: 'url(/cta-image.png) center/cover no-repeat',
-        padding: '6rem 0'
+        padding: '6rem 0',
+        direction: isRtl ? 'rtl' : 'ltr'
       }}>
         {/* Dark overlay */}
         <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.95))' }} />
         
         <div className="container text-center" style={{ position: 'relative', zIndex: 1 }}>
-          <span className="eyebrow" style={{ color: 'var(--gold)' }}>Open Admissions</span>
+          <span className="eyebrow" style={{ color: 'var(--gold)' }}>{t('welcome.cta_eyebrow')}</span>
           <h2 className="heading-lg" style={{ color: 'white', margin: '1rem 0 0.75rem' }}>
-            Your Journey Begins Here
+            {t('welcome.cta_title')}
           </h2>
           <p style={{ color: 'rgba(255,255,255,0.7)', maxWidth: 500, margin: '0 auto 2rem', fontSize: '1rem' }}>
-            Scholarship places are available for eligible learners. Apply today, as no prior qualifications are required.
+            {t('welcome.cta_text')}
           </p>
-          <div className="flex justify-center gap-2 flex-wrap">
-            <button className="btn btn-gold" onClick={() => setTab('enrol')}>Apply Now</button>
-            <button className="btn btn-outline-white" onClick={() => setTab('volunteer')}>Volunteer With Us</button>
+          <div className="flex justify-center gap-2 flex-wrap" style={{ flexDirection: isRtl ? 'row-reverse' : 'row' }}>
+            <button className="btn btn-gold" onClick={() => setTab('enrol')}>{t('nav.apply_now')}</button>
+            <button className="btn btn-outline-white" onClick={() => setTab('volunteer')}>{t('common.volunteer_with_us')}</button>
           </div>
           <div style={{ color: 'rgba(255,255,255,0.5)', marginTop: '2.5rem', fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: '0.6rem', alignItems: 'center' }}>
             <div>
-              Have questions? Contact us directly at <a href="mailto:info@theharrington.org" style={{ color: 'var(--gold)', textDecoration: 'none' }}>info@theharrington.org</a>
+              {t('common.have_questions')} <a href="mailto:info@theharrington.org" style={{ color: 'var(--gold)', textDecoration: 'none' }}>info@theharrington.org</a>
             </div>
-            <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center', fontSize: '0.825rem', color: 'rgba(255,255,255,0.7)' }}>
-              <span>Dubai: <a href="https://wa.me/971528018865" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none' }}>+971 52 801 8865</a></span>
-              <span>Sidi Bel Abbes: <a href="https://wa.me/213542979668" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none' }}>+213 542 97 96 68</a></span>
-              <span>Bordeaux: <a href="https://wa.me/33768796208" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none' }}>+33 7 68 79 62 08</a></span>
+            <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center', fontSize: '0.825rem', color: 'rgba(255,255,255,0.7)', flexDirection: isRtl ? 'row-reverse' : 'row' }}>
+              <span>{isRtl ? 'دبي:' : 'Dubai:'} <a href="https://wa.me/971528018865" target="_blank" rel="noopener noreferrer" dir="ltr" style={{ color: 'var(--gold)', textDecoration: 'none', display: 'inline-block' }}>+971 52 801 8865</a></span>
+              <span>{isRtl ? 'سيدي بلعباس:' : 'Sidi Bel Abbes:'} <a href="https://wa.me/213542979668" target="_blank" rel="noopener noreferrer" dir="ltr" style={{ color: 'var(--gold)', textDecoration: 'none', display: 'inline-block' }}>+213 542 97 96 68</a></span>
+              <span>{isRtl ? 'بوردو:' : 'Bordeaux:'} <a href="https://wa.me/33768796208" target="_blank" rel="noopener noreferrer" dir="ltr" style={{ color: 'var(--gold)', textDecoration: 'none', display: 'inline-block' }}>+33 7 68 79 62 08</a></span>
             </div>
           </div>
         </div>
