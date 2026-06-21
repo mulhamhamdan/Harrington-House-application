@@ -1,0 +1,90 @@
+{
+  "google": [
+    {
+      "name": "review_10.jpeg",
+      "url": "/optimized_reviews/review_10.jpeg",
+      "width": 450,
+      "height": 107,
+      "aspectRatio": 4.205607476635514
+    },
+    {
+      "name": "review_11.jpeg",
+      "url": "/optimized_reviews/review_11.jpeg",
+      "width": 450,
+      "height": 104,
+      "aspectRatio": 4.326923076923077
+    },
+    {
+      "name": "review_12.jpeg",
+      "url": "/optimized_reviews/review_12.jpeg",
+      "width": 450,
+      "height": 190,
+      "aspectRatio": 2.3684210526315788
+    },
+    {
+      "name": "review_7.jpeg",
+      "url": "/optimized_reviews/review_7.jpeg",
+      "width": 450,
+      "height": 231,
+      "aspectRatio": 1.948051948051948
+    },
+    {
+      "name": "review_8.jpeg",
+      "url": "/optimized_reviews/review_8.jpeg",
+      "width": 450,
+      "height": 126,
+      "aspectRatio": 3.5714285714285716
+    },
+    {
+      "name": "review_9.jpeg",
+      "url": "/optimized_reviews/review_9.jpeg",
+      "width": 450,
+      "height": 97,
+      "aspectRatio": 4.639175257731959
+    }
+  ],
+  "linkedin": [
+    {
+      "name": "review_1_.png",
+      "url": "/optimized_reviews/review_1_.png",
+      "width": 450,
+      "height": 455,
+      "aspectRatio": 0.989010989010989
+    },
+    {
+      "name": "review_2.png",
+      "url": "/optimized_reviews/review_2.png",
+      "width": 450,
+      "height": 449,
+      "aspectRatio": 1.0022271714922049
+    },
+    {
+      "name": "review_3.png",
+      "url": "/optimized_reviews/review_3.png",
+      "width": 450,
+      "height": 455,
+      "aspectRatio": 0.989010989010989
+    },
+    {
+      "name": "review_4.png",
+      "url": "/optimized_reviews/review_4.png",
+      "width": 450,
+      "height": 455,
+      "aspectRatio": 0.989010989010989
+    },
+    {
+      "name": "review_5.png",
+      "url": "/optimized_reviews/review_5.png",
+      "width": 450,
+      "height": 455,
+      "aspectRatio": 0.989010989010989
+    },
+    {
+      "name": "review_6.png",
+      "url": "/optimized_reviews/review_6.png",
+      "width": 450,
+      "height": 457,
+      "aspectRatio": 0.9846827133479212
+    }
+  ]
+}

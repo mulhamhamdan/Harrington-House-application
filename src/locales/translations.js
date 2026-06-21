@@ -75,6 +75,8 @@ export const translations = {
       partners_eyebrow: 'Institutional Recognition',
       partners_title: 'Global Partnerships & Accreditations',
       partners_text: 'Our educational programmes, training standards, and certification pathways are aligned with and recognized by leading international organizations, local authorities, and public health institutions.',
+      reviews_google: 'Students Reviews on Google',
+      reviews_linkedin: 'Students Reviews on LinkedIn',
       cta_eyebrow: 'Open Admissions',
       cta_title: 'Your Journey Begins Here',
       cta_text: 'Scholarship places are available for eligible learners. Apply today, as no prior qualifications are required.'
@@ -592,6 +594,8 @@ export const translations = {
       partners_eyebrow: 'الاعتراف المؤسسي',
       partners_title: 'الشركاء والاعتمادات الدولية',
       partners_text: 'تتوافق برامجنا التعليمية ومعايير التدريس وشهادات التخرج لدينا مع أرقى الهيئات التعليمية والمنظمات الدولية والمؤسسات الصحية والمحلية الشريكة.',
+      reviews_google: 'آراء الطلاب على Google',
+      reviews_linkedin: 'آراء الطلاب على LinkedIn',
       cta_eyebrow: 'القبول والتسجيل',
       cta_title: 'تبدأ رحلتك من هنا',
       cta_text: 'تتوفر منح دراسية كاملة وجزئية للطلاب المستحقين. نرحب بطلباتكم اليوم؛ لا تُشترط أي مؤهلات سابقة للتسجيل.'
@@ -1109,6 +1113,8 @@ export const translations = {
       partners_eyebrow: 'Reconnaissance institutionnelle',
       partners_title: 'Partenariats globaux & Accréditations',
       partners_text: 'Nos programmes éducatifs, nos normes de formation et nos parcours de certification sont alignés et reconnus par de grandes organisations internationales, les autorités locales et les institutions de santé publique.',
+      reviews_google: 'Avis des étudiants sur Google',
+      reviews_linkedin: 'Avis des étudiants sur LinkedIn',
       cta_eyebrow: 'Admissions ouvertes',
       cta_title: 'Votre parcours commence ici',
       cta_text: 'Des bourses d\'études sont disponibles pour les apprenants éligibles. Postulez dès aujourd\'hui, aucun diplôme préalable n\'est requis.'

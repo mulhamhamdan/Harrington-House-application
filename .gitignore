@@ -24,3 +24,14 @@ Thumbs.db
 # Editor directories
 .vscode/
 .idea/
+
+# Raw reviews and design assets
+public/review *.png
+public/review *.jpeg
+public/review *.jpg
+public/review*.png
+public/review*.jpeg
+public/review*.jpg
+for make the site better/
+original_reviews/
+

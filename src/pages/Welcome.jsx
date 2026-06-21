@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { GraduationCap, BookOpen, Globe, Users, Award, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext.jsx';
+import reviewsData from '../data/reviews.json';
 
 export default function Welcome({ setTab }) {
   const { t, isRtl } = useLanguage();
+  const [activeImage, setActiveImage] = useState(null);
 
   return (
     <>
@@ -202,6 +205,74 @@ export default function Welcome({ setTab }) {
           </div>
         </div>
       </section>
+
+      {/* Reviews Section */}
+      <section className="reviews-section" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
+        <div className="container">
+          <div className="text-center" style={{ marginBottom: '3.5rem' }}>
+            <span className="eyebrow">{isRtl ? 'آراء طلابنا' : 'What Our Students Say'}</span>
+            <h2 className="heading-lg" style={{ marginBottom: '1rem' }}>
+              {isRtl ? 'شهادات النجاح والتميز الأكاديمي' : 'Testimonials & Academic Success'}
+            </h2>
+            <span className="rule-gold center" />
+          </div>
+
+          {/* Google Reviews */}
+          <div style={{ marginBottom: '4rem' }}>
+            <h3 className="heading-md" style={{ color: 'var(--navy)', borderBottom: '2px solid var(--gold)', paddingBottom: '0.5rem', marginBottom: '1.5rem', display: 'inline-block' }}>
+              {t('welcome.reviews_google')}
+            </h3>
+            <div className="reviews-grid-google">
+              {reviewsData.google.map((rev, index) => (
+                <div 
+                  key={index} 
+                  className="review-card-wrapper google-card animate-in"
+                  onClick={() => setActiveImage(rev.url)}
+                  style={{ animationDelay: `${index * 0.05}s` }}
+                >
+                  <img src={rev.url} alt="Google Review" className="review-card-img" />
+                  <div className="review-card-overlay">
+                    <span>{isRtl ? '🔍 تكبير الصورة' : '🔍 View Larger'}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* LinkedIn Reviews */}
+          <div>
+            <h3 className="heading-md" style={{ color: 'var(--navy)', borderBottom: '2px solid var(--gold)', paddingBottom: '0.5rem', marginBottom: '1.5rem', display: 'inline-block' }}>
+              {t('welcome.reviews_linkedin')}
+            </h3>
+            <div className="reviews-grid-linkedin">
+              {reviewsData.linkedin.map((rev, index) => (
+                <div 
+                  key={index} 
+                  className="review-card-wrapper linkedin-card animate-in"
+                  onClick={() => setActiveImage(rev.url)}
+                  style={{ animationDelay: `${index * 0.05}s` }}
+                >
+                  <img src={rev.url} alt="LinkedIn Review" className="review-card-img" />
+                  <div className="review-card-overlay">
+                    <span>{isRtl ? '🔍 تكبير الصورة' : '🔍 View Larger'}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Lightbox Modal */}
+      {activeImage && createPortal(
+        <div className="lightbox-overlay" onClick={() => setActiveImage(null)}>
+          <div className="lightbox-content-wrapper" onClick={(e) => e.stopPropagation()}>
+            <button className="lightbox-close-btn" onClick={() => setActiveImage(null)}>×</button>
+            <img src={activeImage} alt="Expanded Review" className="lightbox-img" />
+          </div>
+        </div>,
+        document.body
+      )}
 
       {/* CTA band */}
       <section style={{ 
