@@ -193,6 +193,8 @@ a:hover {
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  text-align: center;
   gap: 0.5rem;
   padding: 0.75rem 1.75rem;
   font-family: var(--font-ui);
@@ -328,6 +330,8 @@ a:hover {
 }
 
 .nav-link-btn {
+  display: inline-block;
+  white-space: nowrap;
   font-family: var(--font-ui);
   font-size: 0.65rem;
   letter-spacing: 0.12em;
@@ -868,6 +872,31 @@ a:hover {
 }
 
 /* Responsive Scaling for Layout & Breakpoints */
+@media (min-width: 1025px) and (max-width: 1280px) {
+  .nav-inner {
+    padding: 0 1rem;
+    height: 80px;
+  }
+
+  .nav-brand {
+    width: 220px;
+    height: 80px;
+  }
+
+  .nav-link-btn {
+    font-size: 0.58rem;
+    padding: 0.5rem 0.45rem;
+    letter-spacing: 0.08em;
+  }
+
+  .nav-links li a.btn-gold {
+    margin-left: 0.5rem !important;
+    margin-right: 0.5rem !important;
+    padding: 0.4rem 0.85rem !important;
+    font-size: 0.6rem !important;
+  }
+}
+
 @media (max-width: 1024px) {
   .nav-links {
     display: none !important;

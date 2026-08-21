@@ -6,6 +6,13 @@ const LanguageContext = createContext();
 export function LanguageProvider({ children }) {
   // Initialize from localStorage or default to English
   const [language, setLanguageState] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const langParam = params.get('lang');
+    if (langParam === 'ar' || langParam === 'fr' || langParam === 'en') {
+      localStorage.setItem('harrington_lang', langParam);
+      return langParam;
+    }
+
     const search = window.location.search;
     if (search.includes('ar')) {
       localStorage.setItem('harrington_lang', 'ar');
@@ -28,7 +35,7 @@ export function LanguageProvider({ children }) {
     setLanguageState(lang);
     localStorage.setItem('harrington_lang', lang);
     
-    const newRelativePathQuery = window.location.pathname + '?' + lang + window.location.hash;
+    const newRelativePathQuery = window.location.pathname + '?lang=' + lang;
     window.history.replaceState(null, '', newRelativePathQuery);
   };
 

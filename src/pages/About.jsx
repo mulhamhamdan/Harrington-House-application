@@ -160,8 +160,8 @@ export default function About({ setTab }) {
             {t('about.scholarship_hint')}
           </p>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexDirection: isRtl ? 'row-reverse' : 'row' }}>
-            <button className="btn btn-gold" onClick={() => setTab('enrol')}>{t('nav.apply_now')}</button>
-            <button className="btn btn-outline-white" onClick={() => setTab('programs')}>{t('common.explore_programs')}</button>
+            <a href="/enrol" className="btn btn-gold" onClick={(e) => { e.preventDefault(); setTab('enrol'); }} style={{ textDecoration: 'none', display: 'inline-flex' }}>{t('nav.apply_now')}</a>
+            <a href="/programs" className="btn btn-outline-white" onClick={(e) => { e.preventDefault(); setTab('programs'); }} style={{ textDecoration: 'none', display: 'inline-flex' }}>{t('common.explore_programs')}</a>
           </div>
         </div>
       </section>

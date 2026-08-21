@@ -198,9 +198,9 @@ export default function Programs({ setTab }) {
                 </div>
               </div>
             </div>
-            <button className="btn btn-navy" onClick={() => setTab('enrol')}>
+            <a href="/enrol" className="btn btn-navy" onClick={(e) => { e.preventDefault(); setTab('enrol'); }} style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               {t('nav.apply_now')} <ChevronRight size={14} className={isRtl ? 'rtl-flip' : ''} />
-            </button>
+            </a>
           </div>
         </div>
       </section>

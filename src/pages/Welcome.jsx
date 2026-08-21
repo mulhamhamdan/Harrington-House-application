@@ -22,12 +22,12 @@ export default function Welcome({ setTab }) {
               {t('welcome.hero_lead')}
             </p>
             <div className="flex flex-wrap gap-2" style={{ justifyContent: isRtl ? 'flex-start' : 'flex-start', flexDirection: isRtl ? 'row-reverse' : 'row' }}>
-              <button className="btn btn-gold" onClick={() => setTab('programs')}>
+              <a href="/programs" className="btn btn-gold" onClick={(e) => { e.preventDefault(); setTab('programs'); }} style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 {t('common.explore_programs')} <ChevronRight size={14} className={isRtl ? 'rtl-flip' : ''} />
-              </button>
-              <button className="btn btn-outline-white" onClick={() => setTab('enrol')}>
+              </a>
+              <a href="/enrol" className="btn btn-outline-white" onClick={(e) => { e.preventDefault(); setTab('enrol'); }} style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
                 {t('common.apply_admission')}
-              </button>
+              </a>
             </div>
 
             <div className="stat-row" style={{ flexDirection: isRtl ? 'row-reverse' : 'row', justifyContent: 'flex-start' }}>
@@ -73,9 +73,9 @@ export default function Welcome({ setTab }) {
               <p style={{ textAlign: 'justify', color: 'var(--ink-muted)' }}>
                 {t('welcome.purpose_body')}
               </p>
-              <button className="btn btn-navy mt-4" onClick={() => setTab('about')}>
+              <a href="/about" className="btn btn-navy mt-4" onClick={(e) => { e.preventDefault(); setTab('about'); }} style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 {t('common.read_story')} <ChevronRight size={14} className={isRtl ? 'rtl-flip' : ''} />
-              </button>
+              </a>
             </div>
 
             {/* Image and Founder card */}
@@ -125,12 +125,13 @@ export default function Welcome({ setTab }) {
                 <div style={{ color: 'var(--gold)', marginBottom: '1rem' }}>{p.icon}</div>
                 <h3 className="heading-sm" style={{ marginBottom: '0.75rem', textAlign: isRtl ? 'right' : 'left' }}>{p.title}</h3>
                 <p style={{ fontSize: '0.925rem', color: 'var(--ink-muted)', marginBottom: '1rem', textAlign: 'justify', flexGrow: 1 }}>{p.desc}</p>
-                <button
-                  onClick={() => setTab(p.key === 'online' ? 'online' : 'programs')}
-                  style={{ fontFamily: 'var(--font-ui)', fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: 4, flexDirection: isRtl ? 'row-reverse' : 'row' }}
+                <a
+                  href={p.key === 'online' ? '/online' : '/programs'}
+                  onClick={(e) => { e.preventDefault(); setTab(p.key === 'online' ? 'online' : 'programs'); }}
+                  style={{ textDecoration: 'none', fontFamily: 'var(--font-ui)', fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: 4, flexDirection: isRtl ? 'row-reverse' : 'row' }}
                 >
                   {t('welcome.learn_more')} <ChevronRight size={12} className={isRtl ? 'rtl-flip' : ''} />
-                </button>
+                </a>
               </div>
             ))}
           </div>
@@ -293,8 +294,8 @@ export default function Welcome({ setTab }) {
             {t('welcome.cta_text')}
           </p>
           <div className="flex justify-center gap-2 flex-wrap" style={{ flexDirection: isRtl ? 'row-reverse' : 'row' }}>
-            <button className="btn btn-gold" onClick={() => setTab('enrol')}>{t('nav.apply_now')}</button>
-            <button className="btn btn-outline-white" onClick={() => setTab('volunteer')}>{t('common.volunteer_with_us')}</button>
+            <a href="/enrol" className="btn btn-gold" onClick={(e) => { e.preventDefault(); setTab('enrol'); }} style={{ textDecoration: 'none', display: 'inline-flex' }}>{t('nav.apply_now')}</a>
+            <a href="/volunteer" className="btn btn-outline-white" onClick={(e) => { e.preventDefault(); setTab('volunteer'); }} style={{ textDecoration: 'none', display: 'inline-flex' }}>{t('common.volunteer_with_us')}</a>
           </div>
           <div style={{ color: 'rgba(255,255,255,0.5)', marginTop: '2.5rem', fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: '0.6rem', alignItems: 'center' }}>
             <div>

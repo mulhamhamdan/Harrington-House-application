@@ -8,34 +8,86 @@ import NewsEvents from './pages/NewsEvents.jsx';
 import Enrolment from './pages/Enrolment.jsx';
 import { Menu, X, Facebook, Instagram, Linkedin } from 'lucide-react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext.jsx';
+import { seoMetadata } from './data/seoMetadata.js';
 
 function AppContent() {
   const [tab, setTabState] = useState(() => {
-    const hash = window.location.hash.replace('#', '');
+    const path = window.location.pathname.replace(/^\/|\/$/g, '');
     const validTabs = ['about', 'programs', 'online', 'volunteer', 'news', 'enrol'];
-    return validTabs.includes(hash) ? hash : 'welcome';
+    return validTabs.includes(path) ? path : 'welcome';
   });
   const [menuOpen, setMenuOpen] = useState(false);
   const { language, setLanguage, t, isRtl } = useLanguage();
 
   const setTab = (newTab) => {
     setTabState(newTab);
-    if (newTab === 'welcome') {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    } else {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search + '#' + newTab);
-    }
+    const path = newTab === 'welcome' ? '/' : `/${newTab}`;
+    window.history.pushState(null, '', path + window.location.search);
   };
 
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.replace('#', '');
+    const handlePopState = () => {
+      const path = window.location.pathname.replace(/^\/|\/$/g, '');
       const validTabs = ['about', 'programs', 'online', 'volunteer', 'news', 'enrol'];
-      setTabState(validTabs.includes(hash) ? hash : 'welcome');
+      setTabState(validTabs.includes(path) ? path : 'welcome');
     };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  useEffect(() => {
+    const meta = seoMetadata[language]?.[tab] || seoMetadata['en'][tab] || seoMetadata['en']['welcome'];
+    
+    // Update Title
+    document.title = meta.title;
+    
+    // Update Description
+    let descriptionMeta = document.querySelector('meta[name="description"]');
+    if (!descriptionMeta) {
+      descriptionMeta = document.createElement('meta');
+      descriptionMeta.setAttribute('name', 'description');
+      document.head.appendChild(descriptionMeta);
+    }
+    descriptionMeta.setAttribute('content', meta.description);
+
+    // Update Open Graph Title
+    let ogTitleMeta = document.querySelector('meta[property="og:title"]');
+    if (!ogTitleMeta) {
+      ogTitleMeta = document.createElement('meta');
+      ogTitleMeta.setAttribute('property', 'og:title');
+      document.head.appendChild(ogTitleMeta);
+    }
+    ogTitleMeta.setAttribute('content', meta.title);
+
+    // Update Open Graph Description
+    let ogDescMeta = document.querySelector('meta[property="og:description"]');
+    if (!ogDescMeta) {
+      ogDescMeta = document.createElement('meta');
+      ogDescMeta.setAttribute('property', 'og:description');
+      document.head.appendChild(ogDescMeta);
+    }
+    ogDescMeta.setAttribute('content', meta.description);
+
+    // Update Open Graph URL
+    let ogUrlMeta = document.querySelector('meta[property="og:url"]');
+    if (!ogUrlMeta) {
+      ogUrlMeta = document.createElement('meta');
+      ogUrlMeta.setAttribute('property', 'og:url');
+      document.head.appendChild(ogUrlMeta);
+    }
+    const cleanPath = tab === 'welcome' ? '/' : `/${tab}`;
+    const currentUrl = 'https://theharrington.org' + cleanPath + `?lang=${language}`;
+    ogUrlMeta.setAttribute('content', currentUrl);
+
+    // Update Canonical link
+    let canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', currentUrl);
+  }, [language, tab]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -159,39 +211,45 @@ function AppContent() {
       <nav className="nav-bar">
         <div className="nav-inner" style={{ flexDirection: isRtl ? 'row-reverse' : 'row' }}>
           {/* Brand */}
-          <button
+          <a
+            href="/"
             className="nav-brand"
-            onClick={() => setTab('welcome')}
+            onClick={(e) => { e.preventDefault(); setTab('welcome'); }}
             aria-label="Go to Home"
-            style={{ display: 'flex', alignItems: 'center', flexDirection: isRtl ? 'row-reverse' : 'row' }}
+            style={{ display: 'flex', alignItems: 'center', flexDirection: isRtl ? 'row-reverse' : 'row', textDecoration: 'none' }}
           >
             <img src="/logo.png" alt="Harrington House Logo" className="logo-img" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 45%', mixBlendMode: 'screen', display: 'block' }} />
-          </button>
+          </a>
 
           {/* Desktop Nav */}
           <ul className="nav-links" style={{ display: 'flex', flexShrink: 1, minWidth: 0, flexDirection: isRtl ? 'row-reverse' : 'row' }}>
             {NAV_ITEMS.map(n => (
               <li key={n.id}>
-                <button
+                <a
+                  href={`/${n.id}?lang=${language}`}
                   className={`nav-link-btn ${tab === n.id ? 'active' : ''}`}
-                  onClick={() => setTab(n.id)}
+                  onClick={(e) => { e.preventDefault(); setTab(n.id); }}
+                  style={{ textDecoration: 'none' }}
                 >
                   {n.label}
-                </button>
+                </a>
               </li>
             ))}
             <li>
-              <button
+              <a
+                href={`/enrol?lang=${language}`}
                 className="btn btn-gold"
                 style={{ 
                   [isRtl ? 'marginRight' : 'marginLeft']: '1rem', 
                   padding: '0.5rem 1.25rem', 
-                  fontSize: '0.65rem' 
+                  fontSize: '0.65rem',
+                  textDecoration: 'none',
+                  display: 'inline-flex'
                 }}
-                onClick={() => setTab('enrol')}
+                onClick={(e) => { e.preventDefault(); setTab('enrol'); }}
               >
                 {t('nav.apply_now')}
-              </button>
+              </a>
             </li>
           </ul>
 
@@ -206,22 +264,25 @@ function AppContent() {
           <ul className="nav-mobile-drawer animate-in">
             {NAV_ITEMS.map(n => (
               <li key={n.id}>
-                <button
+                <a
+                  href={`/${n.id}?lang=${language}`}
                   className={`nav-link-btn ${tab === n.id ? 'active' : ''}`}
-                  onClick={() => { setTab(n.id); setMenuOpen(false); }}
+                  onClick={(e) => { e.preventDefault(); setTab(n.id); setMenuOpen(false); }}
+                  style={{ textDecoration: 'none', display: 'block' }}
                 >
                   {n.label}
-                </button>
+                </a>
               </li>
             ))}
             <li style={{ marginTop: '0.5rem', padding: '0.5rem 1rem' }}>
-              <button
+              <a
+                href={`/enrol?lang=${language}`}
                 className="btn btn-gold"
-                style={{ width: '100%', justifyContent: 'center', padding: '0.65rem', fontSize: '0.75rem' }}
-                onClick={() => { setTab('enrol'); setMenuOpen(false); }}
+                style={{ width: '100%', justifyContent: 'center', padding: '0.65rem', fontSize: '0.75rem', textDecoration: 'none', display: 'flex' }}
+                onClick={(e) => { e.preventDefault(); setTab('enrol'); setMenuOpen(false); }}
               >
                 {t('nav.apply_now')}
-              </button>
+              </a>
             </li>
           </ul>
         )}
@@ -262,13 +323,14 @@ function AppContent() {
               <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem', padding: 0 }}>
                 {NAV_ITEMS.map(n => (
                   <li key={n.id}>
-                    <button
-                      onClick={() => setTab(n.id)}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-body)', fontSize: '0.9rem', color: 'rgba(255,255,255,0.6)', padding: 0, textAlign: isRtl ? 'right' : 'left' }}
+                    <a
+                      href={`/${n.id}?lang=${language}`}
+                      onClick={(e) => { e.preventDefault(); setTab(n.id); }}
+                      style={{ textDecoration: 'none', display: 'block', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-body)', fontSize: '0.9rem', color: 'rgba(255,255,255,0.6)', padding: 0, textAlign: isRtl ? 'right' : 'left' }}
                       className="footer-link"
                     >
                       {n.label}
-                    </button>
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -302,9 +364,14 @@ function AppContent() {
               <p style={{ fontSize: '0.9rem', marginBottom: '1.25rem', textAlign: isRtl ? 'right' : 'left' }}>
                 {t('common.founder')}
               </p>
-              <button className="btn btn-outline-white" style={{ fontSize: '0.65rem', padding: '0.6rem 1.25rem', width: '100%', justifyContent: 'center' }} onClick={() => setTab('enrol')}>
+              <a
+                href={`/enrol?lang=${language}`}
+                className="btn btn-outline-white"
+                style={{ textDecoration: 'none', display: 'flex', fontSize: '0.65rem', padding: '0.6rem 1.25rem', width: '100%', justifyContent: 'center' }}
+                onClick={(e) => { e.preventDefault(); setTab('enrol'); }}
+              >
                 {t('common.enquire_now')}
-              </button>
+              </a>
             </div>
           </div>
 

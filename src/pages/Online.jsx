@@ -106,9 +106,9 @@ export default function Online({ setTab }) {
                 <p style={{ fontSize: '0.9rem', color: 'var(--ink-muted)', marginBottom: '1rem', textAlign: 'justify' }}>
                   {t('online.feature_3.desc')}
                 </p>
-                <button className="btn btn-navy" onClick={() => setTab('enrol')} style={{ fontSize: '0.65rem', padding: '0.6rem 1.25rem', display: 'flex', alignItems: 'center', gap: 4, flexDirection: isRtl ? 'row-reverse' : 'row' }}>
+                <a href="/enrol" className="btn btn-navy" onClick={(e) => { e.preventDefault(); setTab('enrol'); }} style={{ textDecoration: 'none', fontSize: '0.65rem', padding: '0.6rem 1.25rem', display: 'inline-flex', alignItems: 'center', gap: 4, flexDirection: isRtl ? 'row-reverse' : 'row' }}>
                   {language === 'ar' ? 'قدّم على منحة رقمية' : 'Apply for Online Scholarship'} <ChevronRight size={13} className={isRtl ? 'rtl-flip' : ''} />
-                </button>
+                </a>
               </div>
             </div>
           </div>
@@ -158,9 +158,9 @@ export default function Online({ setTab }) {
             ))}
           </div>
           <div className="text-center mt-4">
-            <button className="btn btn-navy" onClick={() => setTab('enrol')} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexDirection: isRtl ? 'row-reverse' : 'row' }}>
+            <a href="/enrol" className="btn btn-navy" onClick={(e) => { e.preventDefault(); setTab('enrol'); }} style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4, flexDirection: isRtl ? 'row-reverse' : 'row' }}>
               {language === 'ar' ? 'سجل للدراسة عن بعد' : 'Register for Online Study'} <ChevronRight size={14} className={isRtl ? 'rtl-flip' : ''} />
-            </button>
+            </a>
           </div>
         </div>
       </section>
