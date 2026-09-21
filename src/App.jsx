@@ -9,6 +9,7 @@ import Enrolment from './pages/Enrolment.jsx';
 import { Menu, X, Facebook, Instagram, Linkedin } from 'lucide-react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext.jsx';
 import { seoMetadata } from './data/seoMetadata.js';
+import { updateSeoHead } from './lib/seoEngine.js';
 
 function AppContent() {
   const [tab, setTabState] = useState(() => {
@@ -37,56 +38,7 @@ function AppContent() {
 
   useEffect(() => {
     const meta = seoMetadata[language]?.[tab] || seoMetadata['en'][tab] || seoMetadata['en']['welcome'];
-    
-    // Update Title
-    document.title = meta.title;
-    
-    // Update Description
-    let descriptionMeta = document.querySelector('meta[name="description"]');
-    if (!descriptionMeta) {
-      descriptionMeta = document.createElement('meta');
-      descriptionMeta.setAttribute('name', 'description');
-      document.head.appendChild(descriptionMeta);
-    }
-    descriptionMeta.setAttribute('content', meta.description);
-
-    // Update Open Graph Title
-    let ogTitleMeta = document.querySelector('meta[property="og:title"]');
-    if (!ogTitleMeta) {
-      ogTitleMeta = document.createElement('meta');
-      ogTitleMeta.setAttribute('property', 'og:title');
-      document.head.appendChild(ogTitleMeta);
-    }
-    ogTitleMeta.setAttribute('content', meta.title);
-
-    // Update Open Graph Description
-    let ogDescMeta = document.querySelector('meta[property="og:description"]');
-    if (!ogDescMeta) {
-      ogDescMeta = document.createElement('meta');
-      ogDescMeta.setAttribute('property', 'og:description');
-      document.head.appendChild(ogDescMeta);
-    }
-    ogDescMeta.setAttribute('content', meta.description);
-
-    // Update Open Graph URL
-    let ogUrlMeta = document.querySelector('meta[property="og:url"]');
-    if (!ogUrlMeta) {
-      ogUrlMeta = document.createElement('meta');
-      ogUrlMeta.setAttribute('property', 'og:url');
-      document.head.appendChild(ogUrlMeta);
-    }
-    const cleanPath = tab === 'welcome' ? '/' : `/${tab}`;
-    const currentUrl = 'https://theharrington.org' + cleanPath + `?lang=${language}`;
-    ogUrlMeta.setAttribute('content', currentUrl);
-
-    // Update Canonical link
-    let canonicalLink = document.querySelector('link[rel="canonical"]');
-    if (!canonicalLink) {
-      canonicalLink = document.createElement('link');
-      canonicalLink.setAttribute('rel', 'canonical');
-      document.head.appendChild(canonicalLink);
-    }
-    canonicalLink.setAttribute('href', currentUrl);
+    updateSeoHead({ language, tab, metadata: meta });
   }, [language, tab]);
 
   useEffect(() => {
