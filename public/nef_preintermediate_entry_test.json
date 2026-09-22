@@ -1,0 +1,772 @@
+{
+  "test_meta": {
+    "title": "New English File - Pre-intermediate Entry Test",
+    "publisher": "Oxford University Press",
+    "level": "Pre-intermediate (Entry/Placement Test)",
+    "sections": [
+      "Grammar",
+      "Vocabulary"
+    ],
+    "total_questions": 50,
+    "points_per_question": 1,
+    "total_points": 50,
+    "question_type": "multiple_choice",
+    "options_per_question": 3,
+    "source_files": {
+      "questions": "nef_preint_entry_test.doc",
+      "answers": "pre-intermedate_answers.pdf"
+    }
+  },
+  "questions": [
+    {
+      "id": "grammar_01",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 1,
+      "question_text": "We _____ to France last summer.",
+      "options": {
+        "A": "going",
+        "B": "go",
+        "C": "went"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "went"
+    },
+    {
+      "id": "grammar_02",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 2,
+      "question_text": "I always _____ toast for breakfast.",
+      "options": {
+        "A": "am having",
+        "B": "have",
+        "C": "has"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "have"
+    },
+    {
+      "id": "grammar_03",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 3,
+      "question_text": "_____ your brother play the guitar?",
+      "options": {
+        "A": "Does",
+        "B": "Has",
+        "C": "Is"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Does"
+    },
+    {
+      "id": "grammar_04",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 4,
+      "question_text": "My mum doesn't like _____ to work.",
+      "options": {
+        "A": "drive",
+        "B": "driving",
+        "C": "to driving"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "driving"
+    },
+    {
+      "id": "grammar_05",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 5,
+      "question_text": "They _____ TV at the moment.",
+      "options": {
+        "A": "'re watching",
+        "B": "watched",
+        "C": "watch"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "'re watching"
+    },
+    {
+      "id": "grammar_06",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 6,
+      "question_text": "I _____ to Rome.",
+      "options": {
+        "A": "am never been",
+        "B": "'ve never been",
+        "C": "was never"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "'ve never been"
+    },
+    {
+      "id": "grammar_07",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 7,
+      "question_text": "What _____ tomorrow afternoon?",
+      "options": {
+        "A": "are you going",
+        "B": "are you going to do",
+        "C": "do you do"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "are you going to do"
+    },
+    {
+      "id": "grammar_08",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 8,
+      "question_text": "We _____ to Rome and then we drove to Florence.",
+      "options": {
+        "A": "flew",
+        "B": "flown",
+        "C": "flied"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "flew"
+    },
+    {
+      "id": "grammar_09",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 9,
+      "question_text": "She _____ to school today because she's ill.",
+      "options": {
+        "A": "doesn't go",
+        "B": "didn't go",
+        "C": "didn't going"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "didn't go"
+    },
+    {
+      "id": "grammar_10",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 10,
+      "question_text": "I _____ at the moment because I'm on holiday.",
+      "options": {
+        "A": "'m not studying",
+        "B": "don't study",
+        "C": "not study"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "'m not studying"
+    },
+    {
+      "id": "grammar_11",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 11,
+      "question_text": "Have you ever _____ Japanese food?",
+      "options": {
+        "A": "eat",
+        "B": "eaten",
+        "C": "ate"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "eaten"
+    },
+    {
+      "id": "grammar_12",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 12,
+      "question_text": "They _____ pizza. They had pasta.",
+      "options": {
+        "A": "didn't have",
+        "B": "don't have",
+        "C": "didn't had"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "didn't have"
+    },
+    {
+      "id": "grammar_13",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 13,
+      "question_text": "Who _____ your favourite actors?",
+      "options": {
+        "A": "be",
+        "B": "are",
+        "C": "is"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "are"
+    },
+    {
+      "id": "grammar_14",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 14,
+      "question_text": "How often _____ to the cinema?",
+      "options": {
+        "A": "go you",
+        "B": "do you go",
+        "C": "you do go"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "do you go"
+    },
+    {
+      "id": "grammar_15",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 15,
+      "question_text": "They _____ early on Sundays.",
+      "options": {
+        "A": "haven't got up",
+        "B": "aren't getting up",
+        "C": "don't get up"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "don't get up"
+    },
+    {
+      "id": "grammar_16",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 16,
+      "question_text": "This is _____ interesting book. Have you read it?",
+      "options": {
+        "A": "a",
+        "B": "an",
+        "C": "the"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "an"
+    },
+    {
+      "id": "grammar_17",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 17,
+      "question_text": "I often go shopping _____ the weekend.",
+      "options": {
+        "A": "in",
+        "B": "for",
+        "C": "at"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "at"
+    },
+    {
+      "id": "grammar_18",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 18,
+      "question_text": "The children played _____ in the garden.",
+      "options": {
+        "A": "happy",
+        "B": "happiness",
+        "C": "happily"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "happily"
+    },
+    {
+      "id": "grammar_19",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 19,
+      "question_text": "These shoes aren't _____. Look! They're too small.",
+      "options": {
+        "A": "my",
+        "B": "me",
+        "C": "mine"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "mine"
+    },
+    {
+      "id": "grammar_20",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 20,
+      "question_text": "_____ there any biscuits?",
+      "options": {
+        "A": "Are",
+        "B": "Is",
+        "C": "Be"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Are"
+    },
+    {
+      "id": "grammar_21",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 21,
+      "question_text": "She hardly _____ travels abroad.",
+      "options": {
+        "A": "never",
+        "B": "ever",
+        "C": "more"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "ever"
+    },
+    {
+      "id": "grammar_22",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 22,
+      "question_text": "Paul left work an hour _____.",
+      "options": {
+        "A": "since",
+        "B": "past",
+        "C": "ago"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "ago"
+    },
+    {
+      "id": "grammar_23",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 23,
+      "question_text": "How _____ chocolate do you eat?",
+      "options": {
+        "A": "lot",
+        "B": "much",
+        "C": "many"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "much"
+    },
+    {
+      "id": "grammar_24",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 24,
+      "question_text": "This is _____ film I've ever seen.",
+      "options": {
+        "A": "the best",
+        "B": "the most best",
+        "C": "the better"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "the best"
+    },
+    {
+      "id": "grammar_25",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 25,
+      "question_text": "I'm younger _____ my sister.",
+      "options": {
+        "A": "that",
+        "B": "than",
+        "C": "more"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "than"
+    },
+    {
+      "id": "vocabulary_01",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 1,
+      "question_text": "The number after 99 is _____.",
+      "options": {
+        "A": "one thousand",
+        "B": "one million",
+        "C": "one hundred"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "one hundred"
+    },
+    {
+      "id": "vocabulary_02",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 2,
+      "question_text": "The number after 11 is _____.",
+      "options": {
+        "A": "eleven",
+        "B": "twelve",
+        "C": "twenty"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "twelve"
+    },
+    {
+      "id": "vocabulary_03",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 3,
+      "question_text": "I can speak _____.",
+      "options": {
+        "A": "French",
+        "B": "England",
+        "C": "Germany"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "French"
+    },
+    {
+      "id": "vocabulary_04",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 4,
+      "question_text": "He put the money in his _____.",
+      "options": {
+        "A": "credit card",
+        "B": "wallet",
+        "C": "coins"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "wallet"
+    },
+    {
+      "id": "vocabulary_05",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 5,
+      "question_text": "Jim: What's the time? / Bob: Sorry, I don't have a _____.",
+      "options": {
+        "A": "time",
+        "B": "watch",
+        "C": "book"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "watch"
+    },
+    {
+      "id": "vocabulary_06",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 6,
+      "question_text": "I usually _____ a sandwich for lunch.",
+      "options": {
+        "A": "have",
+        "B": "drink",
+        "C": "cook"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "have"
+    },
+    {
+      "id": "vocabulary_07",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 7,
+      "question_text": "I _____ my homework after every lesson.",
+      "options": {
+        "A": "have",
+        "B": "make",
+        "C": "do"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "do"
+    },
+    {
+      "id": "vocabulary_08",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 8,
+      "question_text": "Do you _____ much exercise?",
+      "options": {
+        "A": "play",
+        "B": "make",
+        "C": "do"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "do"
+    },
+    {
+      "id": "vocabulary_09",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 9,
+      "question_text": "My aunt is a _____. She works for a newspaper.",
+      "options": {
+        "A": "journalist",
+        "B": "nurse",
+        "C": "lawyer"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "journalist"
+    },
+    {
+      "id": "vocabulary_10",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 10,
+      "question_text": "She answers the phone and talks to visitors. She's a _____.",
+      "options": {
+        "A": "builder",
+        "B": "musician",
+        "C": "receptionist"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "receptionist"
+    },
+    {
+      "id": "vocabulary_11",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 11,
+      "question_text": "My aunt's husband is my _____.",
+      "options": {
+        "A": "cousin",
+        "B": "nephew",
+        "C": "uncle"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "uncle"
+    },
+    {
+      "id": "vocabulary_12",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 12,
+      "question_text": "The opposite of empty is _____.",
+      "options": {
+        "A": "full",
+        "B": "rich",
+        "C": "safe"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "full"
+    },
+    {
+      "id": "vocabulary_13",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 13,
+      "question_text": "The opposite of cheap is _____.",
+      "options": {
+        "A": "dangerous",
+        "B": "expensive",
+        "C": "boring"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "expensive"
+    },
+    {
+      "id": "vocabulary_14",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 14,
+      "question_text": "The day after Wednesday is _____.",
+      "options": {
+        "A": "Tuesday",
+        "B": "Thursday",
+        "C": "Friday"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Thursday"
+    },
+    {
+      "id": "vocabulary_15",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 15,
+      "question_text": "It's usually cold in _____.",
+      "options": {
+        "A": "winter",
+        "B": "spring",
+        "C": "summer"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "winter"
+    },
+    {
+      "id": "vocabulary_16",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 16,
+      "question_text": "The month after May is _____.",
+      "options": {
+        "A": "July",
+        "B": "June",
+        "C": "April"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "June"
+    },
+    {
+      "id": "vocabulary_17",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 17,
+      "question_text": "She _____ the radio and listened to the news.",
+      "options": {
+        "A": "turned off",
+        "B": "looked for",
+        "C": "turned on"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "turned on"
+    },
+    {
+      "id": "vocabulary_18",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 18,
+      "question_text": "Ann: Where's Tommy? / Carl: He's _____ his bike.",
+      "options": {
+        "A": "riding",
+        "B": "driving",
+        "C": "playing"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "riding"
+    },
+    {
+      "id": "vocabulary_19",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 19,
+      "question_text": "Can you _____ a photo of us, please?",
+      "options": {
+        "A": "do",
+        "B": "make",
+        "C": "take"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "take"
+    },
+    {
+      "id": "vocabulary_20",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 20,
+      "question_text": "Let's _____ for a walk.",
+      "options": {
+        "A": "go",
+        "B": "have",
+        "C": "get"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "go"
+    },
+    {
+      "id": "vocabulary_21",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 21,
+      "question_text": "Bye. _____ a nice time.",
+      "options": {
+        "A": "Have",
+        "B": "Make",
+        "C": "Do"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Have"
+    },
+    {
+      "id": "vocabulary_22",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 22,
+      "question_text": "We cook in the _____.",
+      "options": {
+        "A": "kitchen",
+        "B": "dining room",
+        "C": "garage"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "kitchen"
+    },
+    {
+      "id": "vocabulary_23",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 23,
+      "question_text": "We eat in the _____.",
+      "options": {
+        "A": "bathroom",
+        "B": "dining room",
+        "C": "garage"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "dining room"
+    },
+    {
+      "id": "vocabulary_24",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 24,
+      "question_text": "You can buy medicine at a _____.",
+      "options": {
+        "A": "chemist's",
+        "B": "hospital",
+        "C": "post office"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "chemist's"
+    },
+    {
+      "id": "vocabulary_25",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Tick (✓) A, B, or C to complete the sentences.",
+      "question_number": 25,
+      "question_text": "Dan: Would you like milk in your coffee? / Zoe: No, just _____, please.",
+      "options": {
+        "A": "sweets",
+        "B": "cheese",
+        "C": "sugar"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "sugar"
+    }
+  ]
+}

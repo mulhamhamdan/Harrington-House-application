@@ -1,0 +1,672 @@
+{
+  "test_meta": {
+    "title": "New English File - Intermediate Entry Test",
+    "publisher": "Oxford University Press",
+    "level": "Intermediate (Entry/Placement Test)",
+    "sections": [
+      "Grammar",
+      "Vocabulary"
+    ],
+    "total_questions": 50,
+    "points_per_question": 1,
+    "total_points": 50,
+    "question_type": "multiple_choice",
+    "options_per_question": 3,
+    "source_files": {
+      "questions": "nef_int_entry_test.doc",
+      "answers": "intermedate_answers.pdf"
+    }
+  },
+  "questions": [
+    {
+      "id": "grammar_01",
+      "section": "Grammar",
+      "question_number": 1,
+      "question_text": "'Have you finished that report?' 'No, not ____.'",
+      "options": {
+        "A": "just",
+        "B": "already",
+        "C": "yet"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "yet"
+    },
+    {
+      "id": "grammar_02",
+      "section": "Grammar",
+      "question_number": 2,
+      "question_text": "What ____ you do yesterday afternoon?",
+      "options": {
+        "A": "are",
+        "B": "did",
+        "C": "do"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "did"
+    },
+    {
+      "id": "grammar_03",
+      "section": "Grammar",
+      "question_number": 3,
+      "question_text": "I ____ in the park when it started raining.",
+      "options": {
+        "A": "sat",
+        "B": "was sitting",
+        "C": "sit"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "was sitting"
+    },
+    {
+      "id": "grammar_04",
+      "section": "Grammar",
+      "question_number": 4,
+      "question_text": "'____ you ever been to the museum?' 'No, this is the first time.'",
+      "options": {
+        "A": "Had",
+        "B": "Has",
+        "C": "Have"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Have"
+    },
+    {
+      "id": "grammar_05",
+      "section": "Grammar",
+      "question_number": 5,
+      "question_text": "He couldn't remember where he ____ his car.",
+      "options": {
+        "A": "had parked",
+        "B": "was parking",
+        "C": "has parked"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "had parked"
+    },
+    {
+      "id": "grammar_06",
+      "section": "Grammar",
+      "question_number": 6,
+      "question_text": "We ____ work tomorrow.",
+      "options": {
+        "A": "haven't to",
+        "B": "don't have to",
+        "C": "must to"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "don't have to"
+    },
+    {
+      "id": "grammar_07",
+      "section": "Grammar",
+      "question_number": 7,
+      "question_text": "I ____ the gym on Thursday evenings.",
+      "options": {
+        "A": "go usually to",
+        "B": "always go",
+        "C": "often go to"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "often go to"
+    },
+    {
+      "id": "grammar_08",
+      "section": "Grammar",
+      "question_number": 8,
+      "question_text": "I put ____ salt in the pasta.",
+      "options": {
+        "A": "a little",
+        "B": "too many",
+        "C": "a few"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "a little"
+    },
+    {
+      "id": "grammar_09",
+      "section": "Grammar",
+      "question_number": 9,
+      "question_text": "Hello! Come in. I've ____ made some coffee. Would you like some?",
+      "options": {
+        "A": "just",
+        "B": "already",
+        "C": "yet"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "just"
+    },
+    {
+      "id": "grammar_10",
+      "section": "Grammar",
+      "question_number": 10,
+      "question_text": "'I don't want to rent a horror film.' '____ do I.'",
+      "options": {
+        "A": "Neither",
+        "B": "So",
+        "C": "Either"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Neither"
+    },
+    {
+      "id": "grammar_11",
+      "section": "Grammar",
+      "question_number": 11,
+      "question_text": "____ in the sea makes you really strong.",
+      "options": {
+        "A": "Swim",
+        "B": "Swimming",
+        "C": "Swiming"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Swimming"
+    },
+    {
+      "id": "grammar_12",
+      "section": "Grammar",
+      "question_number": 12,
+      "question_text": "It's snowing. ____.",
+      "options": {
+        "A": "Putting your hat on",
+        "B": "Your hat put on",
+        "C": "Put your hat on"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Put your hat on"
+    },
+    {
+      "id": "grammar_13",
+      "section": "Grammar",
+      "question_number": 13,
+      "question_text": "A key is a thing ____ you use to open doors.",
+      "options": {
+        "A": "where",
+        "B": "which",
+        "C": "who"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "which"
+    },
+    {
+      "id": "grammar_14",
+      "section": "Grammar",
+      "question_number": 14,
+      "question_text": "____ to the basketball match on Saturday?",
+      "options": {
+        "A": "Are you going",
+        "B": "Do you go",
+        "C": "Will you go"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Are you going"
+    },
+    {
+      "id": "grammar_15",
+      "section": "Grammar",
+      "question_number": 15,
+      "question_text": "She ____ invite him if she didn't want him to come.",
+      "options": {
+        "A": "won't",
+        "B": "not",
+        "C": "wouldn't"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "wouldn't"
+    },
+    {
+      "id": "grammar_16",
+      "section": "Grammar",
+      "question_number": 16,
+      "question_text": "I need some advice. What ____ I do?",
+      "options": {
+        "A": "should",
+        "B": "must",
+        "C": "could"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "should"
+    },
+    {
+      "id": "grammar_17",
+      "section": "Grammar",
+      "question_number": 17,
+      "question_text": "This castle ____ in 1600.",
+      "options": {
+        "A": "was built",
+        "B": "built",
+        "C": "was build"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "was built"
+    },
+    {
+      "id": "grammar_18",
+      "section": "Grammar",
+      "question_number": 18,
+      "question_text": "I don't have ____ money left, because I bought a new jacket.",
+      "options": {
+        "A": "much",
+        "B": "many",
+        "C": "lots"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "much"
+    },
+    {
+      "id": "grammar_19",
+      "section": "Grammar",
+      "question_number": 19,
+      "question_text": "He ____ me not to tell anyone.",
+      "options": {
+        "A": "say",
+        "B": "told",
+        "C": "said"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "told"
+    },
+    {
+      "id": "grammar_20",
+      "section": "Grammar",
+      "question_number": 20,
+      "question_text": "What ____ you do if she doesn't reply to your email?",
+      "options": {
+        "A": "will",
+        "B": "would",
+        "C": "do"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "would"
+    },
+    {
+      "id": "grammar_21",
+      "section": "Grammar",
+      "question_number": 21,
+      "question_text": "Let's order a pizza. We don't have ____ to cook for dinner.",
+      "options": {
+        "A": "nothing",
+        "B": "anything",
+        "C": "something"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "anything"
+    },
+    {
+      "id": "grammar_22",
+      "section": "Grammar",
+      "question_number": 22,
+      "question_text": "They've lived in the same house ____ forty years.",
+      "options": {
+        "A": "for",
+        "B": "since",
+        "C": "ago"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "for"
+    },
+    {
+      "id": "grammar_23",
+      "section": "Grammar",
+      "question_number": 23,
+      "question_text": "I ____ come and see you tonight if I can borrow Joe's car.",
+      "options": {
+        "A": "must",
+        "B": "might",
+        "C": "have to"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "might"
+    },
+    {
+      "id": "grammar_24",
+      "section": "Grammar",
+      "question_number": 24,
+      "question_text": "I think this is the ____ song on the CD.",
+      "options": {
+        "A": "better",
+        "B": "most best",
+        "C": "best"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "best"
+    },
+    {
+      "id": "grammar_25",
+      "section": "Grammar",
+      "question_number": 25,
+      "question_text": "That case is too heavy for you. I ____ you.",
+      "options": {
+        "A": "'ll help",
+        "B": "help",
+        "C": "'m going to help"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "'ll help"
+    },
+    {
+      "id": "vocabulary_01",
+      "section": "Vocabulary",
+      "question_number": 1,
+      "question_text": "I ____ a lot more money in my new job.",
+      "options": {
+        "A": "had",
+        "B": "win",
+        "C": "earn"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "earn"
+    },
+    {
+      "id": "vocabulary_02",
+      "section": "Vocabulary",
+      "question_number": 2,
+      "question_text": "The meeting is ____ 17 May at 2.00 p.m.",
+      "options": {
+        "A": "at",
+        "B": "on",
+        "C": "in"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "on"
+    },
+    {
+      "id": "vocabulary_03",
+      "section": "Vocabulary",
+      "question_number": 3,
+      "question_text": "Dan's so ____. He pays for everything when we go out.",
+      "options": {
+        "A": "lazy",
+        "B": "mean",
+        "C": "generous"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "generous"
+    },
+    {
+      "id": "vocabulary_04",
+      "section": "Vocabulary",
+      "question_number": 4,
+      "question_text": "I'm going to ____ a cake for Bill's birthday.",
+      "options": {
+        "A": "make",
+        "B": "do",
+        "C": "cook"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "make"
+    },
+    {
+      "id": "vocabulary_05",
+      "section": "Vocabulary",
+      "question_number": 5,
+      "question_text": "It's really sunny. Let's ____ for a walk.",
+      "options": {
+        "A": "get",
+        "B": "go",
+        "C": "have"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "go"
+    },
+    {
+      "id": "vocabulary_06",
+      "section": "Vocabulary",
+      "question_number": 6,
+      "question_text": "____ have black and yellow stripes on their bodies.",
+      "options": {
+        "A": "Flies",
+        "B": "Mosquitoes",
+        "C": "Wasps"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Wasps"
+    },
+    {
+      "id": "vocabulary_07",
+      "section": "Vocabulary",
+      "question_number": 7,
+      "question_text": "Excuse me, could I ____ on these jeans, please?",
+      "options": {
+        "A": "get",
+        "B": "take",
+        "C": "try"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "try"
+    },
+    {
+      "id": "vocabulary_08",
+      "section": "Vocabulary",
+      "question_number": 8,
+      "question_text": "My new camera doesn't work. I'm going to take it ____ to the shop.",
+      "options": {
+        "A": "away",
+        "B": "back",
+        "C": "on"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "back"
+    },
+    {
+      "id": "vocabulary_09",
+      "section": "Vocabulary",
+      "question_number": 9,
+      "question_text": "The bus was so ____. I couldn't move.",
+      "options": {
+        "A": "crowded",
+        "B": "modern",
+        "C": "noisy"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "crowded"
+    },
+    {
+      "id": "vocabulary_10",
+      "section": "Vocabulary",
+      "question_number": 10,
+      "question_text": "He won't be very happy if he ____ his driving test again.",
+      "options": {
+        "A": "misses",
+        "B": "passes",
+        "C": "fails"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "fails"
+    },
+    {
+      "id": "vocabulary_11",
+      "section": "Vocabulary",
+      "question_number": 11,
+      "question_text": "Tower Bridge goes ____ the River Thames.",
+      "options": {
+        "A": "over",
+        "B": "under",
+        "C": "through"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "over"
+    },
+    {
+      "id": "vocabulary_12",
+      "section": "Vocabulary",
+      "question_number": 12,
+      "question_text": "Did you ____ sightseeing in Prague?",
+      "options": {
+        "A": "do",
+        "B": "make",
+        "C": "go"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "go"
+    },
+    {
+      "id": "vocabulary_13",
+      "section": "Vocabulary",
+      "question_number": 13,
+      "question_text": "He ____ me if I could tell him the way.",
+      "options": {
+        "A": "said",
+        "B": "told",
+        "C": "asked"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "asked"
+    },
+    {
+      "id": "vocabulary_14",
+      "section": "Vocabulary",
+      "question_number": 14,
+      "question_text": "I've bought a new ____ for the athletics competition.",
+      "options": {
+        "A": "trainers",
+        "B": "tracksuit",
+        "C": "boots"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "tracksuit"
+    },
+    {
+      "id": "vocabulary_15",
+      "section": "Vocabulary",
+      "question_number": 15,
+      "question_text": "Your ____ are cold! You should wear gloves.",
+      "options": {
+        "A": "arms",
+        "B": "legs",
+        "C": "hands"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "hands"
+    },
+    {
+      "id": "vocabulary_16",
+      "section": "Vocabulary",
+      "question_number": 16,
+      "question_text": "Don't be so ____! You'll have to wait.",
+      "options": {
+        "A": "impatient",
+        "B": "untidy",
+        "C": "mean"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "impatient"
+    },
+    {
+      "id": "vocabulary_17",
+      "section": "Vocabulary",
+      "question_number": 17,
+      "question_text": "I look ____ my mother; we have the same eyes and nose.",
+      "options": {
+        "A": "as",
+        "B": "like",
+        "C": "to"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "like"
+    },
+    {
+      "id": "vocabulary_18",
+      "section": "Vocabulary",
+      "question_number": 18,
+      "question_text": "It's ____ to run when the floor is wet.",
+      "options": {
+        "A": "safe",
+        "B": "dangerous",
+        "C": "clean"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "dangerous"
+    },
+    {
+      "id": "vocabulary_19",
+      "section": "Vocabulary",
+      "question_number": 19,
+      "question_text": "I fell ____ the steps and broke my arm.",
+      "options": {
+        "A": "along",
+        "B": "into",
+        "C": "down"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "down"
+    },
+    {
+      "id": "vocabulary_20",
+      "section": "Vocabulary",
+      "question_number": 20,
+      "question_text": "This street is ____ at night -- you can't hear any traffic.",
+      "options": {
+        "A": "clean",
+        "B": "safe",
+        "C": "quiet"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "quiet"
+    },
+    {
+      "id": "vocabulary_21",
+      "section": "Vocabulary",
+      "question_number": 21,
+      "question_text": "Say 'please'. You have to be more ____.",
+      "options": {
+        "A": "rude",
+        "B": "noisy",
+        "C": "polite"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "polite"
+    },
+    {
+      "id": "vocabulary_22",
+      "section": "Vocabulary",
+      "question_number": 22,
+      "question_text": "A ____ has a very long neck.",
+      "options": {
+        "A": "giraffe",
+        "B": "kangaroo",
+        "C": "bear"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "giraffe"
+    },
+    {
+      "id": "vocabulary_23",
+      "section": "Vocabulary",
+      "question_number": 23,
+      "question_text": "Can you turn ____ the radio? I want to listen to the weather forecast.",
+      "options": {
+        "A": "off",
+        "B": "on",
+        "C": "down"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "on"
+    },
+    {
+      "id": "vocabulary_24",
+      "section": "Vocabulary",
+      "question_number": 24,
+      "question_text": "Adrian asked me if I could ____ him some money.",
+      "options": {
+        "A": "lend",
+        "B": "borrow",
+        "C": "take"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "lend"
+    },
+    {
+      "id": "vocabulary_25",
+      "section": "Vocabulary",
+      "question_number": 25,
+      "question_text": "I'm sorry I'm late. I ____ the bus.",
+      "options": {
+        "A": "missed",
+        "B": "left",
+        "C": "lost"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "missed"
+    }
+  ]
+}

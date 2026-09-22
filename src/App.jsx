@@ -6,6 +6,7 @@ import Online from './pages/Online.jsx';
 import Volunteer from './pages/Volunteer.jsx';
 import NewsEvents from './pages/NewsEvents.jsx';
 import Enrolment from './pages/Enrolment.jsx';
+import PlacementExam from './pages/PlacementExam.jsx';
 import { Menu, X, Facebook, Instagram, Linkedin } from 'lucide-react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext.jsx';
 import { seoMetadata } from './data/seoMetadata.js';
@@ -14,7 +15,7 @@ import { updateSeoHead } from './lib/seoEngine.js';
 function AppContent() {
   const [tab, setTabState] = useState(() => {
     const path = window.location.pathname.replace(/^\/|\/$/g, '');
-    const validTabs = ['about', 'programs', 'online', 'volunteer', 'news', 'enrol'];
+    const validTabs = ['about', 'programs', 'online', 'volunteer', 'news', 'enrol', 'placement'];
     return validTabs.includes(path) ? path : 'welcome';
   });
   const [menuOpen, setMenuOpen] = useState(false);
@@ -29,7 +30,7 @@ function AppContent() {
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname.replace(/^\/|\/$/g, '');
-      const validTabs = ['about', 'programs', 'online', 'volunteer', 'news', 'enrol'];
+      const validTabs = ['about', 'programs', 'online', 'volunteer', 'news', 'enrol', 'placement'];
       setTabState(validTabs.includes(path) ? path : 'welcome');
     };
     window.addEventListener('popstate', handlePopState);
@@ -52,6 +53,7 @@ function AppContent() {
     { id: 'online', label: t('nav.online') },
     { id: 'volunteer', label: t('nav.volunteer') },
     { id: 'news', label: t('nav.news') },
+    { id: 'placement', label: language === 'ar' ? 'اختبار تحديد المستوى' : language === 'fr' ? 'Test de Niveau' : 'Placement Exam' },
     { id: 'enrol', label: t('nav.enrol') },
   ];
 
@@ -62,7 +64,8 @@ function AppContent() {
     online: Online, 
     volunteer: Volunteer, 
     news: NewsEvents, 
-    enrol: Enrolment 
+    enrol: Enrolment,
+    placement: PlacementExam
   };
   
   const Page = pages[tab] || Welcome;

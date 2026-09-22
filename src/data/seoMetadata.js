@@ -150,6 +150,15 @@ export const seoMetadata = {
           }
         ]
       }
+    },
+    placement: {
+      title: "English Placement Exam & CEFR Certification | Harrington House Educational Centre",
+      description: "Official adaptive English language placement assessment at Harrington House. Evaluate your CEFR proficiency level (A1-C2) and print your official certificate.",
+      ogImage: "/hero-bg.png",
+      breadcrumbs: [
+        { name: "Home", url: "/?lang=en" },
+        { name: "Placement Exam", url: "/placement?lang=en" }
+      ]
     }
   },
   ar: {
@@ -258,6 +267,15 @@ export const seoMetadata = {
           }
         ]
       }
+    },
+    placement: {
+      title: "امتحان تحديد المستوى واستخراج الشهادات | مركز هارينغتون هاوس التعليمي",
+      description: "اختبار تحديد المستوى التكيفي المعيار المعتمد في اللغة الإنجليزية (A1-C2) مع إصدار وتوثيق الشهادات الرسمية للطالب.",
+      ogImage: "/hero-bg.png",
+      breadcrumbs: [
+        { name: "الرئيسية", url: "/?lang=ar" },
+        { name: "تحديد المستوى", url: "/placement?lang=ar" }
+      ]
     }
   },
   fr: {
@@ -328,6 +346,15 @@ export const seoMetadata = {
       breadcrumbs: [
         { name: "Accueil", url: "/?lang=fr" },
         { name: "Admissions", url: "/enrol?lang=fr" }
+      ]
+    },
+    placement: {
+      title: "Test de Niveau & Certification | Harrington House Educational Centre",
+      description: "Évaluation officielle adaptative du niveau d'anglais (CEFR A1-C2) à Harrington House avec génération de certificat officiel.",
+      ogImage: "/hero-bg.png",
+      breadcrumbs: [
+        { name: "Accueil", url: "/?lang=fr" },
+        { name: "Test de Niveau", url: "/placement?lang=fr" }
       ]
     }
   }

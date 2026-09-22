@@ -1,0 +1,772 @@
+{
+  "test_meta": {
+    "title": "New English File - Elementary Entry Test",
+    "publisher": "Oxford University Press",
+    "level": "Elementary (Entry/Placement Test)",
+    "sections": [
+      "Grammar",
+      "Vocabulary"
+    ],
+    "total_questions": 50,
+    "points_per_question": 1,
+    "total_points": 50,
+    "question_type": "multiple_choice",
+    "options_per_question": 3,
+    "source_files": {
+      "questions": "nef_elem_entry_test.doc",
+      "answers": "Elementary_answers.pdf"
+    }
+  },
+  "questions": [
+    {
+      "id": "grammar_01",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick the correct sentence",
+      "question_number": 1,
+      "question_text": "I a student. / I'm a student. / I be a student.",
+      "options": {
+        "A": "I a student.",
+        "B": "I'm a student.",
+        "C": "I be a student."
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "I'm a student."
+    },
+    {
+      "id": "grammar_02",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick the correct sentence",
+      "question_number": 2,
+      "question_text": "What your name? / What are your name? / What's your name?",
+      "options": {
+        "A": "What your name?",
+        "B": "What are your name?",
+        "C": "What's your name?"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "What's your name?"
+    },
+    {
+      "id": "grammar_03",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick the correct sentence",
+      "question_number": 3,
+      "question_text": "Are they American? / They are American? / Is they American?",
+      "options": {
+        "A": "Are they American?",
+        "B": "They are American?",
+        "C": "Is they American?"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Are they American?"
+    },
+    {
+      "id": "grammar_04",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick the correct sentence",
+      "question_number": 4,
+      "question_text": "She not a student. / She isn't a student. / She aren't a student.",
+      "options": {
+        "A": "She not a student.",
+        "B": "She isn't a student.",
+        "C": "She aren't a student."
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "She isn't a student."
+    },
+    {
+      "id": "grammar_05",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick the correct sentence",
+      "question_number": 5,
+      "question_text": "We is Spanish. / We are Spanish. / We be Spanish.",
+      "options": {
+        "A": "We is Spanish.",
+        "B": "We are Spanish.",
+        "C": "We be Spanish."
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "We are Spanish."
+    },
+    {
+      "id": "grammar_06",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick the correct sentence",
+      "question_number": 6,
+      "question_text": "They not are teachers. / They not teachers. / They aren't teachers.",
+      "options": {
+        "A": "They not are teachers.",
+        "B": "They not teachers.",
+        "C": "They aren't teachers."
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "They aren't teachers."
+    },
+    {
+      "id": "grammar_07",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick the correct sentence",
+      "question_number": 7,
+      "question_text": "Are your parents Polish? / Your parents are they Polish? / Your parents Polish?",
+      "options": {
+        "A": "Are your parents Polish?",
+        "B": "Your parents are they Polish?",
+        "C": "Your parents Polish?"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Are your parents Polish?"
+    },
+    {
+      "id": "grammar_08",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick the correct sentence",
+      "question_number": 8,
+      "question_text": "Am I in Room 7? / I am in Room 7? / Are I in Room 7?",
+      "options": {
+        "A": "Am I in Room 7?",
+        "B": "I am in Room 7?",
+        "C": "Are I in Room 7?"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Am I in Room 7?"
+    },
+    {
+      "id": "grammar_09",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick the correct sentence",
+      "question_number": 9,
+      "question_text": "He be from Germany. / He from Germany. / He's from Germany.",
+      "options": {
+        "A": "He be from Germany.",
+        "B": "He from Germany.",
+        "C": "He's from Germany."
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "He's from Germany."
+    },
+    {
+      "id": "grammar_10",
+      "section": "Grammar",
+      "subsection": "a",
+      "subsection_description": "Tick the correct sentence",
+      "question_number": 10,
+      "question_text": "Are you Alexander? / You are Alexander? / Is you Alexander?",
+      "options": {
+        "A": "Are you Alexander?",
+        "B": "You are Alexander?",
+        "C": "Is you Alexander?"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Are you Alexander?"
+    },
+    {
+      "id": "grammar_11",
+      "section": "Grammar",
+      "subsection": "b",
+      "subsection_description": "Tick the correct answer",
+      "question_number": 11,
+      "question_text": "'Are ____ Sean?' 'Yes, I am.'",
+      "options": {
+        "A": "he",
+        "B": "we",
+        "C": "you"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "you"
+    },
+    {
+      "id": "grammar_12",
+      "section": "Grammar",
+      "subsection": "b",
+      "subsection_description": "Tick the correct answer",
+      "question_number": 12,
+      "question_text": "'Is that car Japanese?' 'Yes, ____ is.'",
+      "options": {
+        "A": "he",
+        "B": "it",
+        "C": "she"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "it"
+    },
+    {
+      "id": "grammar_13",
+      "section": "Grammar",
+      "subsection": "b",
+      "subsection_description": "Tick the correct answer",
+      "question_number": 13,
+      "question_text": "'Are you Nick and Julia?' 'Yes, ____ are.'",
+      "options": {
+        "A": "they",
+        "B": "you",
+        "C": "we"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "we"
+    },
+    {
+      "id": "grammar_14",
+      "section": "Grammar",
+      "subsection": "b",
+      "subsection_description": "Tick the correct answer",
+      "question_number": 14,
+      "question_text": "'Are Helen and Mike from Australia?' 'No, ____ aren't.'",
+      "options": {
+        "A": "they",
+        "B": "we",
+        "C": "you"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "they"
+    },
+    {
+      "id": "grammar_15",
+      "section": "Grammar",
+      "subsection": "b",
+      "subsection_description": "Tick the correct answer",
+      "question_number": 15,
+      "question_text": "'Is Sara Scottish?' 'No, ____ isn't.'",
+      "options": {
+        "A": "she",
+        "B": "it",
+        "C": "they"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "she"
+    },
+    {
+      "id": "grammar_16",
+      "section": "Grammar",
+      "subsection": "c",
+      "subsection_description": "Tick the correct answer (possessives)",
+      "question_number": 16,
+      "question_text": "He's from London. ____ name's Graham.",
+      "options": {
+        "A": "His",
+        "B": "Her",
+        "C": "My"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "His"
+    },
+    {
+      "id": "grammar_17",
+      "section": "Grammar",
+      "subsection": "c",
+      "subsection_description": "Tick the correct answer (possessives)",
+      "question_number": 17,
+      "question_text": "I'm Irish. ____ family is from Dublin.",
+      "options": {
+        "A": "You",
+        "B": "My",
+        "C": "Our"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "My"
+    },
+    {
+      "id": "grammar_18",
+      "section": "Grammar",
+      "subsection": "c",
+      "subsection_description": "Tick the correct answer (possessives)",
+      "question_number": 18,
+      "question_text": "Anna is American. ____ surname's Kelly.",
+      "options": {
+        "A": "His",
+        "B": "Our",
+        "C": "Her"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Her"
+    },
+    {
+      "id": "grammar_19",
+      "section": "Grammar",
+      "subsection": "c",
+      "subsection_description": "Tick the correct answer (possessives)",
+      "question_number": 19,
+      "question_text": "My parents are very rich. That's ____ new Mercedes.",
+      "options": {
+        "A": "their",
+        "B": "his",
+        "C": "her"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "their"
+    },
+    {
+      "id": "grammar_20",
+      "section": "Grammar",
+      "subsection": "c",
+      "subsection_description": "Tick the correct answer (possessives)",
+      "question_number": 20,
+      "question_text": "'What's ____ address?' 'I live at 33 Marston Street.'",
+      "options": {
+        "A": "your",
+        "B": "his",
+        "C": "my"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "your"
+    },
+    {
+      "id": "grammar_21",
+      "section": "Grammar",
+      "subsection": "d",
+      "subsection_description": "Correct plural",
+      "question_number": 21,
+      "question_text": "one book -> plural?",
+      "options": {
+        "A": "two book",
+        "B": "two bookes",
+        "C": "two books"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "two books"
+    },
+    {
+      "id": "grammar_22",
+      "section": "Grammar",
+      "subsection": "d",
+      "subsection_description": "Correct plural",
+      "question_number": 22,
+      "question_text": "one country -> plural?",
+      "options": {
+        "A": "two countries",
+        "B": "two countrys",
+        "C": "two countryes"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "two countries"
+    },
+    {
+      "id": "grammar_23",
+      "section": "Grammar",
+      "subsection": "d",
+      "subsection_description": "Correct plural",
+      "question_number": 23,
+      "question_text": "one watch -> plural?",
+      "options": {
+        "A": "two watch",
+        "B": "two watchs",
+        "C": "two watches"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "two watches"
+    },
+    {
+      "id": "grammar_24",
+      "section": "Grammar",
+      "subsection": "d",
+      "subsection_description": "Correct plural",
+      "question_number": 24,
+      "question_text": "one photo -> plural?",
+      "options": {
+        "A": "two photoes",
+        "B": "two photo",
+        "C": "two photos"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "two photos"
+    },
+    {
+      "id": "grammar_25",
+      "section": "Grammar",
+      "subsection": "d",
+      "subsection_description": "Correct plural",
+      "question_number": 25,
+      "question_text": "one sandwich -> plural?",
+      "options": {
+        "A": "two sandwichs",
+        "B": "two sandwiches",
+        "C": "two sandwich"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "two sandwiches"
+    },
+    {
+      "id": "vocabulary_01",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Which is the number?",
+      "question_number": 1,
+      "question_text": "three",
+      "options": {
+        "A": "3",
+        "B": "2",
+        "C": "13"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "3"
+    },
+    {
+      "id": "vocabulary_02",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Which is the number?",
+      "question_number": 2,
+      "question_text": "five",
+      "options": {
+        "A": "4",
+        "B": "5",
+        "C": "9"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "5"
+    },
+    {
+      "id": "vocabulary_03",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Which is the number?",
+      "question_number": 3,
+      "question_text": "seven",
+      "options": {
+        "A": "2",
+        "B": "8",
+        "C": "7"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "7"
+    },
+    {
+      "id": "vocabulary_04",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Which is the number?",
+      "question_number": 4,
+      "question_text": "two",
+      "options": {
+        "A": "3",
+        "B": "2",
+        "C": "11"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "2"
+    },
+    {
+      "id": "vocabulary_05",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Which is the number?",
+      "question_number": 5,
+      "question_text": "twelve",
+      "options": {
+        "A": "11",
+        "B": "12",
+        "C": "13"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "12"
+    },
+    {
+      "id": "vocabulary_06",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Which is the number?",
+      "question_number": 6,
+      "question_text": "eighteen",
+      "options": {
+        "A": "18",
+        "B": "16",
+        "C": "20"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "18"
+    },
+    {
+      "id": "vocabulary_07",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Which is the number?",
+      "question_number": 7,
+      "question_text": "twenty",
+      "options": {
+        "A": "12",
+        "B": "20",
+        "C": "15"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "20"
+    },
+    {
+      "id": "vocabulary_08",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Which is the number?",
+      "question_number": 8,
+      "question_text": "six",
+      "options": {
+        "A": "9",
+        "B": "16",
+        "C": "6"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "6"
+    },
+    {
+      "id": "vocabulary_09",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Which is the number?",
+      "question_number": 9,
+      "question_text": "fourteen",
+      "options": {
+        "A": "14",
+        "B": "4",
+        "C": "19"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "14"
+    },
+    {
+      "id": "vocabulary_10",
+      "section": "Vocabulary",
+      "subsection": "a",
+      "subsection_description": "Which is the number?",
+      "question_number": 10,
+      "question_text": "nine",
+      "options": {
+        "A": "11",
+        "B": "9",
+        "C": "13"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "9"
+    },
+    {
+      "id": "vocabulary_11",
+      "section": "Vocabulary",
+      "subsection": "b",
+      "subsection_description": "Complete the days of the week",
+      "question_number": 11,
+      "question_text": "M__nday",
+      "options": {
+        "A": "a",
+        "B": "o",
+        "C": "e"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "o"
+    },
+    {
+      "id": "vocabulary_12",
+      "section": "Vocabulary",
+      "subsection": "b",
+      "subsection_description": "Complete the days of the week",
+      "question_number": 12,
+      "question_text": "Tu__sday",
+      "options": {
+        "A": "e",
+        "B": "i",
+        "C": "a"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "e"
+    },
+    {
+      "id": "vocabulary_13",
+      "section": "Vocabulary",
+      "subsection": "b",
+      "subsection_description": "Complete the days of the week",
+      "question_number": 13,
+      "question_text": "Wedn__sday",
+      "options": {
+        "A": "e",
+        "B": "i",
+        "C": "o"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "e"
+    },
+    {
+      "id": "vocabulary_14",
+      "section": "Vocabulary",
+      "subsection": "b",
+      "subsection_description": "Complete the days of the week",
+      "question_number": 14,
+      "question_text": "Th__rsday",
+      "options": {
+        "A": "e",
+        "B": "u",
+        "C": "i"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "u"
+    },
+    {
+      "id": "vocabulary_15",
+      "section": "Vocabulary",
+      "subsection": "b",
+      "subsection_description": "Complete the days of the week",
+      "question_number": 15,
+      "question_text": "Fr__day",
+      "options": {
+        "A": "i",
+        "B": "o",
+        "C": "e"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "i"
+    },
+    {
+      "id": "vocabulary_16",
+      "section": "Vocabulary",
+      "subsection": "c",
+      "subsection_description": "Nationalities",
+      "question_number": 16,
+      "question_text": "He's ____. He's from France.",
+      "options": {
+        "A": "France",
+        "B": "French",
+        "C": "french"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "French"
+    },
+    {
+      "id": "vocabulary_17",
+      "section": "Vocabulary",
+      "subsection": "c",
+      "subsection_description": "Nationalities",
+      "question_number": 17,
+      "question_text": "She's Italian. She's from ____.",
+      "options": {
+        "A": "Italy",
+        "B": "italy",
+        "C": "Italia"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Italy"
+    },
+    {
+      "id": "vocabulary_18",
+      "section": "Vocabulary",
+      "subsection": "c",
+      "subsection_description": "Nationalities",
+      "question_number": 18,
+      "question_text": "It's from Brazil. It's ____.",
+      "options": {
+        "A": "Brasilian",
+        "B": "Brazilan",
+        "C": "Brazilian"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Brazilian"
+    },
+    {
+      "id": "vocabulary_19",
+      "section": "Vocabulary",
+      "subsection": "c",
+      "subsection_description": "Nationalities",
+      "question_number": 19,
+      "question_text": "We're Japanese. We're from ____.",
+      "options": {
+        "A": "Japan",
+        "B": "Japon",
+        "C": "Jappan"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Japan"
+    },
+    {
+      "id": "vocabulary_20",
+      "section": "Vocabulary",
+      "subsection": "c",
+      "subsection_description": "Nationalities",
+      "question_number": 20,
+      "question_text": "They're from Britain. They're ____.",
+      "options": {
+        "A": "Briton",
+        "B": "British",
+        "C": "britain"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "British"
+    },
+    {
+      "id": "vocabulary_21",
+      "section": "Vocabulary",
+      "subsection": "d",
+      "subsection_description": "Complete the common objects",
+      "question_number": 21,
+      "question_text": "p__n",
+      "options": {
+        "A": "e",
+        "B": "a",
+        "C": "o"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "e"
+    },
+    {
+      "id": "vocabulary_22",
+      "section": "Vocabulary",
+      "subsection": "d",
+      "subsection_description": "Complete the common objects",
+      "question_number": 22,
+      "question_text": "magaz__ne",
+      "options": {
+        "A": "e",
+        "B": "i",
+        "C": "a"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "i"
+    },
+    {
+      "id": "vocabulary_23",
+      "section": "Vocabulary",
+      "subsection": "d",
+      "subsection_description": "Complete the common objects",
+      "question_number": 23,
+      "question_text": "mobil__",
+      "options": {
+        "A": "e",
+        "B": "a",
+        "C": "h"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "e"
+    },
+    {
+      "id": "vocabulary_24",
+      "section": "Vocabulary",
+      "subsection": "d",
+      "subsection_description": "Complete the common objects",
+      "question_number": 24,
+      "question_text": "__dentity card",
+      "options": {
+        "A": "a",
+        "B": "o",
+        "C": "i"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "i"
+    },
+    {
+      "id": "vocabulary_25",
+      "section": "Vocabulary",
+      "subsection": "d",
+      "subsection_description": "Complete the common objects",
+      "question_number": 25,
+      "question_text": "cr__dit card",
+      "options": {
+        "A": "h",
+        "B": "e",
+        "C": "a"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "e"
+    }
+  ]
+}
