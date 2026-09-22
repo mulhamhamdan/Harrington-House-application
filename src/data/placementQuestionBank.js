@@ -6,9 +6,13 @@ import intData from '../../public/intermedate_entry_test_Questions.json';
 const createSamplePool = (level, levelName) => {
   const samples = [];
   for (let i = 1; i <= 50; i++) {
+    const isGrammar = i <= 25;
     samples.push({
       id: `${level.toLowerCase()}_q${i}`,
-      questionText: `[Level ${level} Assessment - Question ${i}/50] Select the grammatically correct option:`,
+      section: isGrammar ? 'Grammar' : 'Vocabulary',
+      cleanText: `[Level ${level} ${isGrammar ? 'Grammar' : 'Vocabulary'} Q${i}/50] Select the option that best completes the sentence:`,
+      questionText: `[Level ${level} ${isGrammar ? 'Grammar' : 'Vocabulary'} Q${i}/50] Select the option that best completes the sentence:`,
+      instruction: isGrammar ? 'Select the correct grammatical form.' : 'Select the appropriate vocabulary word.',
       options: {
         A: `Option A for ${levelName} question ${i}`,
         B: `Option B for ${levelName} question ${i}`,
@@ -21,59 +25,34 @@ const createSamplePool = (level, levelName) => {
   return samples;
 };
 
-// Format Elementary (A2) Questions (50 Total: 25 Grammar + 25 Vocabulary)
-const formattedA2Questions = elementaryData.questions.map((q) => {
-  let displayQuestionText = q.question_text;
-  if (q.subsection_description && !q.question_text.includes(q.subsection_description)) {
-    displayQuestionText = `(${q.section}: ${q.subsection_description}) ${q.question_text}`;
-  }
-  return {
-    id: q.id,
-    questionText: displayQuestionText,
-    options: q.options,
-    correctAnswer: q.correct_answer,
-    section: q.section,
-    questionNumber: q.question_number
-  };
-});
+const formatQuestions = (dataQuestions) => {
+  return dataQuestions.map((q) => {
+    // Strip raw prefixed text if present
+    let rawText = q.question_text || '';
+    if (q.subsection_description && rawText.includes(q.subsection_description)) {
+      rawText = rawText.replace(q.subsection_description, '').trim();
+    }
+    // Remove leading brackets if any
+    rawText = rawText.replace(/^\([^)]+\)\s*/, '').trim();
 
-// Format Pre-Intermediate (B1) Questions (50 Total: 25 Grammar + 25 Vocabulary)
-const formattedB1Questions = preIntData.questions.map((q) => {
-  let displayQuestionText = q.question_text;
-  if (q.subsection_description && !q.question_text.includes(q.subsection_description)) {
-    displayQuestionText = `(${q.section}) ${q.question_text}`;
-  }
-  return {
-    id: q.id,
-    questionText: displayQuestionText,
-    options: q.options,
-    correctAnswer: q.correct_answer,
-    section: q.section,
-    questionNumber: q.question_number
-  };
-});
-
-// Format Intermediate (B2) Questions (50 Total: 25 Grammar + 25 Vocabulary)
-const formattedB2Questions = intData.questions.map((q) => {
-  let displayQuestionText = q.question_text;
-  if (q.subsection_description && !q.question_text.includes(q.subsection_description)) {
-    displayQuestionText = `(${q.section}) ${q.question_text}`;
-  }
-  return {
-    id: q.id,
-    questionText: displayQuestionText,
-    options: q.options,
-    correctAnswer: q.correct_answer,
-    section: q.section,
-    questionNumber: q.question_number
-  };
-});
+    return {
+      id: q.id,
+      section: q.section || 'Grammar',
+      cleanText: rawText,
+      questionText: rawText,
+      instruction: q.subsection_description || '',
+      options: q.options,
+      correctAnswer: q.correct_answer,
+      questionNumber: q.question_number
+    };
+  });
+};
 
 export const defaultPlacementQuestionBank = {
   A1: createSamplePool('A1', 'Beginner'),
-  A2: formattedA2Questions, // 50 Questions from elementary_entry_test_questions.json
-  B1: formattedB1Questions, // 50 Questions from nef_preintermediate_entry_test.json
-  B2: formattedB2Questions, // 50 Questions from intermedate_entry_test_Questions.json
+  A2: formatQuestions(elementaryData.questions),
+  B1: formatQuestions(preIntData.questions),
+  B2: formatQuestions(intData.questions),
   C1: createSamplePool('C1', 'Advanced'),
   C2: createSamplePool('C2', 'Mastery')
 };
