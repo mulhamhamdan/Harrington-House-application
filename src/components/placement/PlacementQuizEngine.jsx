@@ -6,6 +6,7 @@ export default function PlacementQuizEngine({
   currentLevel, 
   questions, 
   onAttemptComplete, 
+  onQuestionChange,
   isRtl 
 }) {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -18,6 +19,13 @@ export default function PlacementQuizEngine({
     setUserAnswers({});
     setEvaluationModal(null);
   }, [currentLevel, questions]);
+
+  // Notify parent of question index progress for live monitor tracking
+  useEffect(() => {
+    if (onQuestionChange) {
+      onQuestionChange(currentIndex);
+    }
+  }, [currentIndex, onQuestionChange]);
 
   const currentQ = questions[currentIndex] || questions[0];
   const totalQuestions = questions.length;
@@ -346,7 +354,7 @@ export default function PlacementQuizEngine({
               className="btn btn-gold"
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0.75rem 1.75rem' }}
             >
-              {isRtl ? 'إنهاء الامتحان وحساب النتيجة' : 'Submit & Grade Exam'}
+              {isRtl ? 'إنهاء الاختبار وحساب النتيجة' : 'Submit & Grade Test'}
             </button>
           ) : (
             <button
@@ -361,50 +369,67 @@ export default function PlacementQuizEngine({
 
       </div>
 
-      {/* Adaptive Level Evaluation Modal */}
+      {/* Multi-Stage Adaptive Evaluation Modal */}
       {evaluationModal && (
         <div className="modal-overlay">
           <div className="modal-box" style={{ textAlign: 'center', direction: isRtl ? 'rtl' : 'ltr' }}>
             
-            {evaluationModal.action === 'DEMOTE' && (
-              <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#FEE2E2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
-                <ArrowDownRight size={32} />
+            {evaluationModal.action === 'PROMOTE' && (
+              <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#FEF3C7', color: 'var(--gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
+                <ArrowUpRight size={36} />
               </div>
             )}
 
-            {evaluationModal.action === 'PROMOTE' && (
-              <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#FEF3C7', color: 'var(--gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
-                <ArrowUpRight size={32} />
+            {evaluationModal.action === 'DEMOTE' && (
+              <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#EFF6FF', color: '#2563EB', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
+                <ArrowDownRight size={36} />
               </div>
             )}
 
             {evaluationModal.action === 'CONFIRMED' && (
               <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#D1FAE5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
-                <CheckCircle size={32} />
+                <CheckCircle size={36} />
               </div>
             )}
 
-            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', color: 'var(--navy)', marginBottom: '0.5rem' }}>
-              {evaluationModal.action === 'DEMOTE' && (isRtl ? 'تحديد المستوى - النتيجة أقل من 25' : 'Level Progression Notice')}
-              {evaluationModal.action === 'PROMOTE' && (isRtl ? 'ممتاز! نتيجة عالية جداً (45+)' : 'Outstanding Performance!')}
-              {evaluationModal.action === 'CONFIRMED' && (isRtl ? 'تم تحديد المستوى بنجاح' : 'Placement Level Confirmed')}
+            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', color: 'var(--navy)', marginBottom: '0.25rem' }}>
+              {evaluationModal.action === 'PROMOTE' && (isRtl ? 'ممتاز جداً! أداء متفوق (45+)' : 'Outstanding Performance!')}
+              {evaluationModal.action === 'DEMOTE' && (isRtl ? 'الانتقال للتحقق من المستوى الأساسي' : 'Foundation Assessment Notice')}
+              {evaluationModal.action === 'CONFIRMED' && (isRtl ? 'تم تحديد مستواك الرسمي بنجاح' : 'Placement Level Confirmed')}
             </h3>
 
-            <div style={{ fontSize: '1.25rem', fontWeight: 'bold', color: 'var(--gold)', margin: '0.5rem 0' }}>
-              {isRtl ? `الدرجة المحصلة: ${evaluationModal.score} من ${evaluationModal.total}` : `Score Achieved: ${evaluationModal.score} / ${evaluationModal.total}`}
+            <div style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '1rem' }}>
+              {isRtl ? `الدرجة في اختبار ${currentLevel}: ${evaluationModal.score} / ${evaluationModal.total}` : `Score in Level ${currentLevel}: ${evaluationModal.score} / ${evaluationModal.total}`}
             </div>
 
-            <p style={{ fontSize: '0.95rem', color: 'var(--ink-muted)', margin: '1rem 0 2rem', lineHeight: 1.6 }}>
-              {evaluationModal.message}
-            </p>
+            <div style={{
+              background: 'var(--cream)',
+              border: '2px solid var(--gold)',
+              borderRadius: '8px',
+              padding: '1.25rem',
+              marginBottom: '1.5rem'
+            }}>
+              <span style={{ fontSize: '0.85rem', color: 'var(--ink-light)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                {evaluationModal.action === 'CONFIRMED' 
+                  ? (isRtl ? 'المستوى المستحق النهائي (CEFR)' : 'Official Placed CEFR Level')
+                  : (isRtl ? 'المستوى القادم المترقى إليه' : 'Next Adaptive Level Test')}
+              </span>
+              <div style={{ fontSize: '2.5rem', fontWeight: 800, color: 'var(--navy)', margin: '0.25rem 0' }}>
+                {evaluationModal.action === 'CONFIRMED' ? evaluationModal.finalLevel : evaluationModal.nextLevel}
+              </div>
+              <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', margin: 0, lineHeight: 1.5 }}>
+                {evaluationModal.message}
+              </p>
+            </div>
 
             <button
               onClick={handleConfirmModalAction}
               className="btn btn-gold w-full"
+              style={{ padding: '0.85rem', fontSize: '1rem' }}
             >
-              {evaluationModal.action === 'CONFIRMED' 
+              {evaluationModal.action === 'CONFIRMED'
                 ? (isRtl ? 'عرض واستخراج الشهادة الرسمية' : 'View & Print Official Certificate')
-                : (isRtl ? `متابعة تقديم اختبار المستوى ${evaluationModal.nextLevel}` : `Proceed to Level ${evaluationModal.nextLevel} Assessment`)}
+                : (isRtl ? `متابعة إجرائية اختبار المستوى ${evaluationModal.nextLevel}` : `Proceed to Level ${evaluationModal.nextLevel} Assessment`)}
             </button>
           </div>
         </div>

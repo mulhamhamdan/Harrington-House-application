@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { defaultPlacementQuestionBank } from '../data/placementQuestionBank';
 import { generateCertificateCode, CEFR_LEVELS, LEVEL_LABELS } from '../lib/adaptivePlacementEngine';
 import StaffLogin from '../components/placement/StaffLogin';
 import PlacementQuizEngine from '../components/placement/PlacementQuizEngine';
 import PlacementCertificate from '../components/placement/PlacementCertificate';
-import { User, Phone, Mail, Award, CheckCircle2, RefreshCw } from 'lucide-react';
+import LiveSessionMonitor from '../components/placement/LiveSessionMonitor';
+import StudentSessionJoin from '../components/placement/StudentSessionJoin';
+import { Users, UserCheck, PlusCircle, KeyRound, Award, Shield, ArrowLeft } from 'lucide-react';
 import { createClient } from '@insforge/sdk';
 
 // Initialize InsForge client for DB persistence
@@ -16,19 +18,28 @@ const insforgeClient = createClient({ baseUrl: insforgeUrl, anonKey: insforgeKey
 export default function PlacementExam({ onNavigateEnrol }) {
   const { language, isRtl, t } = useLanguage();
   
+  // App View Mode: 'STUDENT_JOIN' | 'STAFF_LOGIN' | 'STAFF_DASHBOARD' | 'TESTING' | 'CERTIFICATE'
+  const [viewMode, setViewMode] = useState('STUDENT_JOIN');
+  
   // Staff Auth State
   const [staffUser, setStaffUser] = useState(null);
 
-  // Flow Step: 'SETUP' | 'TESTING' | 'CERTIFICATE'
-  const [flowStep, setFlowStep] = useState('SETUP');
+  // Active Broadcast Session (if staff created a group session)
+  const [activeSession, setActiveSession] = useState(null);
+  const [sessionTitleInput, setSessionTitleInput] = useState('');
+  const [showCreateSessionModal, setShowCreateSessionModal] = useState(false);
 
   // Candidate Setup Form Data
   const [candidateForm, setCandidateForm] = useState({
     studentName: '',
     studentPhone: '',
     studentEmail: '',
-    initialLevel: 'A2'
+    initialLevel: 'A2',
+    sessionCode: null
   });
+
+  // Database ID for active candidate record in placement_exams
+  const [candidateDbId, setCandidateDbId] = useState(null);
 
   // Current Active Test State
   const [activeLevel, setActiveLevel] = useState('A2');
@@ -36,16 +47,119 @@ export default function PlacementExam({ onNavigateEnrol }) {
 
   // Final Assessment Result
   const [finalResult, setFinalResult] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
 
-  // Handle Candidate Form Submit -> Start Test Session
-  const handleStartCandidateTest = (e) => {
+  // Check URL parameters on mount (?code=HH-XXXX) -> switch to student join
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const codeParam = urlParams.get('code');
+    if (codeParam) {
+      setViewMode('STUDENT_JOIN');
+    }
+  }, []);
+
+  // Staff creates a new Group Exam Session
+  const handleCreateGroupSession = async (e) => {
+    e.preventDefault();
+    if (!staffUser) return;
+
+    const randomNum = Math.floor(1000 + Math.random() * 9000);
+    const sessionCode = `HH-${randomNum}`;
+    const title = sessionTitleInput.trim() || (isRtl ? 'جلسة امتحانات المستوى الجماعية' : 'Group Placement Exam Session');
+
+    try {
+      const { data, error } = await insforgeClient.database
+        .from('exam_sessions')
+        .insert([{
+          session_code: sessionCode,
+          title,
+          invigilator_name: staffUser.invigilatorName,
+          default_level: 'A2',
+          status: 'ACTIVE'
+        }])
+        .select()
+        .single();
+
+      if (!error && data) {
+        setActiveSession(data);
+        setShowCreateSessionModal(false);
+        setSessionTitleInput('');
+      }
+    } catch (err) {
+      console.warn('Error creating session:', err);
+    }
+  };
+
+  // Student joins a session successfully via StudentSessionJoin component
+  const handleStudentJoinSuccess = async (studentData) => {
+    setCandidateForm({
+      studentName: studentData.studentName,
+      studentPhone: studentData.studentPhone,
+      studentEmail: studentData.studentEmail,
+      initialLevel: studentData.initialLevel || 'A2',
+      sessionCode: studentData.sessionCode
+    });
+
+    setActiveLevel(studentData.initialLevel || 'A2');
+    setAttemptsHistory([]);
+
+    // Create candidate record in DB
+    try {
+      const { data, error } = await insforgeClient.database
+        .from('placement_exams')
+        .insert([{
+          student_name: studentData.studentName,
+          student_phone: studentData.studentPhone,
+          student_email: studentData.studentEmail,
+          invigilator_name: studentData.invigilatorName || 'Staff Invigilator',
+          initial_level: studentData.initialLevel || 'A2',
+          session_code: studentData.sessionCode,
+          current_level: studentData.initialLevel || 'A2',
+          current_question_index: 0,
+          is_completed: false
+        }])
+        .select()
+        .single();
+
+      if (!error && data) {
+        setCandidateDbId(data.id);
+      }
+    } catch (err) {
+      console.warn('Error creating candidate record:', err);
+    }
+
+    setViewMode('TESTING');
+  };
+
+  // Staff starts an individual walk-in test directly at reception desk
+  const handleStartWalkInTest = async (e) => {
     e.preventDefault();
     if (!candidateForm.studentName || !candidateForm.studentPhone) return;
 
     setActiveLevel(candidateForm.initialLevel);
     setAttemptsHistory([]);
-    setFlowStep('TESTING');
+
+    try {
+      const { data } = await insforgeClient.database
+        .from('placement_exams')
+        .insert([{
+          student_name: candidateForm.studentName,
+          student_phone: candidateForm.studentPhone,
+          student_email: candidateForm.studentEmail,
+          invigilator_name: staffUser?.invigilatorName || 'Reception Staff',
+          initial_level: candidateForm.initialLevel,
+          current_level: candidateForm.initialLevel,
+          current_question_index: 0,
+          is_completed: false
+        }])
+        .select()
+        .single();
+
+      if (data) setCandidateDbId(data.id);
+    } catch (err) {
+      console.warn('DB record notice:', err);
+    }
+
+    setViewMode('TESTING');
   };
 
   // Handle completed level attempt from Quiz Engine
@@ -60,10 +174,22 @@ export default function PlacementExam({ onNavigateEnrol }) {
     const updatedHistory = [...attemptsHistory, newAttempt];
     setAttemptsHistory(updatedHistory);
 
-    if (evaluation.action === 'DEMOTE') {
+    if (evaluation.action === 'DEMOTE' || evaluation.action === 'PROMOTE') {
       setActiveLevel(evaluation.nextLevel);
-    } else if (evaluation.action === 'PROMOTE') {
-      setActiveLevel(evaluation.nextLevel);
+      if (candidateDbId) {
+        try {
+          await insforgeClient.database
+            .from('placement_exams')
+            .update({
+              current_level: evaluation.nextLevel,
+              current_question_index: 0,
+              attempts_history: updatedHistory
+            })
+            .eq('id', candidateDbId);
+        } catch (err) {
+          console.warn('DB level shift notice:', err);
+        }
+      }
     } else {
       // CONFIRMED! Final Level Established
       const certCode = generateCertificateCode();
@@ -76,51 +202,36 @@ export default function PlacementExam({ onNavigateEnrol }) {
       };
 
       setFinalResult(resultObj);
-      setFlowStep('CERTIFICATE');
+      setViewMode('CERTIFICATE');
 
-      // Persist to InsForge DB
-      try {
-        setIsSaving(true);
-        await insforgeClient.database.from('placement_exams').insert([{
-          student_name: candidateForm.studentName,
-          student_phone: candidateForm.studentPhone,
-          student_email: candidateForm.studentEmail,
-          invigilator_name: staffUser?.invigilatorName || 'Staff Invigilator',
-          initial_level: candidateForm.initialLevel,
-          final_level: evaluation.finalLevel,
-          score,
-          total_questions: totalQuestions,
-          attempts_history: updatedHistory,
-          certificate_code: certCode
-        }]);
-      } catch (err) {
-        console.warn('InsForge DB save notice:', err);
-      } finally {
-        setIsSaving(false);
+      // Update record in InsForge DB
+      if (candidateDbId) {
+        try {
+          await insforgeClient.database
+            .from('placement_exams')
+            .update({
+              final_level: evaluation.finalLevel,
+              score,
+              total_questions: totalQuestions,
+              attempts_history: updatedHistory,
+              certificate_code: certCode,
+              is_completed: true
+            })
+            .eq('id', candidateDbId);
+        } catch (err) {
+          console.warn('InsForge DB update notice:', err);
+        }
       }
     }
   };
 
   const handleResetSession = () => {
-    setCandidateForm({ studentName: '', studentPhone: '', studentEmail: '', initialLevel: 'A2' });
+    setCandidateForm({ studentName: '', studentPhone: '', studentEmail: '', initialLevel: 'A2', sessionCode: null });
     setAttemptsHistory([]);
     setFinalResult(null);
-    setFlowStep('SETUP');
+    setCandidateDbId(null);
+    setViewMode(staffUser ? 'STAFF_DASHBOARD' : 'STUDENT_JOIN');
   };
-
-  // 1. Staff Login Screen
-  if (!staffUser) {
-    return (
-      <div className="section" style={{ background: 'var(--cream)', minHeight: '80vh' }}>
-        <div className="container">
-          <StaffLogin 
-            onLoginSuccess={(user) => setStaffUser(user)} 
-            isRtl={isRtl} 
-          />
-        </div>
-      </div>
-    );
-  }
 
   // Active Questions for current test level
   const currentQuestions = defaultPlacementQuestionBank[activeLevel] || defaultPlacementQuestionBank['A2'];
@@ -128,31 +239,45 @@ export default function PlacementExam({ onNavigateEnrol }) {
   return (
     <div>
       {/* Page Hero Banner */}
-      <section className="hero" style={{ padding: '4.5rem 0 3.5rem' }}>
+      <section className="hero" style={{ padding: '4rem 0 3rem' }}>
         <div className="container" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
-          <span className="eyebrow hero-eyebrow">
-            {isRtl ? 'نظام تحديد المستوى الرسمي' : 'OFFICIAL ASSESSMENT PORTAL'}
-          </span>
-          <h1 className="heading-xl">
-            {isRtl ? 'امتحان تحديد مستوى اللغة الإنجليزية' : 'English Placement Exam & CEFR Certification'}
-          </h1>
-          <p className="hero-lead">
-            {isRtl 
-              ? 'بوابة الاختبارات التكيفية المعتمدة لمعايرة مستويات الطلاب حسب الإطار الأوروبي المشترك CEFR واستخراج الشهادات الرسمية.' 
-              : 'Invigilated adaptive testing platform for candidate proficiency evaluation and official placement certification.'}
-          </p>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+            <div>
+              <span className="eyebrow hero-eyebrow">
+                {isRtl ? 'نظام تحديد المستوى الرسمي المزدوج' : 'DUAL PLACEMENT ASSESSMENT PORTAL'}
+              </span>
+              <h1 className="heading-xl">
+                {isRtl ? 'اختبار تحديد مستوى اللغة الإنجليزية' : 'English Placement Test & Certification'}
+              </h1>
+              <p className="hero-lead" style={{ margin: 0 }}>
+                {isRtl 
+                  ? 'منصة الاختبارات التكيفية الفردية والجماعية المعتمدة لحساب المستوى طبقاً للإطار الأوروبي CEFR.' 
+                  : 'Individual walk-in & multi-student concurrent adaptive assessment system.'}
+              </p>
+            </div>
 
-          {/* Invigilator Status Bar */}
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '1rem', background: 'rgba(255,255,255,0.1)', padding: '0.5rem 1.25rem', border: '1px solid rgba(255,255,255,0.2)' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--gold)' }}>
-              {isRtl ? `المشرف الحالي: ${staffUser.invigilatorName}` : `Active Invigilator: ${staffUser.invigilatorName}`}
-            </span>
-            <button 
-              onClick={() => setStaffUser(null)}
-              style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.7)', cursor: 'pointer', fontSize: '0.75rem', textDecoration: 'underline' }}
-            >
-              {isRtl ? 'خروج' : 'Logout'}
-            </button>
+            {/* Staff Authentication Switch */}
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+              {staffUser ? (
+                <div style={{ background: 'rgba(255,255,255,0.12)', padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.2)', color: 'white', fontSize: '0.85rem' }}>
+                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{staffUser.invigilatorName}</span>
+                  <button 
+                    onClick={() => { setStaffUser(null); setActiveSession(null); setViewMode('STUDENT_JOIN'); }}
+                    style={{ marginLeft: isRtl ? 0 : '0.75rem', marginRight: isRtl ? '0.75rem' : 0, background: 'none', border: 'none', color: 'rgba(255,255,255,0.7)', cursor: 'pointer', textDecoration: 'underline', fontSize: '0.75rem' }}
+                  >
+                    {isRtl ? 'خروج' : 'Logout'}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setViewMode('STAFF_LOGIN')}
+                  className="btn btn-gold"
+                  style={{ fontSize: '0.85rem', padding: '0.5rem 1.25rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Shield size={16} /> {isRtl ? 'دخول المشرف / المعلم' : 'Staff Portal Login'}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -161,107 +286,236 @@ export default function PlacementExam({ onNavigateEnrol }) {
       <section className="section" style={{ background: 'var(--cream)', minHeight: '600px' }}>
         <div className="container">
 
-          {/* STEP 1: CANDIDATE REGISTRATION & LEVEL SELECTION */}
-          {flowStep === 'SETUP' && (
-            <div style={{ maxWidth: '640px', margin: '0 auto', direction: isRtl ? 'rtl' : 'ltr' }}>
-              <div className="card" style={{ padding: '2.5rem', boxShadow: 'var(--shadow-md)' }}>
-                
-                <span className="eyebrow">{isRtl ? 'خطوة 1 من 2' : 'STEP 1 OF 2'}</span>
-                <h2 className="heading-lg" style={{ marginBottom: '1.5rem' }}>
-                  {isRtl ? 'بيانات الطالب واختيار المستوى الأولي' : 'Candidate Registration & Level Selection'}
-                </h2>
+          {/* VIEW 1: STUDENT SESSION JOIN (Default for Candidates) */}
+          {viewMode === 'STUDENT_JOIN' && (
+            <StudentSessionJoin
+              onJoinSuccess={handleStudentJoinSuccess}
+              onSwitchToStaff={() => setViewMode('STAFF_LOGIN')}
+              isRtl={isRtl}
+            />
+          )}
 
-                <form onSubmit={handleStartCandidateTest}>
+          {/* VIEW 2: STAFF LOGIN SCREEN */}
+          {viewMode === 'STAFF_LOGIN' && (
+            <div style={{ maxWidth: '520px', margin: '0 auto' }}>
+              <div style={{ marginBottom: '1rem' }}>
+                <button 
+                  onClick={() => setViewMode('STUDENT_JOIN')}
+                  className="btn btn-outline"
+                  style={{ fontSize: '0.8rem', padding: '0.35rem 0.85rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <ArrowLeft size={14} className={isRtl ? 'rtl-flip' : ''} /> {isRtl ? 'العودة لصفحة دخول الطلاب' : 'Back to Candidate Join'}
+                </button>
+              </div>
+
+              <StaffLogin
+                onLoginSuccess={(user) => {
+                  setStaffUser(user);
+                  setViewMode('STAFF_DASHBOARD');
+                }}
+                isRtl={isRtl}
+              />
+            </div>
+          )}
+
+          {/* VIEW 3: STAFF DASHBOARD (Select Walk-in 1-on-1 or Group Session) */}
+          {viewMode === 'STAFF_DASHBOARD' && staffUser && (
+            <div>
+              {activeSession ? (
+                /* LIVE MONITOR VIEW FOR ACTIVE GROUP SESSION */
+                <LiveSessionMonitor
+                  session={activeSession}
+                  onCloseSession={() => setActiveSession(null)}
+                  onSelectCandidateCertificate={(cand) => {
+                    setCandidateForm({ studentName: cand.student_name, studentPhone: cand.student_phone, studentEmail: cand.student_email || '' });
+                    setFinalResult({
+                      finalLevel: cand.final_level,
+                      score: cand.score,
+                      totalQuestions: cand.total_questions || 50,
+                      certificateCode: cand.certificate_code,
+                      attemptsHistory: cand.attempts_history || []
+                    });
+                    setViewMode('CERTIFICATE');
+                  }}
+                  isRtl={isRtl}
+                />
+              ) : (
+                /* MODE SELECTION CARDS: WALK-IN VS GROUP SESSION */
+                <div style={{ maxWidth: '800px', margin: '0 auto', direction: isRtl ? 'rtl' : 'ltr' }}>
                   
-                  <div className="form-group">
-                    <label className="form-label">{isRtl ? 'اسم الطالب الكامل' : 'Student Full Name *'}</label>
-                    <div style={{ position: 'relative' }}>
-                      <input 
-                        type="text"
-                        className="form-input"
-                        placeholder={isRtl ? 'مثال: محمد الأمين كاتب' : 'e.g. Sarah Jenkins'}
-                        value={candidateForm.studentName}
-                        onChange={(e) => setCandidateForm({...candidateForm, studentName: e.target.value})}
-                        required
-                      />
-                    </div>
+                  <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+                    <span className="eyebrow">{isRtl ? 'لوحة تحكم المشرف' : 'INVIGILATOR COMMAND CENTER'}</span>
+                    <h2 className="heading-lg" style={{ color: 'var(--navy)', margin: '0.5rem 0' }}>
+                      {isRtl ? 'اختر نمط إجراء الاختبارات' : 'Select Placement Test Operation Mode'}
+                    </h2>
+                    <p style={{ color: 'var(--ink-muted)' }}>
+                      {isRtl ? 'يمكنك إنشاء جلسة اختبارات جماعية لعدة طلاب أو تسجيل طالب فردي في الاستقبال' : 'Launch a multi-student group session with code broadcast or start a walk-in 1-on-1 test.'}
+                    </p>
                   </div>
 
-                  <div className="grid-2 mb-3">
-                    <div className="form-group">
-                      <label className="form-label">{isRtl ? 'رقم الهاتف' : 'Phone Number *'}</label>
-                      <input 
-                        type="tel"
-                        className="form-input"
-                        placeholder="05 / 06 / 07..."
-                        value={candidateForm.studentPhone}
-                        onChange={(e) => setCandidateForm({...candidateForm, studentPhone: e.target.value})}
-                        required
-                      />
+                  <div className="grid-2 gap-4">
+                    
+                    {/* MODE A: GROUP BROADCAST SESSION */}
+                    <div className="card" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderTop: '4px solid var(--gold)', boxShadow: 'var(--shadow-md)' }}>
+                      <div>
+                        <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--cream)', border: '1px solid var(--gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1rem', color: 'var(--navy)' }}>
+                          <Users size={24} style={{ color: 'var(--gold)' }} />
+                        </div>
+                        <h3 className="heading-md" style={{ color: 'var(--navy)', marginBottom: '0.5rem' }}>
+                          {isRtl ? 'جلسة اختبارات جماعية' : 'Group Session Broadcast'}
+                        </h3>
+                        <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', lineHeight: 1.5, marginBottom: '1.5rem' }}>
+                          {isRtl 
+                            ? 'أنشئ رمز دخول 6 أرقام (مثل HH-8921) وشاركه مع مجموعة طلاب لإجراء الاختبار في نفس الوقت مع شاشة متابعة لحظية.' 
+                            : 'Generate a 6-digit session code (e.g. HH-8921) to broadcast to dozens of candidates with live progress monitoring.'}
+                        </p>
+                      </div>
+
+                      <button 
+                        onClick={() => setShowCreateSessionModal(true)}
+                        className="btn btn-navy w-full"
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                      >
+                        <PlusCircle size={18} /> {isRtl ? 'إنشاء جلسة جماعية جديدة' : 'Create Group Test Session'}
+                      </button>
                     </div>
 
-                    <div className="form-group">
-                      <label className="form-label">{isRtl ? 'البريد الإلكتروني (اختياري)' : 'Email Address (Optional)'}</label>
-                      <input 
-                        type="email"
-                        className="form-input"
-                        placeholder="student@gmail.com"
-                        value={candidateForm.studentEmail}
-                        onChange={(e) => setCandidateForm({...candidateForm, studentEmail: e.target.value})}
-                      />
+                    {/* MODE B: INDIVIDUAL WALK-IN TEST */}
+                    <div className="card" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderTop: '4px solid var(--navy)', boxShadow: 'var(--shadow-md)' }}>
+                      <div>
+                        <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--cream)', border: '1px solid var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1rem', color: 'var(--navy)' }}>
+                          <UserCheck size={24} style={{ color: 'var(--navy)' }} />
+                        </div>
+                        <h3 className="heading-md" style={{ color: 'var(--navy)', marginBottom: '0.5rem' }}>
+                          {isRtl ? 'اختبار فردي مباشر بالاستقبال' : 'Individual Walk-In Test'}
+                        </h3>
+                        <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', lineHeight: 1.5, marginBottom: '1.5rem' }}>
+                          {isRtl 
+                            ? 'سجّل بيانات طالب زائر بالاستقبال مباشرة على جهاز المركز وابدأ معه اختبار الـ 50 سؤالاً فوراً.' 
+                            : 'Register a single front-desk candidate directly on the center PC/tablet and launch their individual 50-Q test.'}
+                        </p>
+                      </div>
+
+                      <form onSubmit={handleStartWalkInTest}>
+                        <div className="form-group mb-2">
+                          <input 
+                            type="text"
+                            className="form-input"
+                            placeholder={isRtl ? 'اسم الطالب الكامل' : 'Student Full Name'}
+                            value={candidateForm.studentName}
+                            onChange={(e) => setCandidateForm({...candidateForm, studentName: e.target.value})}
+                            required
+                          />
+                        </div>
+                        <div className="form-group mb-2">
+                          <input 
+                            type="tel"
+                            className="form-input"
+                            placeholder={isRtl ? 'رقم الهاتف' : 'Phone Number'}
+                            value={candidateForm.studentPhone}
+                            onChange={(e) => setCandidateForm({...candidateForm, studentPhone: e.target.value})}
+                            required
+                          />
+                        </div>
+                        <div className="form-group mb-3">
+                          <select
+                            className="form-input"
+                            value={candidateForm.initialLevel}
+                            onChange={(e) => setCandidateForm({...candidateForm, initialLevel: e.target.value})}
+                            style={{ fontWeight: 600, cursor: 'pointer' }}
+                          >
+                            <option value="A2">A2</option>
+                            <option value="B1">B1</option>
+                            <option value="B2">B2</option>
+                            <option value="C1">C1</option>
+                          </select>
+                        </div>
+                        <button type="submit" className="btn btn-gold w-full">
+                          {isRtl ? `بدء اختبار مستوى ${candidateForm.initialLevel}` : `Launch Level ${candidateForm.initialLevel} Test`}
+                        </button>
+                      </form>
                     </div>
+
                   </div>
 
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* CREATE SESSION MODAL */}
+          {showCreateSessionModal && (
+            <div className="modal-overlay">
+              <div className="modal-box" style={{ maxWidth: '480px', direction: isRtl ? 'rtl' : 'ltr' }}>
+                <h3 style={{ fontFamily: 'var(--font-display)', color: 'var(--navy)', marginBottom: '1rem' }}>
+                  {isRtl ? 'إنشاء جلسة امتحانات جماعية جديدة' : 'Create New Group Exam Session'}
+                </h3>
+                
+                <form onSubmit={handleCreateGroupSession}>
                   <div className="form-group mb-4">
-                    <label className="form-label">{isRtl ? 'مستوى البدء المقترح للاختبار' : 'Initial Placement Level to Start Assessment'}</label>
-                    <select 
-                      className="form-select"
-                      value={candidateForm.initialLevel}
-                      onChange={(e) => setCandidateForm({...candidateForm, initialLevel: e.target.value})}
-                    >
-                      {CEFR_LEVELS.map(lvl => (
-                        <option key={lvl} value={lvl}>
-                          {LEVEL_LABELS[lvl]?.title || lvl} - {LEVEL_LABELS[lvl]?.desc}
-                        </option>
-                      ))}
-                    </select>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)', marginTop: '4px', display: 'block' }}>
-                      {isRtl 
-                        ? 'ملاحظة: سيقوم النظام الذكي آلياً بترقية المستوى (إذا كانت الدرجة ≥ 45) أو خفضه (إذا كانت الدرجة < 25).'
-                        : 'Note: The adaptive engine will automatically promote (score ≥ 45) or demote (score < 25) assessment levels.'}
-                    </span>
+                    <label className="form-label">{isRtl ? 'عنوان الجلسة (مثال: اختبار الفوج المالي 104)' : 'Session Title (e.g. Morning Batch #104)'}</label>
+                    <input 
+                      type="text"
+                      className="form-input"
+                      placeholder={isRtl ? 'أدخل عنوان الجلسة' : 'Enter session description'}
+                      value={sessionTitleInput}
+                      onChange={(e) => setSessionTitleInput(e.target.value)}
+                      required
+                    />
                   </div>
 
-                  <button type="submit" className="btn btn-navy w-full">
-                    {isRtl ? 'بدء جلسة الامتحان الآن (50 سؤالاً)' : 'Launch 50-Question Candidate Session'}
-                  </button>
-
+                  <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+                    <button 
+                      type="button" 
+                      onClick={() => setShowCreateSessionModal(false)}
+                      className="btn btn-outline"
+                    >
+                      {isRtl ? 'إلغاء' : 'Cancel'}
+                    </button>
+                    <button type="submit" className="btn btn-gold">
+                      {isRtl ? 'توليد الرمز وبدء الجلسة' : 'Generate Code & Launch'}
+                    </button>
+                  </div>
                 </form>
-
               </div>
             </div>
           )}
 
-          {/* STEP 2: ACTIVE 1-BY-1 ADAPTIVE EXAM */}
-          {flowStep === 'TESTING' && (
+          {/* VIEW 4: ACTIVE 1-BY-1 ADAPTIVE EXAM */}
+          {viewMode === 'TESTING' && (
             <div>
               <PlacementQuizEngine
                 key={activeLevel}
                 currentLevel={activeLevel}
                 questions={currentQuestions}
                 onAttemptComplete={handleAttemptComplete}
+                onQuestionChange={async (newIndex) => {
+                  if (candidateDbId) {
+                    try {
+                      await insforgeClient.database
+                        .from('placement_exams')
+                        .update({
+                          current_question_index: newIndex,
+                          current_level: activeLevel
+                        })
+                        .eq('id', candidateDbId);
+                    } catch (err) {
+                      console.warn('Live progress update notice:', err);
+                    }
+                  }
+                }}
                 isRtl={isRtl}
               />
             </div>
           )}
 
-          {/* STEP 3: OFFICIAL PRINTABLE CERTIFICATE */}
-          {flowStep === 'CERTIFICATE' && finalResult && (
+          {/* VIEW 5: OFFICIAL PRINTABLE CERTIFICATE */}
+          {viewMode === 'CERTIFICATE' && finalResult && (
             <div>
               <PlacementCertificate
                 candidateData={{
                   ...candidateForm,
-                  invigilatorName: staffUser?.invigilatorName,
+                  invigilatorName: staffUser?.invigilatorName || 'Official Invigilator',
                   certificateCode: finalResult.certificateCode
                 }}
                 assessmentResult={finalResult}
