@@ -1,0 +1,672 @@
+{
+  "test_meta": {
+    "title": "New English File - Upper-Intermediate Entry Test",
+    "publisher": "Oxford University Press",
+    "level": "Upper-Intermediate (Entry/Placement Test)",
+    "sections": [
+      "Grammar",
+      "Vocabulary"
+    ],
+    "total_questions": 50,
+    "points_per_question": 1,
+    "total_points": 50,
+    "question_type": "multiple_choice",
+    "options_per_question": 3,
+    "source_files": {
+      "questions": "nef_upper_entry_test.doc",
+      "answers": "upper_answers.pdf"
+    }
+  },
+  "questions": [
+    {
+      "id": "grammar_01",
+      "section": "Grammar",
+      "question_number": 1,
+      "question_text": "What ____ nine o'clock last night? I tried to ring you, but there was no reply.",
+      "options": {
+        "A": "were you doing",
+        "B": "did you do",
+        "C": "had you done"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "were you doing"
+    },
+    {
+      "id": "grammar_02",
+      "section": "Grammar",
+      "question_number": 2,
+      "question_text": "They ____ a new cinema in the centre of town last year.",
+      "options": {
+        "A": "'ve build",
+        "B": "had built",
+        "C": "built"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "built"
+    },
+    {
+      "id": "grammar_03",
+      "section": "Grammar",
+      "question_number": 3,
+      "question_text": "Is Mark ____ to Greece this year?",
+      "options": {
+        "A": "going",
+        "B": "gone",
+        "C": "go"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "going"
+    },
+    {
+      "id": "grammar_04",
+      "section": "Grammar",
+      "question_number": 4,
+      "question_text": "'Where's Jack?' 'He ____ to the library. He'll be back soon.'",
+      "options": {
+        "A": "been",
+        "B": "'s gone",
+        "C": "going"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "'s gone"
+    },
+    {
+      "id": "grammar_05",
+      "section": "Grammar",
+      "question_number": 5,
+      "question_text": "My brother ____ in Peru for three months. He's really enjoying himself.",
+      "options": {
+        "A": "is living",
+        "B": "has been living",
+        "C": "was living"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "has been living"
+    },
+    {
+      "id": "grammar_06",
+      "section": "Grammar",
+      "question_number": 6,
+      "question_text": "Please drive more ____. We're near a school.",
+      "options": {
+        "A": "slow",
+        "B": "slower",
+        "C": "slowly"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "slowly"
+    },
+    {
+      "id": "grammar_07",
+      "section": "Grammar",
+      "question_number": 7,
+      "question_text": "Students ____ talk during the exam. It's against the rules.",
+      "options": {
+        "A": "couldn't",
+        "B": "mustn't",
+        "C": "shouldn't"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "mustn't"
+    },
+    {
+      "id": "grammar_08",
+      "section": "Grammar",
+      "question_number": 8,
+      "question_text": "I'd love to ____ speak better French -- I've been studying the language for five years now.",
+      "options": {
+        "A": "be able",
+        "B": "able to",
+        "C": "be able to"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "be able to"
+    },
+    {
+      "id": "grammar_09",
+      "section": "Grammar",
+      "question_number": 9,
+      "question_text": "I can't go out ____ I finish my maths homework.",
+      "options": {
+        "A": "unless",
+        "B": "if",
+        "C": "when"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "unless"
+    },
+    {
+      "id": "grammar_10",
+      "section": "Grammar",
+      "question_number": 10,
+      "question_text": "If I ____ you, I wouldn't go on holiday until after my exams.",
+      "options": {
+        "A": "was",
+        "B": "am",
+        "C": "were"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "were"
+    },
+    {
+      "id": "grammar_11",
+      "section": "Grammar",
+      "question_number": 11,
+      "question_text": "I ____ go out a lot at weekends, but now I stay at home.",
+      "options": {
+        "A": "use to",
+        "B": "used to",
+        "C": "used"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "used to"
+    },
+    {
+      "id": "grammar_12",
+      "section": "Grammar",
+      "question_number": 12,
+      "question_text": "There's only a ____ milk left. Shall I buy some more?",
+      "options": {
+        "A": "few",
+        "B": "much",
+        "C": "little"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "little"
+    },
+    {
+      "id": "grammar_13",
+      "section": "Grammar",
+      "question_number": 13,
+      "question_text": "Tom really believes that ____ women can't drive very well!",
+      "options": {
+        "A": "(--)",
+        "B": "the",
+        "C": "a"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "(--)"
+    },
+    {
+      "id": "grammar_14",
+      "section": "Grammar",
+      "question_number": 14,
+      "question_text": "I think ____ languages is very important.",
+      "options": {
+        "A": "studying",
+        "B": "study",
+        "C": "studies"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "studying"
+    },
+    {
+      "id": "grammar_15",
+      "section": "Grammar",
+      "question_number": 15,
+      "question_text": "James asked me if I ____ Liz that morning.",
+      "options": {
+        "A": "have seen",
+        "B": "had seen",
+        "C": "saw"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "had seen"
+    },
+    {
+      "id": "grammar_16",
+      "section": "Grammar",
+      "question_number": 16,
+      "question_text": "The exams are next month. You ____ a timetable next week.",
+      "options": {
+        "A": "have been given",
+        "B": "are given",
+        "C": "'ll be given"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "'ll be given"
+    },
+    {
+      "id": "grammar_17",
+      "section": "Grammar",
+      "question_number": 17,
+      "question_text": "He's the boy ____ brother is in my class.",
+      "options": {
+        "A": "who's",
+        "B": "that's",
+        "C": "whose"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "whose"
+    },
+    {
+      "id": "grammar_18",
+      "section": "Grammar",
+      "question_number": 18,
+      "question_text": "I would have gone to the party if I ____ you were there.",
+      "options": {
+        "A": "had known",
+        "B": "would have known",
+        "C": "known"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "had known"
+    },
+    {
+      "id": "grammar_19",
+      "section": "Grammar",
+      "question_number": 19,
+      "question_text": "You're from Italy, ____?",
+      "options": {
+        "A": "are you",
+        "B": "isn't you",
+        "C": "aren't you"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "aren't you"
+    },
+    {
+      "id": "grammar_20",
+      "section": "Grammar",
+      "question_number": 20,
+      "question_text": "Can you tell me where ____?",
+      "options": {
+        "A": "is Park Hotel",
+        "B": "Park Hotel is",
+        "C": "be Park Hotel"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Park Hotel is"
+    },
+    {
+      "id": "grammar_21",
+      "section": "Grammar",
+      "question_number": 21,
+      "question_text": "They ____ the house if they'd known about the noisy neighbours.",
+      "options": {
+        "A": "wouldn't have bought",
+        "B": "hadn't bought",
+        "C": "wouldn't buy"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "wouldn't have bought"
+    },
+    {
+      "id": "grammar_22",
+      "section": "Grammar",
+      "question_number": 22,
+      "question_text": "Helen told me she ____ to Rome the following weekend.",
+      "options": {
+        "A": "'s travelling",
+        "B": "was travelling",
+        "C": "will travel"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "was travelling"
+    },
+    {
+      "id": "grammar_23",
+      "section": "Grammar",
+      "question_number": 23,
+      "question_text": "They ____ have a lot of money. They go on very exotic holidays every year.",
+      "options": {
+        "A": "must",
+        "B": "may",
+        "C": "might"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "must"
+    },
+    {
+      "id": "grammar_24",
+      "section": "Grammar",
+      "question_number": 24,
+      "question_text": "Do you ____ get to work early every morning?",
+      "options": {
+        "A": "must",
+        "B": "have",
+        "C": "have to"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "have to"
+    },
+    {
+      "id": "grammar_25",
+      "section": "Grammar",
+      "question_number": 25,
+      "question_text": "Unfortunately Jack doesn't get ____ his parents very well.",
+      "options": {
+        "A": "on after",
+        "B": "over with",
+        "C": "on with"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "on with"
+    },
+    {
+      "id": "vocabulary_01",
+      "section": "Vocabulary",
+      "question_number": 1,
+      "question_text": "I don't go running, but I ____ yoga twice a week.",
+      "options": {
+        "A": "go",
+        "B": "play",
+        "C": "do"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "do"
+    },
+    {
+      "id": "vocabulary_02",
+      "section": "Vocabulary",
+      "question_number": 2,
+      "question_text": "I went out with Tessa last night and she paid ____ everything!",
+      "options": {
+        "A": "with",
+        "B": "for",
+        "C": "at"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "for"
+    },
+    {
+      "id": "vocabulary_03",
+      "section": "Vocabulary",
+      "question_number": 3,
+      "question_text": "The coffee you made is too ____. How much sugar did you put in it?",
+      "options": {
+        "A": "fresh",
+        "B": "strong",
+        "C": "sweet"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "sweet"
+    },
+    {
+      "id": "vocabulary_04",
+      "section": "Vocabulary",
+      "question_number": 4,
+      "question_text": "Their football ____ makes them train every day for four hours.",
+      "options": {
+        "A": "coach",
+        "B": "fans",
+        "C": "referee"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "coach"
+    },
+    {
+      "id": "vocabulary_05",
+      "section": "Vocabulary",
+      "question_number": 5,
+      "question_text": "Some of the students ____ in the exam, so everybody had to do it again.",
+      "options": {
+        "A": "revised",
+        "B": "studied",
+        "C": "cheated"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "cheated"
+    },
+    {
+      "id": "vocabulary_06",
+      "section": "Vocabulary",
+      "question_number": 6,
+      "question_text": "Mark ____ because he stole some money from the office.",
+      "options": {
+        "A": "retired",
+        "B": "got sacked",
+        "C": "applied"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "got sacked"
+    },
+    {
+      "id": "vocabulary_07",
+      "section": "Vocabulary",
+      "question_number": 7,
+      "question_text": "I've put on so much weight -- my jeans are very tight. I need to start making ____ meals.",
+      "options": {
+        "A": "spicy",
+        "B": "low-fat",
+        "C": "frozen"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "low-fat"
+    },
+    {
+      "id": "vocabulary_08",
+      "section": "Vocabulary",
+      "question_number": 8,
+      "question_text": "The film is a ____ and it's so funny, you won't stop laughing.",
+      "options": {
+        "A": "thriller",
+        "B": "horror",
+        "C": "comedy"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "comedy"
+    },
+    {
+      "id": "vocabulary_09",
+      "section": "Vocabulary",
+      "question_number": 9,
+      "question_text": "We must stop at the petrol ____ on our way to the supermarket.",
+      "options": {
+        "A": "station",
+        "B": "rank",
+        "C": "area"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "station"
+    },
+    {
+      "id": "vocabulary_10",
+      "section": "Vocabulary",
+      "question_number": 10,
+      "question_text": "That horror film is ____! Don't watch it late at night.",
+      "options": {
+        "A": "frustrating",
+        "B": "annoying",
+        "C": "terrifying"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "terrifying"
+    },
+    {
+      "id": "vocabulary_11",
+      "section": "Vocabulary",
+      "question_number": 11,
+      "question_text": "Sarah's so ____! She loves going out and having fun.",
+      "options": {
+        "A": "boring",
+        "B": "extrovert",
+        "C": "mean"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "extrovert"
+    },
+    {
+      "id": "vocabulary_12",
+      "section": "Vocabulary",
+      "question_number": 12,
+      "question_text": "If you walk down that ____, you'll come to the river.",
+      "options": {
+        "A": "path",
+        "B": "terrace",
+        "C": "building"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "path"
+    },
+    {
+      "id": "vocabulary_13",
+      "section": "Vocabulary",
+      "question_number": 13,
+      "question_text": "My brother's going on a school ____ to France this year.",
+      "options": {
+        "A": "travel",
+        "B": "trip",
+        "C": "flight"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "trip"
+    },
+    {
+      "id": "vocabulary_14",
+      "section": "Vocabulary",
+      "question_number": 14,
+      "question_text": "There are lots of ____ in the shop today. Everything is half-price.",
+      "options": {
+        "A": "sales",
+        "B": "bargains",
+        "C": "refunds"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "bargains"
+    },
+    {
+      "id": "vocabulary_15",
+      "section": "Vocabulary",
+      "question_number": 15,
+      "question_text": "When Jack won some money on the lottery, he ____ it in his business.",
+      "options": {
+        "A": "earned",
+        "B": "spent",
+        "C": "invested"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "invested"
+    },
+    {
+      "id": "vocabulary_16",
+      "section": "Vocabulary",
+      "question_number": 16,
+      "question_text": "He's quite tall and well-____, with short, brown hair.",
+      "options": {
+        "A": "built",
+        "B": "build",
+        "C": "bald"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "built"
+    },
+    {
+      "id": "vocabulary_17",
+      "section": "Vocabulary",
+      "question_number": 17,
+      "question_text": "John's very ____. He always tells the truth.",
+      "options": {
+        "A": "honest",
+        "B": "hard-working",
+        "C": "generous"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "honest"
+    },
+    {
+      "id": "vocabulary_18",
+      "section": "Vocabulary",
+      "question_number": 18,
+      "question_text": "My parents will be very angry with me if I don't ____ my exams.",
+      "options": {
+        "A": "win",
+        "B": "succeed",
+        "C": "pass"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "pass"
+    },
+    {
+      "id": "vocabulary_19",
+      "section": "Vocabulary",
+      "question_number": 19,
+      "question_text": "Don't throw ____ your mobile phone! You can recycle it.",
+      "options": {
+        "A": "up",
+        "B": "away",
+        "C": "down"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "away"
+    },
+    {
+      "id": "vocabulary_20",
+      "section": "Vocabulary",
+      "question_number": 20,
+      "question_text": "You won't have to pay much ____ this year as you haven't earned much money.",
+      "options": {
+        "A": "earnings",
+        "B": "tax",
+        "C": "credit"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "tax"
+    },
+    {
+      "id": "vocabulary_21",
+      "section": "Vocabulary",
+      "question_number": 21,
+      "question_text": "Sorry! I can't speak now. Can I call you ____ later?",
+      "options": {
+        "A": "back",
+        "B": "from",
+        "C": "down"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "back"
+    },
+    {
+      "id": "vocabulary_22",
+      "section": "Vocabulary",
+      "question_number": 22,
+      "question_text": "I wanted to buy some tickets for the play, but they'd sold ____.",
+      "options": {
+        "A": "out",
+        "B": "in",
+        "C": "up"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "out"
+    },
+    {
+      "id": "vocabulary_23",
+      "section": "Vocabulary",
+      "question_number": 23,
+      "question_text": "I worked at the film company for four months and got lots of useful ____.",
+      "options": {
+        "A": "courses",
+        "B": "qualifications",
+        "C": "experience"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "experience"
+    },
+    {
+      "id": "vocabulary_24",
+      "section": "Vocabulary",
+      "question_number": 24,
+      "question_text": "My parents have moved to a ____ just outside the city.",
+      "options": {
+        "A": "suburb",
+        "B": "centre",
+        "C": "pedestrian"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "suburb"
+    },
+    {
+      "id": "vocabulary_25",
+      "section": "Vocabulary",
+      "question_number": 25,
+      "question_text": "If you want to complain, you should speak to the ____.",
+      "options": {
+        "A": "manager",
+        "B": "assistant",
+        "C": "newsagent"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "manager"
+    }
+  ]
+}

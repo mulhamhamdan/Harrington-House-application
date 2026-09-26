@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronRight, ChevronLeft, CheckCircle, AlertCircle, ArrowUpRight, ArrowDownRight, BookOpen, HelpCircle } from 'lucide-react';
+import { ChevronRight, ChevronLeft, CheckCircle, AlertCircle, BookOpen, HelpCircle } from 'lucide-react';
 import { evaluatePlacementAttempt, LEVEL_LABELS } from '../../lib/adaptivePlacementEngine.js';
 
 export default function PlacementQuizEngine({ 
@@ -32,6 +32,9 @@ export default function PlacementQuizEngine({
   const answeredCount = Object.keys(userAnswers).length;
   const progressPercent = Math.round(((currentIndex + 1) / totalQuestions) * 100);
 
+  // Check if student has selected an answer for current question
+  const isCurrentQuestionAnswered = Boolean(userAnswers[currentQ.id || currentIndex]);
+
   const isGrammar = (currentQ.section || '').toLowerCase().includes('grammar');
 
   const handleSelectOption = (optionKey) => {
@@ -42,6 +45,7 @@ export default function PlacementQuizEngine({
   };
 
   const handleNext = () => {
+    if (!isCurrentQuestionAnswered) return; // Block advance if unanswered
     if (currentIndex < totalQuestions - 1) {
       setCurrentIndex(prev => prev + 1);
     }
@@ -54,6 +58,8 @@ export default function PlacementQuizEngine({
   };
 
   const handleFinishExam = () => {
+    if (!isCurrentQuestionAnswered) return; // Block finish if current question unanswered
+
     let score = 0;
     questions.forEach((q, idx) => {
       const qId = q.id || idx;
@@ -167,7 +173,7 @@ export default function PlacementQuizEngine({
         minHeight: '420px',
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'space-between'
+        justify幻想: 'space-between'
       }}>
 
         <div>
@@ -197,75 +203,56 @@ export default function PlacementQuizEngine({
                 color: isGrammar ? '#1E3A8A' : '#B45309',
                 padding: '0.3rem 0.75rem',
                 borderRadius: '4px',
-                fontSize: '0.8rem',
+                fontSize: '0.88rem',
                 fontWeight: 600
               }}>
-                <BookOpen size={14} />
+                {isGrammar ? <BookOpen size={14} /> : <HelpCircle size={14} />}
                 {isGrammar 
-                  ? (isRtl ? 'قسم القواعد اللغوية (Grammar)' : 'Grammar Section')
-                  : (isRtl ? 'قسم المفردات والتراكيب (Vocabulary)' : 'Vocabulary Section')}
+                  ? (isRtl ? 'قسم القواعد والتراكيب (Grammar & Structure)' : 'Grammar & Structure') 
+                  : (isRtl ? 'قسم المفردات والاستخدام (Vocabulary & Usage)' : 'Vocabulary & Usage')}
               </span>
             </div>
 
-            <span style={{ fontSize: '0.8rem', color: 'var(--ink-light)', fontStyle: 'italic' }}>
-              {isRtl ? 'علامة واحدة • اختر الإجابة المناسبة' : '1 Point • Select the best option'}
-            </span>
-          </div>
-
-          {/* Student Direction Banner */}
-          <div style={{
-            background: 'var(--cream)',
-            borderLeft: isRtl ? 'none' : '4px solid var(--gold)',
-            borderRight: isRtl ? '4px solid var(--gold)' : 'none',
-            padding: '0.85rem 1.25rem',
-            borderRadius: '4px',
-            marginBottom: '1.75rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem'
-          }}>
-            <HelpCircle size={20} style={{ color: 'var(--gold)', flexShrink: 0 }} />
-            <div style={{ fontSize: '0.85rem', color: 'var(--ink)', lineHeight: 1.5 }}>
-              <strong style={{ display: 'block', color: 'var(--navy)', marginBottom: '2px' }}>
-                {isRtl ? 'تعليمات السؤال:' : 'Question Directions:'}
-              </strong>
-              {isRtl 
-                ? (isGrammar 
-                    ? 'اقرأ الجملة بتمعن، ثم اختر الإجابة الصحيحة قواعدياً لملء الفراغ.' 
-                    : 'اقرأ الجملة بتمعن، ثم اختر الكلمة الأكثر ملاءمة لمعنى السياق.')
-                : (isGrammar
-                    ? 'Read the sentence carefully and choose the grammatically correct option to fill in the blank.'
-                    : 'Read the sentence carefully and select the word that best completes the context.')}
+            <div style={{ fontSize: '0.8rem', color: 'var(--ink-light)', fontWeight: 500 }}>
+              {isRtl ? 'اختر الإجابة الصحيحة لتستكمل' : 'Select one answer to enable Next'}
             </div>
           </div>
 
-          {/* Clean English Question Sentence (Always forced to LTR for precise English display) */}
-          <div style={{ 
-            direction: 'ltr',
-            textAlign: 'left',
-            background: 'rgba(248, 249, 250, 0.7)',
-            border: '1px solid var(--border)',
-            padding: '1.25rem 1.5rem',
-            borderRadius: '6px',
-            marginBottom: '1.75rem'
-          }}>
-            <h2 style={{ 
-              fontFamily: 'var(--font-display)', 
-              fontSize: '1.3rem', 
-              color: 'var(--navy)', 
-              margin: 0,
-              lineHeight: 1.6,
-              fontWeight: 600
+          {/* Reading Context / Prompt (If available) */}
+          {currentQ.context && (
+            <div style={{
+              background: 'var(--cream)',
+              borderLeft: isRtl ? 'none' : '4px solid var(--gold)',
+              borderRight: isRtl ? '4px solid var(--gold)' : 'none',
+              padding: '1rem 1.25rem',
+              borderRadius: '4px',
+              marginBottom: '1.5rem',
+              fontSize: '0.92rem',
+              color: 'var(--ink)',
+              fontStyle: 'italic',
+              lineHeight: 1.6
             }}>
-              {renderQuestionTextWithHighlight(currentQ.cleanText || currentQ.questionText)}
-            </h2>
-          </div>
+              {currentQ.context}
+            </div>
+          )}
 
-          {/* Options List (Option text forced to LTR for clear English reading) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          {/* Question Text */}
+          <h2 style={{ 
+            fontSize: '1.25rem', 
+            color: 'var(--navy)', 
+            marginBottom: '2rem', 
+            lineHeight: 1.6,
+            fontFamily: 'var(--font-body)',
+            direction: 'ltr',
+            textAlign: 'left'
+          }}>
+            {renderQuestionTextWithHighlight(currentQ.questionText)}
+          </h2>
+
+          {/* Multiple Choice Options (A, B, C, D) */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.85rem' }}>
             {Object.entries(currentQ.options || {}).map(([key, text]) => {
-              const qId = currentQ.id || currentIndex;
-              const isSelected = userAnswers[qId] === key;
+              const isSelected = userAnswers[currentQ.id || currentIndex] === key;
               return (
                 <button
                   key={key}
@@ -273,46 +260,43 @@ export default function PlacementQuizEngine({
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '1rem',
-                    padding: '0.95rem 1.25rem',
-                    background: isSelected ? 'var(--navy)' : 'var(--white)',
-                    color: isSelected ? 'var(--white)' : 'var(--ink)',
-                    border: `1.5px solid ${isSelected ? 'var(--navy)' : 'var(--border)'}`,
-                    borderRadius: '6px',
+                    justifyContent: 'space-between',
+                    padding: '1rem 1.25rem',
+                    borderRadius: '8px',
+                    border: isSelected ? '2px solid var(--gold)' : '1px solid var(--border)',
+                    background: isSelected ? 'rgba(212, 175, 55, 0.08)' : 'var(--white)',
                     cursor: 'pointer',
                     transition: 'all 0.2s ease',
-                    width: '100%',
-                    boxShadow: isSelected ? '0 4px 12px rgba(15,23,42,0.15)' : 'none'
+                    textAlign: isRtl ? 'right' : 'left'
                   }}
+                  className="option-hover"
                 >
-                  {/* Badge Label A / B / C / D */}
-                  <div style={{
-                    width: '34px',
-                    height: '34px',
-                    borderRadius: '50%',
-                    background: isSelected ? 'var(--gold)' : 'var(--cream)',
-                    color: isSelected ? 'var(--white)' : 'var(--navy)',
-                    border: `1px solid ${isSelected ? 'var(--gold)' : 'var(--border)'}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontWeight: 700,
-                    fontSize: '0.9rem',
-                    flexShrink: 0
-                  }}>
-                    {key}
-                  </div>
-
-                  {/* Option English Text */}
-                  <div style={{ 
-                    fontSize: '1.05rem', 
-                    flexGrow: 1, 
-                    fontFamily: 'var(--font-body)',
-                    direction: 'ltr',
-                    textAlign: 'left',
-                    fontWeight: isSelected ? 600 : 400
-                  }}>
-                    {text}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                    <span style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '50%',
+                      background: isSelected ? 'var(--gold)' : 'var(--cream-dark)',
+                      color: isSelected ? 'white' : 'var(--navy)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontWeight: 700,
+                      fontSize: '0.9rem',
+                      flexShrink: 0
+                    }}>
+                      {key}
+                    </span>
+                    <span style={{ 
+                      fontSize: '1rem', 
+                      color: 'var(--navy)',
+                      fontFamily: 'var(--font-body)',
+                      direction: 'ltr',
+                      textAlign: 'left',
+                      fontWeight: isSelected ? 600 : 400
+                    }}>
+                      {text}
+                    </span>
                   </div>
 
                   {isSelected && <CheckCircle size={20} style={{ color: 'var(--gold)', flexShrink: 0 }} />}
@@ -324,82 +308,83 @@ export default function PlacementQuizEngine({
         </div>
 
         {/* Navigation Footer */}
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
-          alignItems: 'center', 
-          marginTop: '2.5rem',
-          paddingTop: '1.5rem',
-          borderTop: '1px solid var(--border)',
-          flexDirection: isRtl ? 'row-reverse' : 'row'
-        }}>
-          <button
-            onClick={handlePrev}
-            disabled={currentIndex === 0}
-            className="btn btn-outline"
-            style={{ 
-              opacity: currentIndex === 0 ? 0.4 : 1, 
-              cursor: currentIndex === 0 ? 'not-allowed' : 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
-          >
-            <ChevronLeft size={16} className={isRtl ? 'rtl-flip' : ''} /> {isRtl ? 'السؤال السابق' : 'Previous'}
-          </button>
+        <div style={{ marginTop: '2.5rem' }}>
+          
+          <div style={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center', 
+            paddingTop: '1rem',
+            borderTop: '1px solid var(--border)',
+            flexDirection: isRtl ? 'row-reverse' : 'row'
+          }}>
+            <button
+              onClick={handlePrev}
+              disabled={currentIndex === 0}
+              className="btn btn-outline"
+              style={{ 
+                opacity: currentIndex === 0 ? 0.4 : 1, 
+                cursor: currentIndex === 0 ? 'not-allowed' : 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+            >
+              <ChevronLeft size={16} className={isRtl ? 'rtl-flip' : ''} /> {isRtl ? 'السؤال السابق' : 'Previous'}
+            </button>
 
-          {currentIndex === totalQuestions - 1 ? (
-            <button
-              onClick={handleFinishExam}
-              className="btn btn-gold"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0.75rem 1.75rem' }}
-            >
-              {isRtl ? 'إنهاء الاختبار وحساب النتيجة' : 'Submit & Grade Test'}
-            </button>
-          ) : (
-            <button
-              onClick={handleNext}
-              className="btn btn-navy"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-            >
-              {isRtl ? 'السؤال التالي' : 'Next'} <ChevronRight size={16} className={isRtl ? 'rtl-flip' : ''} />
-            </button>
-          )}
+            {currentIndex === totalQuestions - 1 ? (
+              <button
+                onClick={handleFinishExam}
+                disabled={!isCurrentQuestionAnswered}
+                className="btn btn-gold"
+                style={{ 
+                  display: 'inline-flex', 
+                  alignItems: 'center', 
+                  gap: '6px', 
+                  padding: '0.75rem 1.75rem',
+                  opacity: !isCurrentQuestionAnswered ? 0.5 : 1,
+                  cursor: !isCurrentQuestionAnswered ? 'not-allowed' : 'pointer'
+                }}
+              >
+                {isRtl ? 'إنهاء الاختبار وحساب النتيجة' : 'Submit & Grade Test'}
+              </button>
+            ) : (
+              <button
+                onClick={handleNext}
+                disabled={!isCurrentQuestionAnswered}
+                className="btn btn-navy"
+                style={{ 
+                  display: 'inline-flex', 
+                  alignItems: 'center', 
+                  gap: '6px',
+                  opacity: !isCurrentQuestionAnswered ? 0.5 : 1,
+                  cursor: !isCurrentQuestionAnswered ? 'not-allowed' : 'pointer'
+                }}
+              >
+                {isRtl ? 'السؤال التالي' : 'Next'} <ChevronRight size={16} className={isRtl ? 'rtl-flip' : ''} />
+              </button>
+            )}
+          </div>
         </div>
 
       </div>
 
-      {/* Multi-Stage Adaptive Evaluation Modal */}
+      {/* Single-Stage 50-Question Direct CEFR Evaluation Modal */}
       {evaluationModal && (
         <div className="modal-overlay">
           <div className="modal-box" style={{ textAlign: 'center', direction: isRtl ? 'rtl' : 'ltr' }}>
             
-            {evaluationModal.action === 'PROMOTE' && (
-              <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#FEF3C7', color: 'var(--gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
-                <ArrowUpRight size={36} />
-              </div>
-            )}
+            <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#D1FAE5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
+              <CheckCircle size={36} />
+            </div>
 
-            {evaluationModal.action === 'DEMOTE' && (
-              <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#EFF6FF', color: '#2563EB', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
-                <ArrowDownRight size={36} />
-              </div>
-            )}
-
-            {evaluationModal.action === 'CONFIRMED' && (
-              <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#D1FAE5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
-                <CheckCircle size={36} />
-              </div>
-            )}
-
-            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', color: 'var(--navy)', marginBottom: '0.25rem' }}>
-              {evaluationModal.action === 'PROMOTE' && (isRtl ? 'ممتاز جداً! أداء متفوق (45+)' : 'Outstanding Performance!')}
-              {evaluationModal.action === 'DEMOTE' && (isRtl ? 'الانتقال للتحقق من المستوى الأساسي' : 'Foundation Assessment Notice')}
-              {evaluationModal.action === 'CONFIRMED' && (isRtl ? 'تم تحديد مستواك الرسمي بنجاح' : 'Placement Level Confirmed')}
+            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', color: 'var(--navy)', marginBottom: '0.25rem' }}>
+              {isRtl ? 'تم تحديد مستواك في اللغة الإنجليزية بنجاح' : 'Placement Level Determined'}
             </h3>
 
             <div style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '1rem' }}>
-              {isRtl ? `الدرجة في اختبار ${currentLevel}: ${evaluationModal.score} / ${evaluationModal.total}` : `Score in Level ${currentLevel}: ${evaluationModal.score} / ${evaluationModal.total}`}
+              {isRtl ? `نتيجة الاختبار الإجمالية: ${evaluationModal.score} / ${evaluationModal.total}` : `Total Score: ${evaluationModal.score} / ${evaluationModal.total}`}
             </div>
 
             <div style={{
@@ -410,12 +395,10 @@ export default function PlacementQuizEngine({
               marginBottom: '1.5rem'
             }}>
               <span style={{ fontSize: '0.85rem', color: 'var(--ink-light)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                {evaluationModal.action === 'CONFIRMED' 
-                  ? (isRtl ? 'المستوى المستحق النهائي (CEFR)' : 'Official Placed CEFR Level')
-                  : (isRtl ? 'المستوى القادم المترقى إليه' : 'Next Adaptive Level Test')}
+                {isRtl ? 'المستوى المستحق النهائي (CEFR Level)' : 'Official Placed CEFR Level'}
               </span>
               <div style={{ fontSize: '2.5rem', fontWeight: 800, color: 'var(--navy)', margin: '0.25rem 0' }}>
-                {evaluationModal.action === 'CONFIRMED' ? evaluationModal.finalLevel : evaluationModal.nextLevel}
+                {evaluationModal.finalLevel}
               </div>
               <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', margin: 0, lineHeight: 1.5 }}>
                 {evaluationModal.message}
@@ -427,9 +410,7 @@ export default function PlacementQuizEngine({
               className="btn btn-gold w-full"
               style={{ padding: '0.85rem', fontSize: '1rem' }}
             >
-              {evaluationModal.action === 'CONFIRMED'
-                ? (isRtl ? 'عرض واستخراج الشهادة الرسمية' : 'View & Print Official Certificate')
-                : (isRtl ? `متابعة إجرائية اختبار المستوى ${evaluationModal.nextLevel}` : `Proceed to Level ${evaluationModal.nextLevel} Assessment`)}
+              {isRtl ? 'عرض واستخراج الشهادة الرسمية' : 'View & Print Official Certificate'}
             </button>
           </div>
         </div>

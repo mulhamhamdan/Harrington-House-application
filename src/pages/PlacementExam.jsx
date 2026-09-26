@@ -7,6 +7,7 @@ import PlacementQuizEngine from '../components/placement/PlacementQuizEngine';
 import PlacementCertificate from '../components/placement/PlacementCertificate';
 import LiveSessionMonitor from '../components/placement/LiveSessionMonitor';
 import StudentSessionJoin from '../components/placement/StudentSessionJoin';
+import AdminDashboard from '../components/placement/AdminDashboard';
 import { Users, UserCheck, PlusCircle, KeyRound, Award, Shield, ArrowLeft } from 'lucide-react';
 import { createClient } from '@insforge/sdk';
 
@@ -28,6 +29,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
   const [activeSession, setActiveSession] = useState(null);
   const [sessionTitleInput, setSessionTitleInput] = useState('');
   const [showCreateSessionModal, setShowCreateSessionModal] = useState(false);
+  const [showWalkInModal, setShowWalkInModal] = useState(false);
 
   // Candidate Setup Form Data
   const [candidateForm, setCandidateForm] = useState({
@@ -318,129 +320,28 @@ export default function PlacementExam({ onNavigateEnrol }) {
             </div>
           )}
 
-          {/* VIEW 3: STAFF DASHBOARD (Select Walk-in 1-on-1 or Group Session) */}
+          {/* VIEW 3: ENTERPRISE ADMIN & STAFF DASHBOARD */}
           {viewMode === 'STAFF_DASHBOARD' && staffUser && (
-            <div>
-              {activeSession ? (
-                /* LIVE MONITOR VIEW FOR ACTIVE GROUP SESSION */
-                <LiveSessionMonitor
-                  session={activeSession}
-                  onCloseSession={() => setActiveSession(null)}
-                  onSelectCandidateCertificate={(cand) => {
-                    setCandidateForm({ studentName: cand.student_name, studentPhone: cand.student_phone, studentEmail: cand.student_email || '' });
-                    setFinalResult({
-                      finalLevel: cand.final_level,
-                      score: cand.score,
-                      totalQuestions: cand.total_questions || 50,
-                      certificateCode: cand.certificate_code,
-                      attemptsHistory: cand.attempts_history || []
-                    });
-                    setViewMode('CERTIFICATE');
-                  }}
-                  isRtl={isRtl}
-                />
-              ) : (
-                /* MODE SELECTION CARDS: WALK-IN VS GROUP SESSION */
-                <div style={{ maxWidth: '800px', margin: '0 auto', direction: isRtl ? 'rtl' : 'ltr' }}>
-                  
-                  <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-                    <span className="eyebrow">{isRtl ? 'لوحة تحكم المشرف' : 'INVIGILATOR COMMAND CENTER'}</span>
-                    <h2 className="heading-lg" style={{ color: 'var(--navy)', margin: '0.5rem 0' }}>
-                      {isRtl ? 'اختر نمط إجراء الاختبارات' : 'Select Placement Test Operation Mode'}
-                    </h2>
-                    <p style={{ color: 'var(--ink-muted)' }}>
-                      {isRtl ? 'يمكنك إنشاء جلسة اختبارات جماعية لعدة طلاب أو تسجيل طالب فردي في الاستقبال' : 'Launch a multi-student group session with code broadcast or start a walk-in 1-on-1 test.'}
-                    </p>
-                  </div>
-
-                  <div className="grid-2 gap-4">
-                    
-                    {/* MODE A: GROUP BROADCAST SESSION */}
-                    <div className="card" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderTop: '4px solid var(--gold)', boxShadow: 'var(--shadow-md)' }}>
-                      <div>
-                        <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--cream)', border: '1px solid var(--gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1rem', color: 'var(--navy)' }}>
-                          <Users size={24} style={{ color: 'var(--gold)' }} />
-                        </div>
-                        <h3 className="heading-md" style={{ color: 'var(--navy)', marginBottom: '0.5rem' }}>
-                          {isRtl ? 'جلسة اختبارات جماعية' : 'Group Session Broadcast'}
-                        </h3>
-                        <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', lineHeight: 1.5, marginBottom: '1.5rem' }}>
-                          {isRtl 
-                            ? 'أنشئ رمز دخول 6 أرقام (مثل HH-8921) وشاركه مع مجموعة طلاب لإجراء الاختبار في نفس الوقت مع شاشة متابعة لحظية.' 
-                            : 'Generate a 6-digit session code (e.g. HH-8921) to broadcast to dozens of candidates with live progress monitoring.'}
-                        </p>
-                      </div>
-
-                      <button 
-                        onClick={() => setShowCreateSessionModal(true)}
-                        className="btn btn-navy w-full"
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-                      >
-                        <PlusCircle size={18} /> {isRtl ? 'إنشاء جلسة جماعية جديدة' : 'Create Group Test Session'}
-                      </button>
-                    </div>
-
-                    {/* MODE B: INDIVIDUAL WALK-IN TEST */}
-                    <div className="card" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderTop: '4px solid var(--navy)', boxShadow: 'var(--shadow-md)' }}>
-                      <div>
-                        <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--cream)', border: '1px solid var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1rem', color: 'var(--navy)' }}>
-                          <UserCheck size={24} style={{ color: 'var(--navy)' }} />
-                        </div>
-                        <h3 className="heading-md" style={{ color: 'var(--navy)', marginBottom: '0.5rem' }}>
-                          {isRtl ? 'اختبار فردي مباشر بالاستقبال' : 'Individual Walk-In Test'}
-                        </h3>
-                        <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', lineHeight: 1.5, marginBottom: '1.5rem' }}>
-                          {isRtl 
-                            ? 'سجّل بيانات طالب زائر بالاستقبال مباشرة على جهاز المركز وابدأ معه اختبار الـ 50 سؤالاً فوراً.' 
-                            : 'Register a single front-desk candidate directly on the center PC/tablet and launch their individual 50-Q test.'}
-                        </p>
-                      </div>
-
-                      <form onSubmit={handleStartWalkInTest}>
-                        <div className="form-group mb-2">
-                          <input 
-                            type="text"
-                            className="form-input"
-                            placeholder={isRtl ? 'اسم الطالب الكامل' : 'Student Full Name'}
-                            value={candidateForm.studentName}
-                            onChange={(e) => setCandidateForm({...candidateForm, studentName: e.target.value})}
-                            required
-                          />
-                        </div>
-                        <div className="form-group mb-2">
-                          <input 
-                            type="tel"
-                            className="form-input"
-                            placeholder={isRtl ? 'رقم الهاتف' : 'Phone Number'}
-                            value={candidateForm.studentPhone}
-                            onChange={(e) => setCandidateForm({...candidateForm, studentPhone: e.target.value})}
-                            required
-                          />
-                        </div>
-                        <div className="form-group mb-3">
-                          <select
-                            className="form-input"
-                            value={candidateForm.initialLevel}
-                            onChange={(e) => setCandidateForm({...candidateForm, initialLevel: e.target.value})}
-                            style={{ fontWeight: 600, cursor: 'pointer' }}
-                          >
-                            <option value="A2">A2</option>
-                            <option value="B1">B1</option>
-                            <option value="B2">B2</option>
-                            <option value="C1">C1</option>
-                          </select>
-                        </div>
-                        <button type="submit" className="btn btn-gold w-full">
-                          {isRtl ? `بدء اختبار مستوى ${candidateForm.initialLevel}` : `Launch Level ${candidateForm.initialLevel} Test`}
-                        </button>
-                      </form>
-                    </div>
-
-                  </div>
-
-                </div>
-              )}
-            </div>
+            <AdminDashboard
+              staffUser={staffUser}
+              onLogout={() => {
+                setStaffUser(null);
+                setViewMode('STUDENT_JOIN');
+              }}
+              onSelectCandidateCertificate={(cand) => {
+                setCandidateForm({ studentName: cand.student_name, studentPhone: cand.student_phone, studentEmail: cand.student_email || '' });
+                setFinalResult({
+                  finalLevel: cand.final_level || cand.current_level,
+                  score: cand.score,
+                  totalQuestions: cand.total_questions || 50,
+                  certificateCode: cand.certificate_code,
+                  attemptsHistory: cand.attempts_history || []
+                });
+                setViewMode('CERTIFICATE');
+              }}
+              onCreateWalkInTest={() => setShowWalkInModal(true)}
+              isRtl={isRtl}
+            />
           )}
 
           {/* CREATE SESSION MODAL */}
@@ -474,6 +375,71 @@ export default function PlacementExam({ onNavigateEnrol }) {
                     </button>
                     <button type="submit" className="btn btn-gold">
                       {isRtl ? 'توليد الرمز وبدء الجلسة' : 'Generate Code & Launch'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* WALK-IN CANDIDATE REGISTRATION MODAL */}
+          {showWalkInModal && (
+            <div className="modal-overlay">
+              <div className="modal-box" style={{ maxWidth: '440px', direction: isRtl ? 'rtl' : 'ltr' }}>
+                <h3 style={{ fontFamily: 'var(--font-display)', color: 'var(--navy)', marginBottom: '1rem' }}>
+                  {isRtl ? 'تسجيل طالب زائر للاختبار الفردي بالاستقبال' : 'Register Walk-In Candidate'}
+                </h3>
+
+                <form onSubmit={handleStartWalkInTest}>
+                  <div className="form-group mb-2">
+                    <label className="form-label">{isRtl ? 'اسم الطالب الكامل' : 'Student Full Name'}</label>
+                    <input 
+                      type="text"
+                      className="form-input"
+                      placeholder={isRtl ? 'اسم الطالب' : 'Student Name'}
+                      value={candidateForm.studentName}
+                      onChange={(e) => setCandidateForm({...candidateForm, studentName: e.target.value})}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group mb-2">
+                    <label className="form-label">{isRtl ? 'رقم الهاتف' : 'Phone Number'}</label>
+                    <input 
+                      type="tel"
+                      className="form-input"
+                      placeholder={isRtl ? 'الهاتف' : 'Phone'}
+                      value={candidateForm.studentPhone}
+                      onChange={(e) => setCandidateForm({...candidateForm, studentPhone: e.target.value})}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group mb-4">
+                    <label className="form-label">{isRtl ? 'المستوى الافتراضي الأولي' : 'Initial Starting Level'}</label>
+                    <select
+                      className="form-input"
+                      value={candidateForm.initialLevel}
+                      onChange={(e) => setCandidateForm({...candidateForm, initialLevel: e.target.value})}
+                      style={{ fontWeight: 600, cursor: 'pointer' }}
+                    >
+                      <option value="A2">A2</option>
+                      <option value="B1">B1</option>
+                      <option value="B2">B2</option>
+                      <option value="C1">C1</option>
+                    </select>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+                    <button 
+                      type="button" 
+                      onClick={() => setShowWalkInModal(false)}
+                      className="btn btn-outline"
+                    >
+                      {isRtl ? 'إلغاء' : 'Cancel'}
+                    </button>
+                    <button type="submit" className="btn btn-gold">
+                      {isRtl ? `بدء اختبار مستوى ${candidateForm.initialLevel}` : `Launch Level ${candidateForm.initialLevel} Test`}
                     </button>
                   </div>
                 </form>

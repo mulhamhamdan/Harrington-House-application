@@ -1440,3 +1440,81 @@ a:hover {
   from { transform: scale(0.95); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
 }
+
+/* ==========================================================================
+   OFFICIAL PLACEMENT CERTIFICATE SINGLE-PAGE PRINT & PDF STYLES
+   ========================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0 !important;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    overflow: hidden !important;
+  }
+
+  /* 1. HIDE ALL UNWANTED UI ELEMENTS */
+  nav, header, footer, .no-print, .btn, button, .navbar, .site-header, .site-footer, .placement-hero, .hero {
+    display: none !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  /* 2. MAKE ONLY CERTIFICATE PRINT CONTAINER VISIBLE */
+  .certificate-print-container,
+  .certificate-print-container * {
+    visibility: visible !important;
+  }
+
+  .certificate-print-container {
+    position: relative !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  /* 3. TALLER CERTIFICATE FRAME CENTERED ON A4 PAGE */
+  .certificate-paper {
+    position: relative !important;
+    box-shadow: none !important;
+    border: 10px double #0A192F !important;
+    padding: 2.2rem 2.2rem 2rem !important;
+    width: 195mm !important;
+    max-width: 95% !important;
+    min-height: 260mm !important; /* Taller framed proportions */
+    margin: auto !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    page-break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-inside: avoid !important;
+    break-after: avoid !important;
+  }
+
+  .certificate-footer {
+    display: grid !important;
+    visibility: visible !important;
+    page-break-inside: avoid !important;
+  }
+}

@@ -13,80 +13,46 @@ export const LEVEL_LABELS = {
 };
 
 /**
- * Evaluates a completed level test attempt (50 questions)
- * @param {string} currentLevel - The level test taken e.g. 'A2', 'B1', 'B2'
+ * Harrington Placement Evaluation Policy:
+ * Test level selected by Staff/Teacher/Receptionist (e.g. A2, B1, B2, C1).
+ *
+ * Evaluation Rules:
+ * - Score 26 to 48: Placed at the CURRENT exam level.
+ * - Score 25 or lower (<= 25): Placed ONE level LOWER than the exam level.
+ * - Score 49 or 50 (>= 49): Placed ONE level HIGHER than the exam level.
+ *
+ * @param {string} currentLevel - Exam level selected by staff e.g. 'B1'
  * @param {number} score - out of 50
- * @returns {object} { action: 'PROMOTE' | 'DEMOTE' | 'CONFIRMED', nextLevel, finalLevel, message }
+ * @returns {object} { action: 'CONFIRMED', finalLevel, message }
  */
 export function evaluatePlacementAttempt(currentLevel, score) {
   const levelUpper = (currentLevel || 'A2').toUpperCase();
   const currentIndex = CEFR_LEVELS.indexOf(levelUpper);
-  const validIndex = currentIndex >= 0 ? currentIndex : 1; // default A2
+  const validIndex = currentIndex >= 0 ? currentIndex : 1; // Default to A2 (index 1)
 
-  // 1. High Performance (Score >= 45 / 50) -> PROMOTE if higher test available
-  if (score >= 45) {
-    if (validIndex < CEFR_LEVELS.length - 1) {
-      const candidateNextLevel = CEFR_LEVELS[validIndex + 1];
-      // Check if question bank has questions for candidateNextLevel
-      const hasQuestions = defaultPlacementQuestionBank[candidateNextLevel] && defaultPlacementQuestionBank[candidateNextLevel].length > 0;
+  let finalLevel = levelUpper;
+  let message = '';
 
-      if (hasQuestions) {
-        return {
-          action: 'PROMOTE',
-          nextLevel: candidateNextLevel,
-          message: `Outstanding score ${score}/50! Promoted to challenge Level ${candidateNextLevel} assessment.`
-        };
-      } else {
-        // If question pool is missing (e.g. C1), confirm final placed level directly
-        return {
-          action: 'CONFIRMED',
-          finalLevel: candidateNextLevel,
-          message: `Outstanding score ${score}/50! Candidate officially placed at Level ${candidateNextLevel}.`
-        };
-      }
-    } else {
-      return {
-        action: 'CONFIRMED',
-        finalLevel: 'C2',
-        message: `Mastery score ${score}/50! Candidate officially placed at Level C2.`
-      };
-    }
+  if (score <= 25) {
+    // 25 or less -> Placed at 1 level lower
+    const lowerIndex = Math.max(0, validIndex - 1);
+    finalLevel = CEFR_LEVELS[lowerIndex];
+    message = `Score ${score}/50 (25 or less): Placed at Level ${finalLevel} (one level lower than ${levelUpper}).`;
+  } else if (score >= 49) {
+    // 49 or 50 -> Placed at 1 level higher
+    const higherIndex = Math.min(CEFR_LEVELS.length - 1, validIndex + 1);
+    finalLevel = CEFR_LEVELS[higherIndex];
+    message = `Outstanding score ${score}/50 (49+): Placed at Level ${finalLevel} (one level higher than ${levelUpper}).`;
+  } else {
+    // 26 to 48 -> Placed at current exam level
+    finalLevel = levelUpper;
+    message = `Score ${score}/50 (between 26 and 48): Placed at Level ${finalLevel}.`;
   }
 
-  // 2. Low Performance (Score < 25 / 50) -> DEMOTE if lower test available
-  if (score < 25) {
-    if (validIndex > 1) { // Lowest test available is A2 (index 1)
-      const candidateLowerLevel = CEFR_LEVELS[validIndex - 1];
-      const hasQuestions = defaultPlacementQuestionBank[candidateLowerLevel] && defaultPlacementQuestionBank[candidateLowerLevel].length > 0;
-
-      if (hasQuestions) {
-        return {
-          action: 'DEMOTE',
-          nextLevel: candidateLowerLevel,
-          message: `Score ${score}/50 is below 25. Shifting to Level ${candidateLowerLevel} test to assess foundation.`
-        };
-      } else {
-        return {
-          action: 'CONFIRMED',
-          finalLevel: candidateLowerLevel,
-          message: `Score ${score}/50. Candidate officially placed at Level ${candidateLowerLevel}.`
-        };
-      }
-    } else {
-      // If score < 25 on A2 test, placed at A1
-      return {
-        action: 'CONFIRMED',
-        finalLevel: 'A1',
-        message: `Score ${score}/50 on A2 test. Candidate placed at Foundation Level A1.`
-      };
-    }
-  }
-
-  // 3. Solid Confirmation (Score 25 to 44 / 50) -> CONFIRM current level
   return {
     action: 'CONFIRMED',
-    finalLevel: levelUpper,
-    message: `Score ${score}/50 confirmed. Candidate officially placed at Level ${levelUpper}.`
+    finalLevel: finalLevel,
+    message: message
   };
 }
 

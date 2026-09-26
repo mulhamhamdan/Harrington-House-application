@@ -1,8 +1,9 @@
 import elementaryData from '../../public/elementary_entry_test_questions.json';
 import preIntData from '../../public/nef_preintermediate_entry_test.json';
 import intData from '../../public/intermedate_entry_test_Questions.json';
+import upperIntData from '../../public/upper_intermediate_entry_test_questions.json';
 
-// Helper to generate sample fallback pools for levels pending JSON input (A1, C1, C2)
+// Helper to generate sample fallback pools for levels pending JSON input (A1, C2)
 const createSamplePool = (level, levelName) => {
   const samples = [];
   for (let i = 1; i <= 50; i++) {
@@ -53,6 +54,6 @@ export const defaultPlacementQuestionBank = {
   A2: formatQuestions(elementaryData.questions),
   B1: formatQuestions(preIntData.questions),
   B2: formatQuestions(intData.questions),
-  C1: createSamplePool('C1', 'Advanced'),
+  C1: formatQuestions(upperIntData.questions),
   C2: createSamplePool('C2', 'Mastery')
 };
