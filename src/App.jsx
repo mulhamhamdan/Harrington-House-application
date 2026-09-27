@@ -363,7 +363,7 @@ function AppContent() {
                     }}
                   >
                     <Award size={14} style={{ color: 'var(--gold)', flexShrink: 0 }} />
-                    <span>{language === 'ar' ? 'إجراءات القبول والتسجيل' : 'Admissions Overview'}</span>
+                    <span>{language === 'ar' ? 'إجراءات القبول والتسجيل' : language === 'fr' ? 'Procédures d\'admission' : 'Admissions Overview'}</span>
                   </a>
 
                   <a
@@ -383,7 +383,7 @@ function AppContent() {
                     }}
                   >
                     <Sparkles size={14} style={{ color: 'var(--gold)', flexShrink: 0 }} />
-                    <span>{language === 'ar' ? 'اختبار تحديد المستوى (CEFR)' : 'Placement Exam (CEFR)'}</span>
+                    <span>{language === 'ar' ? 'اختبار تحديد المستوى (CEFR)' : language === 'fr' ? 'Test de Niveau (CEFR)' : 'Placement Exam (CEFR)'}</span>
                   </a>
                 </div>
               )}
@@ -408,59 +408,145 @@ function AppContent() {
         <Page setTab={setTab} />
       </main>
 
-      {/* Footer */}
-      <footer className="footer">
-        <div className="container">
-          <div className="grid-3" style={{ gap: '3rem', direction: isRtl ? 'rtl' : 'ltr' }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1.25rem', overflow: 'hidden', width: '240px', height: '68px', justifyContent: isRtl ? 'flex-end' : 'flex-start' }}>
+      {/* Footer - Exact Replica of Reference Screenshot */}
+      <footer className="footer" style={{ background: 'var(--navy)', color: 'white', paddingTop: '4rem', paddingBottom: '2rem', borderTop: '3px solid var(--gold)' }}>
+        <div className="container" style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 1.5rem' }}>
+          <div className="grid-3" style={{ gap: '3.5rem', direction: isRtl ? 'rtl' : 'ltr', alignItems: 'flex-start' }}>
+            
+            {/* Column 1: Brand, Description, Accent & Social Icons */}
+            <div style={{ textAlign: isRtl ? 'right' : 'left' }}>
+              <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1.25rem', overflow: 'hidden', width: '220px', height: '62px', justifyContent: isRtl ? 'flex-end' : 'flex-start' }}>
                 <img src="/logo.png" alt="Harrington House" className="logo-img" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 45%', mixBlendMode: 'screen', display: 'block' }} />
               </div>
-              <p style={{ fontSize: '0.9rem', lineHeight: 1.7, marginBottom: '1.25rem', textAlign: 'justify' }}>
+              
+              <p style={{ fontSize: '0.9rem', lineHeight: 1.7, color: 'rgba(255,255,255,0.85)', marginBottom: '1.25rem' }}>
                 {t('common.footer_desc')}
               </p>
+
+              {/* Gold Accent Line */}
+              <div style={{ width: '45px', height: '3px', background: 'var(--gold)', marginBottom: '1.5rem', [isRtl ? 'marginRight' : 'marginLeft']: 0 }}></div>
+
+              {/* Social Media Circular Buttons */}
+              <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', justifyContent: isRtl ? 'flex-start' : 'flex-start' }}>
+                <a href="https://www.linkedin.com/company/harrington-house-academy/" target="_blank" rel="noopener noreferrer" title="LinkedIn" style={{ width: '38px', height: '38px', borderRadius: '50%', background: 'rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', transition: 'all 0.2s ease', border: '1px solid rgba(255,255,255,0.1)' }}>
+                  <Linkedin size={16} />
+                </a>
+                <a href="https://www.instagram.com/theharrington.house?igsh=Mjh1ODVrOWtybm1s" target="_blank" rel="noopener noreferrer" title="Instagram" style={{ width: '38px', height: '38px', borderRadius: '50%', background: 'rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', transition: 'all 0.2s ease', border: '1px solid rgba(255,255,255,0.1)' }}>
+                  <Instagram size={16} />
+                </a>
+                <a href="https://www.facebook.com/harringtondz" target="_blank" rel="noopener noreferrer" title="Facebook" style={{ width: '38px', height: '38px', borderRadius: '50%', background: 'rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', transition: 'all 0.2s ease', border: '1px solid rgba(255,255,255,0.1)' }}>
+                  <Facebook size={16} />
+                </a>
+              </div>
             </div>
 
-            <div>
-              <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', color: 'white', marginBottom: '1.25rem', textAlign: isRtl ? 'right' : 'left' }}>
-                {t('common.quick_links')}
+            {/* Column 2: Site Map / خريطة الموقع */}
+            <div style={{ textAlign: isRtl ? 'right' : 'left' }}>
+              <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '1.15rem', color: 'white', marginBottom: '1.5rem', fontWeight: 600 }}>
+                {t('common.navigation')}
               </h4>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem', textAlign: isRtl ? 'right' : 'left' }}>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {NAV_ITEMS.map(n => (
                   <li key={n.id}>
-                    <a href={`/${n.id}`} onClick={(e) => { e.preventDefault(); setTab(n.id); }} style={{ color: 'rgba(255,255,255,0.7)', textDecoration: 'none', fontSize: '0.9rem', transition: 'color 0.2s' }}>
+                    <a href={`/${n.id}`} onClick={(e) => { e.preventDefault(); setTab(n.id); }} style={{ color: 'rgba(255,255,255,0.8)', textDecoration: 'none', fontSize: '0.9rem', transition: 'color 0.2s ease' }}>
                       {n.label}
                     </a>
                   </li>
                 ))}
                 <li>
-                  <a href="/enrol" onClick={(e) => { e.preventDefault(); setTab('enrol'); }} style={{ color: 'rgba(255,255,255,0.7)', textDecoration: 'none', fontSize: '0.9rem' }}>
+                  <a href="/enrol" onClick={(e) => { e.preventDefault(); setTab('enrol'); }} style={{ color: 'rgba(255,255,255,0.8)', textDecoration: 'none', fontSize: '0.9rem', transition: 'color 0.2s ease' }}>
                     {t('nav.enrol')}
                   </a>
                 </li>
                 <li>
-                  <a href="/placement" onClick={(e) => { e.preventDefault(); setTab('placement'); }} style={{ color: 'var(--gold)', textDecoration: 'none', fontSize: '0.9rem', fontWeight: 600 }}>
-                    ✨ {language === 'ar' ? 'اختبار تحديد المستوى' : 'Placement Exam'}
+                  <a href="/placement" onClick={(e) => { e.preventDefault(); setTab('placement'); }} style={{ color: 'var(--gold)', textDecoration: 'none', fontSize: '0.9rem', fontWeight: 600, transition: 'color 0.2s ease', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <span>✨</span>
+                    <span>{language === 'ar' ? 'اختبار تحديد المستوى' : language === 'fr' ? 'Test de Niveau' : 'Placement Exam'}</span>
                   </a>
                 </li>
               </ul>
             </div>
 
-            <div>
-              <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', color: 'white', marginBottom: '1.25rem', textAlign: isRtl ? 'right' : 'left' }}>
-                {t('common.contact_info')}
+            {/* Column 3: Contact & Partners / اتصل بنا & الشركاء */}
+            <div style={{ textAlign: isRtl ? 'right' : 'left' }}>
+              <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '1.15rem', color: 'white', marginBottom: '1.5rem', fontWeight: 600 }}>
+                {t('common.contact_partners')}
               </h4>
-              <div style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.8, textAlign: isRtl ? 'right' : 'left' }}>
-                <p style={{ margin: '0 0 0.5rem' }}>📍 Sidi Bel Abbes, Algeria</p>
-                <p style={{ margin: '0 0 0.5rem' }}>📞 +213 (0) 48 77 12 34</p>
-                <p style={{ margin: '0 0 0.5rem' }}>✉️ contact@harrington.edu.dz</p>
-                <p style={{ margin: 0, color: 'var(--gold)', fontWeight: 600 }}>🤝 In Partnership with Mindots Academy Dubai</p>
+              
+              <div style={{ fontSize: '0.9rem', lineHeight: 1.7 }}>
+                {/* Email in Gold */}
+                <a href="mailto:info@theharrington.org" style={{ color: 'var(--gold)', textDecoration: 'none', display: 'block', marginBottom: '0.85rem', fontWeight: 500, dir: 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
+                  {t('common.email')}
+                </a>
+
+                {/* Phones: City label in Gold, Phone number in White */}
+                <p style={{ margin: '0 0 0.4rem', lineHeight: 1.6, textAlign: isRtl ? 'right' : 'left' }}>
+                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{t('common.phone_dubai_city')}</span>{' '}
+                  <span style={{ color: 'rgba(255,255,255,0.95)', fontWeight: 500, direction: 'ltr', display: 'inline-block' }}>{t('common.phone_dubai_num')}</span>
+                </p>
+                <p style={{ margin: '0 0 0.4rem', lineHeight: 1.6, textAlign: isRtl ? 'right' : 'left' }}>
+                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{t('common.phone_sba_city')}</span>{' '}
+                  <span style={{ color: 'rgba(255,255,255,0.95)', fontWeight: 500, direction: 'ltr', display: 'inline-block' }}>{t('common.phone_sba_num')}</span>
+                </p>
+                <p style={{ margin: '0 0 1.25rem', lineHeight: 1.6, textAlign: isRtl ? 'right' : 'left' }}>
+                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{t('common.phone_bordeaux_city')}</span>{' '}
+                  <span style={{ color: 'rgba(255,255,255,0.95)', fontWeight: 500, direction: 'ltr', display: 'inline-block' }}>{t('common.phone_bordeaux_num')}</span>
+                </p>
+
+                {/* Partnership */}
+                <p style={{ margin: '0 0 0.2rem', color: 'rgba(255,255,255,0.9)' }}>
+                  {t('common.partnership_label')}
+                </p>
+                <p style={{ margin: '0 0 1rem' }}>
+                  <a href="https://www.mindots.institute" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', fontWeight: 700, fontSize: '0.95rem', textDecoration: 'underline', transition: 'opacity 0.2s' }}>
+                    {t('common.mindots_name')}
+                  </a>
+                </p>
+
+                {/* Founder */}
+                <p style={{ margin: '0 0 1.5rem', color: 'rgba(255,255,255,0.9)', fontSize: '0.88rem' }}>
+                  {t('common.founder')}
+                </p>
+
+                {/* Enquire Now CTA Button */}
+                <a
+                  href={`/enrol?lang=${language}`}
+                  onClick={(e) => { e.preventDefault(); setTab('enrol'); }}
+                  className="btn btn-outline-white"
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    textAlign: 'center',
+                    padding: '0.75rem 1rem',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                    borderRadius: '2px',
+                    borderColor: 'rgba(255, 255, 255, 0.4)',
+                    boxSizing: 'border-box'
+                  }}
+                >
+                  {t('common.enquire_now_btn')}
+                </a>
               </div>
             </div>
+
           </div>
 
-          <div style={{ marginTop: '3rem', paddingTop: '1.5rem', borderTop: '1px solid rgba(255,255,255,0.1)', textAlign: 'center', fontSize: '0.8rem', color: 'rgba(255,255,255,0.4)', direction: isRtl ? 'rtl' : 'ltr' }}>
-            &copy; {new Date().getFullYear()} Harrington House Educational Centre. {t('common.all_rights_reserved')}
+          {/* Bottom Bar Divider Line & Copyright */}
+          <div style={{
+            marginTop: '3.5rem',
+            paddingTop: '1.5rem',
+            borderTop: '1px solid rgba(255,255,255,0.1)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            fontSize: '0.8rem',
+            color: 'rgba(255,255,255,0.5)',
+            flexDirection: isRtl ? 'row-reverse' : 'row'
+          }}>
+            <span>{t('common.rights_reserved')}</span>
+            <span>{t('common.location_footer')}</span>
           </div>
         </div>
       </footer>
