@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle, HelpCircle, ChevronDown, Award } from 'lucide-react';
+import { CheckCircle, HelpCircle, ChevronDown, Award, Sparkles, ArrowRight, ShieldCheck } from 'lucide-react';
 import { insforge } from '../lib/insforge.js';
 import { useLanguage } from '../context/LanguageContext.jsx';
 
@@ -100,6 +100,82 @@ export default function Enrolment({ setTab }) {
       {/* Main Content */}
       <section className="section" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
         <div className="container">
+
+          {/* High-Impact Placement Test Hero Banner (Step 1) */}
+          <div style={{
+            background: 'linear-gradient(135deg, var(--navy) 0%, #001f4d 100%)',
+            border: '2px solid var(--gold)',
+            borderRadius: '6px',
+            padding: '2rem 2.25rem',
+            marginBottom: '3.5rem',
+            color: 'white',
+            boxShadow: 'var(--shadow-lg)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '1.5rem',
+            position: 'relative',
+            overflow: 'hidden'
+          }}>
+            {/* Background Accent Glow */}
+            <div style={{
+              position: 'absolute',
+              top: '-30%',
+              right: isRtl ? 'auto' : '-10%',
+              left: isRtl ? '-10%' : 'auto',
+              width: '280px',
+              height: '280px',
+              background: 'radial-gradient(circle, rgba(197, 160, 89, 0.18) 0%, rgba(0, 0, 0, 0) 70%)',
+              pointerEvents: 'none'
+            }} />
+
+            <div style={{ maxWidth: '640px', zIndex: 2 }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(197, 160, 89, 0.18)', border: '1px solid var(--gold)', padding: '0.35rem 0.85rem', borderRadius: '50px', color: 'var(--gold)', fontSize: '0.75rem', fontFamily: 'var(--font-ui)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.85rem' }}>
+                <Sparkles size={14} />
+                {isRtl ? 'الخطوة الأولى الإلزامية في التسجيل الأكاديمي' : 'Step 1 of Academic Enrolment'}
+              </div>
+
+              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.65rem', color: 'white', marginBottom: '0.5rem', lineHeight: 1.3 }}>
+                {isRtl 
+                  ? 'اختبار تحديد المستوى التكيفي المعتمد (CEFR Placement Exam)' 
+                  : 'Certified Adaptive English Placement Assessment'}
+              </h3>
+
+              <p style={{ color: 'rgba(255,255,255,0.82)', fontSize: '0.95rem', lineHeight: 1.6, margin: 0 }}>
+                {isRtl
+                  ? 'قبل إكمال التسجيل في أي دورة، حدد مستواك الدقيق طبقاً للإطار الأوروبي من A1 حتى C1 واستلم شهادة التقييم الرسمية المعتمدة مجاناً.'
+                  : 'Determine your exact CEFR English proficiency level (A1 to C1) via our adaptive exam and receive an official institutional certificate before choosing your course.'}
+              </p>
+
+              <div style={{ display: 'flex', gap: '1.5rem', marginTop: '1rem', fontSize: '0.82rem', color: 'var(--gold)' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <ShieldCheck size={15} /> {isRtl ? 'اختبار معتمد من Oxford' : 'Oxford Standard Exam'}
+                </span>
+                <span>⏱️ {isRtl ? 'المدة: 15-20 دقيقة' : 'Duration: 15-20 Mins'}</span>
+                <span>📜 {isRtl ? 'شهادة طباعة فورية' : 'Instant Printable Certificate'}</span>
+              </div>
+            </div>
+
+            <div style={{ zIndex: 2 }}>
+              <button
+                onClick={() => setTab('placement')}
+                className="btn btn-gold"
+                style={{
+                  padding: '0.9rem 1.85rem',
+                  fontSize: '0.95rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 15px rgba(197, 160, 89, 0.4)'
+                }}
+              >
+                {isRtl ? 'ابدأ اختبار تحديد المستوى الآن' : 'Start Placement Exam Now'}
+                <ArrowRight size={18} className={isRtl ? 'rtl-flip' : ''} />
+              </button>
+            </div>
+          </div>
+
           <div className="grid-2" style={{ gap: '4rem', alignItems: 'start' }}>
             
             {/* Admissions Guide and FAQs */}

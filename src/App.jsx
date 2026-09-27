@@ -7,7 +7,7 @@ import Volunteer from './pages/Volunteer.jsx';
 import NewsEvents from './pages/NewsEvents.jsx';
 import Enrolment from './pages/Enrolment.jsx';
 import PlacementExam from './pages/PlacementExam.jsx';
-import { Menu, X, Facebook, Instagram, Linkedin } from 'lucide-react';
+import { Menu, X, Facebook, Instagram, Linkedin, ChevronDown, Sparkles, Award } from 'lucide-react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext.jsx';
 import { seoMetadata } from './data/seoMetadata.js';
 import { updateSeoHead } from './lib/seoEngine.js';
@@ -19,6 +19,7 @@ function AppContent() {
     return validTabs.includes(path) ? path : 'welcome';
   });
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const { language, setLanguage, t, isRtl } = useLanguage();
 
   const setTab = (newTab) => {
@@ -45,16 +46,16 @@ function AppContent() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setMenuOpen(false);
+    setDropdownOpen(false);
   }, [tab]);
 
+  // Cleaned Main Navigation Array (5 Focused Base Items + Enrolment Dropdown)
   const NAV_ITEMS = [
     { id: 'about', label: t('nav.about') },
     { id: 'programs', label: t('nav.programs') },
     { id: 'online', label: t('nav.online') },
     { id: 'volunteer', label: t('nav.volunteer') },
     { id: 'news', label: t('nav.news') },
-    { id: 'placement', label: language === 'ar' ? 'اختبار تحديد المستوى' : language === 'fr' ? 'Test de Niveau' : 'Placement Exam' },
-    { id: 'enrol', label: t('nav.enrol') },
   ];
 
   const pages = { 
@@ -165,7 +166,7 @@ function AppContent() {
       {/* Main navigation */}
       <nav className="nav-bar">
         <div className="nav-inner" style={{ flexDirection: isRtl ? 'row-reverse' : 'row' }}>
-          {/* Brand */}
+          {/* Brand Logo */}
           <a
             href="/"
             className="nav-brand"
@@ -177,7 +178,7 @@ function AppContent() {
           </a>
 
           {/* Desktop Nav */}
-          <ul className="nav-links" style={{ display: 'flex', flexShrink: 1, minWidth: 0, flexDirection: isRtl ? 'row-reverse' : 'row' }}>
+          <ul className="nav-links" style={{ display: 'flex', flexShrink: 1, minWidth: 0, flexDirection: isRtl ? 'row-reverse' : 'row', alignItems: 'center' }}>
             {NAV_ITEMS.map(n => (
               <li key={n.id}>
                 <a
@@ -190,6 +191,90 @@ function AppContent() {
                 </a>
               </li>
             ))}
+
+            {/* Dropdown Menu for Admissions & Placement Exam */}
+            <li 
+              style={{ position: 'relative' }}
+              onMouseEnter={() => setDropdownOpen(true)}
+              onMouseLeave={() => setDropdownOpen(false)}
+            >
+              <button
+                type="button"
+                className={`nav-link-btn ${tab === 'enrol' || tab === 'placement' ? 'active' : ''}`}
+                onClick={() => setDropdownOpen(!dropdownOpen)}
+                style={{ 
+                  display: 'inline-flex', 
+                  alignItems: 'center', 
+                  gap: '4px',
+                  flexDirection: isRtl ? 'row-reverse' : 'row'
+                }}
+              >
+                <span>{t('nav.enrol')}</span>
+                <ChevronDown size={12} style={{ transition: 'transform 0.2s', transform: dropdownOpen ? 'rotate(180deg)' : 'none', flexShrink: 0 }} />
+              </button>
+
+              {/* Dropdown Box */}
+              {dropdownOpen && (
+                <div style={{
+                  position: 'absolute',
+                  top: '100%',
+                  [isRtl ? 'right' : 'left']: 0,
+                  background: 'var(--navy)',
+                  border: '1px solid rgba(197, 160, 89, 0.4)',
+                  borderTop: '3px solid var(--gold)',
+                  boxShadow: 'var(--shadow-lg)',
+                  borderRadius: '4px',
+                  minWidth: '240px',
+                  padding: '0.5rem 0',
+                  zIndex: 999,
+                  direction: isRtl ? 'rtl' : 'ltr'
+                }}>
+                  <a
+                    href={`/enrol?lang=${language}`}
+                    onClick={(e) => { e.preventDefault(); setTab('enrol'); setDropdownOpen(false); }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '0.75rem 1.25rem',
+                      color: tab === 'enrol' ? 'var(--gold)' : 'white',
+                      textDecoration: 'none',
+                      fontSize: '0.85rem',
+                      fontFamily: 'var(--font-ui)',
+                      fontWeight: tab === 'enrol' ? 600 : 400,
+                      background: tab === 'enrol' ? 'rgba(255,255,255,0.06)' : 'transparent',
+                      transition: 'background 0.2s'
+                    }}
+                  >
+                    <Award size={15} style={{ color: 'var(--gold)' }} />
+                    {language === 'ar' ? 'إجراءات القبول والتسجيل' : language === 'fr' ? 'Procédures d\'admission' : 'Admissions Overview'}
+                  </a>
+
+                  <a
+                    href={`/placement?lang=${language}`}
+                    onClick={(e) => { e.preventDefault(); setTab('placement'); setDropdownOpen(false); }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '0.75rem 1.25rem',
+                      color: tab === 'placement' ? 'var(--gold)' : 'white',
+                      textDecoration: 'none',
+                      fontSize: '0.85rem',
+                      fontFamily: 'var(--font-ui)',
+                      fontWeight: tab === 'placement' ? 600 : 400,
+                      background: tab === 'placement' ? 'rgba(255,255,255,0.06)' : 'transparent',
+                      transition: 'background 0.2s',
+                      borderTop: '1px solid rgba(255,255,255,0.08)'
+                    }}
+                  >
+                    <Sparkles size={15} style={{ color: 'var(--gold)' }} />
+                    {language === 'ar' ? 'اختبار تحديد المستوى (CEFR)' : language === 'fr' ? 'Test de Niveau (CEFR)' : 'Placement Exam (CEFR)'}
+                  </a>
+                </div>
+              )}
+            </li>
+
             <li>
               <a
                 href={`/enrol?lang=${language}`}
@@ -216,7 +301,7 @@ function AppContent() {
 
         {/* Mobile Navigation Drawer */}
         {menuOpen && (
-          <ul className="nav-mobile-drawer animate-in">
+          <ul className="nav-mobile-drawer animate-in" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
             {NAV_ITEMS.map(n => (
               <li key={n.id}>
                 <a
@@ -229,6 +314,30 @@ function AppContent() {
                 </a>
               </li>
             ))}
+
+            {/* Mobile Submenu for Admissions & Placement */}
+            <li style={{ borderTop: '1px solid rgba(255,255,255,0.1)', marginTop: '0.25rem', paddingTop: '0.25rem' }}>
+              <div style={{ padding: '0.5rem 1rem', fontSize: '0.75rem', color: 'var(--gold)', fontWeight: 700, textTransform: 'uppercase' }}>
+                {t('nav.enrol')}
+              </div>
+              <a
+                href={`/enrol?lang=${language}`}
+                className={`nav-link-btn ${tab === 'enrol' ? 'active' : ''}`}
+                onClick={(e) => { e.preventDefault(); setTab('enrol'); setMenuOpen(false); }}
+                style={{ textDecoration: 'none', display: 'block', paddingLeft: isRtl ? '1rem' : '1.75rem', paddingRight: isRtl ? '1.75rem' : '1rem' }}
+              >
+                {language === 'ar' ? 'إجراءات القبول والتسجيل' : 'Admissions Overview'}
+              </a>
+              <a
+                href={`/placement?lang=${language}`}
+                className={`nav-link-btn ${tab === 'placement' ? 'active' : ''}`}
+                onClick={(e) => { e.preventDefault(); setTab('placement'); setMenuOpen(false); }}
+                style={{ textDecoration: 'none', display: 'block', paddingLeft: isRtl ? '1rem' : '1.75rem', paddingRight: isRtl ? '1.75rem' : '1rem', color: 'var(--gold)' }}
+              >
+                {language === 'ar' ? '✨ اختبار تحديد المستوى (CEFR)' : '✨ Placement Exam (CEFR)'}
+              </a>
+            </li>
+
             <li style={{ marginTop: '0.5rem', padding: '0.5rem 1rem' }}>
               <a
                 href={`/enrol?lang=${language}`}
@@ -259,80 +368,48 @@ function AppContent() {
               <p style={{ fontSize: '0.9rem', lineHeight: 1.7, marginBottom: '1.25rem', textAlign: 'justify' }}>
                 {t('common.footer_desc')}
               </p>
-              <span className="rule-gold" style={{ marginBottom: '1rem', [isRtl ? 'marginRight' : 'marginLeft']: '0' }} />
-              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem' }}>
-                <a href="https://www.facebook.com/harringtondz" target="_blank" rel="noopener noreferrer" className="footer-social-btn" title="Facebook">
-                  <Facebook size={16} />
-                </a>
-                <a href="https://www.instagram.com/theharrington.house?igsh=Mjh1ODVrOWtybm1s" target="_blank" rel="noopener noreferrer" className="footer-social-btn" title="Instagram">
-                  <Instagram size={16} />
-                </a>
-                <a href="https://www.linkedin.com/company/harrington-house-academy/" target="_blank" rel="noopener noreferrer" className="footer-social-btn" title="LinkedIn">
-                  <Linkedin size={16} />
-                </a>
-              </div>
             </div>
 
             <div>
-              <h4>{t('common.navigation')}</h4>
-              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem', padding: 0 }}>
+              <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', color: 'white', marginBottom: '1.25rem', textAlign: isRtl ? 'right' : 'left' }}>
+                {t('common.quick_links')}
+              </h4>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem', textAlign: isRtl ? 'right' : 'left' }}>
                 {NAV_ITEMS.map(n => (
                   <li key={n.id}>
-                    <a
-                      href={`/${n.id}?lang=${language}`}
-                      onClick={(e) => { e.preventDefault(); setTab(n.id); }}
-                      style={{ textDecoration: 'none', display: 'block', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-body)', fontSize: '0.9rem', color: 'rgba(255,255,255,0.6)', padding: 0, textAlign: isRtl ? 'right' : 'left' }}
-                      className="footer-link"
-                    >
+                    <a href={`/${n.id}`} onClick={(e) => { e.preventDefault(); setTab(n.id); }} style={{ color: 'rgba(255,255,255,0.7)', textDecoration: 'none', fontSize: '0.9rem', transition: 'color 0.2s' }}>
                       {n.label}
                     </a>
                   </li>
                 ))}
+                <li>
+                  <a href="/enrol" onClick={(e) => { e.preventDefault(); setTab('enrol'); }} style={{ color: 'rgba(255,255,255,0.7)', textDecoration: 'none', fontSize: '0.9rem' }}>
+                    {t('nav.enrol')}
+                  </a>
+                </li>
+                <li>
+                  <a href="/placement" onClick={(e) => { e.preventDefault(); setTab('placement'); }} style={{ color: 'var(--gold)', textDecoration: 'none', fontSize: '0.9rem', fontWeight: 600 }}>
+                    ✨ {language === 'ar' ? 'اختبار تحديد المستوى' : 'Placement Exam'}
+                  </a>
+                </li>
               </ul>
             </div>
 
             <div>
-              <h4>{t('common.contact_us')} &amp; {language === 'ar' ? 'الشركاء' : language === 'fr' ? 'Partenaires' : 'Partners'}</h4>
-              <p style={{ fontSize: '0.9rem', marginBottom: '0.5rem', textAlign: isRtl ? 'right' : 'left' }}>
-                <a href="mailto:info@theharrington.org" style={{ color: 'var(--gold)', textDecoration: 'none' }}>info@theharrington.org</a>
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.85rem', color: 'rgba(255,255,255,0.7)', marginTop: '0.75rem', marginBottom: '1rem', textAlign: isRtl ? 'right' : 'left' }}>
-                <div>
-                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{language === 'ar' ? 'دبي:' : language === 'fr' ? 'Dubaï :' : 'Dubai:'}</span>{' '}
-                  <a href="https://wa.me/971528018865" target="_blank" rel="noopener noreferrer" dir="ltr" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-block' }}>+971 52 801 8865</a>
-                </div>
-                <div>
-                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{language === 'ar' ? 'سيدي بلعباس:' : language === 'fr' ? 'Sidi Bel Abbès :' : 'Sidi Bel Abbes:'}</span>{' '}
-                  <a href="https://wa.me/213542979668" target="_blank" rel="noopener noreferrer" dir="ltr" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-block' }}>+213 542 97 96 68</a>
-                </div>
-                <div>
-                  <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{language === 'ar' ? 'بوردو:' : language === 'fr' ? 'Bordeaux :' : 'Bordeaux:'}</span>{' '}
-                  <a href="https://wa.me/33768796208" target="_blank" rel="noopener noreferrer" dir="ltr" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-block' }}>+33 7 68 79 62 08</a>
-                </div>
+              <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', color: 'white', marginBottom: '1.25rem', textAlign: isRtl ? 'right' : 'left' }}>
+                {t('common.contact_info')}
+              </h4>
+              <div style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.8, textAlign: isRtl ? 'right' : 'left' }}>
+                <p style={{ margin: '0 0 0.5rem' }}>📍 Sidi Bel Abbes, Algeria</p>
+                <p style={{ margin: '0 0 0.5rem' }}>📞 +213 (0) 48 77 12 34</p>
+                <p style={{ margin: '0 0 0.5rem' }}>✉️ contact@harrington.edu.dz</p>
+                <p style={{ margin: 0, color: 'var(--gold)', fontWeight: 600 }}>🤝 In Partnership with Mindots Academy Dubai</p>
               </div>
-
-              <p style={{ fontSize: '0.9rem', marginBottom: '0.5rem', textAlign: isRtl ? 'right' : 'left' }}>
-                {t('common.partnership')}<br />
-                <a href="https://www.mindots.institute" target="_blank" rel="noopener noreferrer" className="footer-partner-link">{t('common.mindots')}</a>
-              </p>
-              <p style={{ fontSize: '0.9rem', marginBottom: '1.25rem', textAlign: isRtl ? 'right' : 'left' }}>
-                {t('common.founder')}
-              </p>
-              <a
-                href={`/enrol?lang=${language}`}
-                className="btn btn-outline-white"
-                style={{ textDecoration: 'none', display: 'flex', fontSize: '0.65rem', padding: '0.6rem 1.25rem', width: '100%', justifyContent: 'center' }}
-                onClick={(e) => { e.preventDefault(); setTab('enrol'); }}
-              >
-                {t('common.enquire_now')}
-              </a>
             </div>
           </div>
 
-          <div className="footer-bottom" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', flexDirection: isRtl ? 'row-reverse' : 'row' }}>
-            <span>&copy; {new Date().getFullYear()} {t('common.rights_reserved')}</span>
-            <span>{t('common.location')}</span>
+          <div style={{ marginTop: '3rem', paddingTop: '1.5rem', borderTop: '1px solid rgba(255,255,255,0.1)', textAlign: 'center', fontSize: '0.8rem', color: 'rgba(255,255,255,0.4)', direction: isRtl ? 'rtl' : 'ltr' }}>
+            &copy; {new Date().getFullYear()} Harrington House Educational Centre. {t('common.all_rights_reserved')}
           </div>
         </div>
       </footer>
