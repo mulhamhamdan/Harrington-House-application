@@ -20,6 +20,7 @@ function AppContent() {
   });
   const [menuOpen, setMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [mobileEnrolOpen, setMobileEnrolOpen] = useState(true);
   const { language, setLanguage, t, isRtl } = useLanguage();
 
   const setTab = (newTab) => {
@@ -299,50 +300,100 @@ function AppContent() {
           </button>
         </div>
 
-        {/* Mobile Navigation Drawer */}
+        {/* Mobile Navigation Drawer - 100% Consistent Typography & Layout */}
         {menuOpen && (
-          <ul className="nav-mobile-drawer animate-in" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
+          <ul className="nav-mobile-drawer animate-in" style={{ direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
             {NAV_ITEMS.map(n => (
               <li key={n.id}>
                 <a
                   href={`/${n.id}?lang=${language}`}
                   className={`nav-link-btn ${tab === n.id ? 'active' : ''}`}
                   onClick={(e) => { e.preventDefault(); setTab(n.id); setMenuOpen(false); }}
-                  style={{ textDecoration: 'none', display: 'block' }}
+                  style={{ textDecoration: 'none', display: 'block', textAlign: isRtl ? 'right' : 'left' }}
                 >
                   {n.label}
                 </a>
               </li>
             ))}
 
-            {/* Mobile Submenu for Admissions & Placement */}
-            <li style={{ borderTop: '1px solid rgba(255,255,255,0.1)', marginTop: '0.25rem', paddingTop: '0.25rem' }}>
-              <div style={{ padding: '0.5rem 1rem', fontSize: '0.75rem', color: 'var(--gold)', fontWeight: 700, textTransform: 'uppercase' }}>
-                {t('nav.enrol')}
-              </div>
-              <a
-                href={`/enrol?lang=${language}`}
-                className={`nav-link-btn ${tab === 'enrol' ? 'active' : ''}`}
-                onClick={(e) => { e.preventDefault(); setTab('enrol'); setMenuOpen(false); }}
-                style={{ textDecoration: 'none', display: 'block', paddingLeft: isRtl ? '1rem' : '1.75rem', paddingRight: isRtl ? '1.75rem' : '1rem' }}
+            {/* Mobile Submenu Toggle - Identical styling to all main menu links */}
+            <li>
+              <button
+                type="button"
+                className={`nav-link-btn ${tab === 'enrol' || tab === 'placement' ? 'active' : ''}`}
+                onClick={() => setMobileEnrolOpen(!mobileEnrolOpen)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  background: 'none',
+                  border: 'none',
+                  borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+                  padding: '0.75rem 1rem',
+                  color: (tab === 'enrol' || tab === 'placement') ? 'var(--gold)' : 'rgba(255, 255, 255, 0.9)',
+                  fontSize: '0.85rem',
+                  fontFamily: 'var(--font-ui)',
+                  letterSpacing: '0.12em',
+                  textTransform: 'uppercase',
+                  cursor: 'pointer',
+                  flexDirection: isRtl ? 'row-reverse' : 'row'
+                }}
               >
-                {language === 'ar' ? 'إجراءات القبول والتسجيل' : 'Admissions Overview'}
-              </a>
-              <a
-                href={`/placement?lang=${language}`}
-                className={`nav-link-btn ${tab === 'placement' ? 'active' : ''}`}
-                onClick={(e) => { e.preventDefault(); setTab('placement'); setMenuOpen(false); }}
-                style={{ textDecoration: 'none', display: 'block', paddingLeft: isRtl ? '1rem' : '1.75rem', paddingRight: isRtl ? '1.75rem' : '1rem', color: 'var(--gold)' }}
-              >
-                {language === 'ar' ? '✨ اختبار تحديد المستوى (CEFR)' : '✨ Placement Exam (CEFR)'}
-              </a>
+                <span>{t('nav.enrol')}</span>
+                <ChevronDown size={14} style={{ transition: 'transform 0.2s', transform: mobileEnrolOpen ? 'rotate(180deg)' : 'none', color: 'var(--gold)' }} />
+              </button>
+
+              {mobileEnrolOpen && (
+                <div style={{ background: 'rgba(0, 0, 0, 0.2)', padding: '0.25rem 0' }}>
+                  <a
+                    href={`/enrol?lang=${language}`}
+                    className={`nav-link-btn ${tab === 'enrol' ? 'active' : ''}`}
+                    onClick={(e) => { e.preventDefault(); setTab('enrol'); setMenuOpen(false); }}
+                    style={{
+                      textDecoration: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: isRtl ? '0.7rem 2.25rem 0.7rem 1rem' : '0.7rem 1rem 0.7rem 2.25rem',
+                      fontSize: '0.8rem',
+                      color: tab === 'enrol' ? 'var(--gold)' : 'rgba(255,255,255,0.75)',
+                      borderBottom: '1px solid rgba(255, 255, 255, 0.03)',
+                      flexDirection: isRtl ? 'row-reverse' : 'row'
+                    }}
+                  >
+                    <Award size={14} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                    <span>{language === 'ar' ? 'إجراءات القبول والتسجيل' : 'Admissions Overview'}</span>
+                  </a>
+
+                  <a
+                    href={`/placement?lang=${language}`}
+                    className={`nav-link-btn ${tab === 'placement' ? 'active' : ''}`}
+                    onClick={(e) => { e.preventDefault(); setTab('placement'); setMenuOpen(false); }}
+                    style={{
+                      textDecoration: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: isRtl ? '0.7rem 2.25rem 0.7rem 1rem' : '0.7rem 1rem 0.7rem 2.25rem',
+                      fontSize: '0.8rem',
+                      color: tab === 'placement' ? 'var(--gold)' : 'rgba(255,255,255,0.75)',
+                      borderBottom: '1px solid rgba(255, 255, 255, 0.03)',
+                      flexDirection: isRtl ? 'row-reverse' : 'row'
+                    }}
+                  >
+                    <Sparkles size={14} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                    <span>{language === 'ar' ? 'اختبار تحديد المستوى (CEFR)' : 'Placement Exam (CEFR)'}</span>
+                  </a>
+                </div>
+              )}
             </li>
 
-            <li style={{ marginTop: '0.5rem', padding: '0.5rem 1rem' }}>
+            <li style={{ marginTop: '0.75rem', padding: '0.5rem 1rem' }}>
               <a
                 href={`/enrol?lang=${language}`}
                 className="btn btn-gold"
-                style={{ width: '100%', justifyContent: 'center', padding: '0.65rem', fontSize: '0.75rem', textDecoration: 'none', display: 'flex' }}
+                style={{ width: '100%', justifyContent: 'center', padding: '0.75rem', fontSize: '0.8rem', textDecoration: 'none', display: 'flex' }}
                 onClick={(e) => { e.preventDefault(); setTab('enrol'); setMenuOpen(false); }}
               >
                 {t('nav.apply_now')}
