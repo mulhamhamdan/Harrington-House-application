@@ -252,7 +252,9 @@ export default function LiveSessionMonitor({
                         {cand.student_name}
                       </td>
                       <td style={{ padding: '1rem', color: 'var(--ink-muted)' }}>
-                        {cand.student_phone}
+                        <span dir="ltr" style={{ unicodeBidi: 'embed', display: 'inline-block' }}>
+                          {cand.student_phone}
+                        </span>
                       </td>
                       <td style={{ padding: '1rem' }}>
                         <span className="badge badge-navy" style={{ fontSize: '0.75rem' }}>

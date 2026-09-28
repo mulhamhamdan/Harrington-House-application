@@ -161,6 +161,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
       console.warn('DB record notice:', err);
     }
 
+    setShowWalkInModal(false);
     setViewMode('TESTING');
   };
 
@@ -232,6 +233,8 @@ export default function PlacementExam({ onNavigateEnrol }) {
     setAttemptsHistory([]);
     setFinalResult(null);
     setCandidateDbId(null);
+    setShowWalkInModal(false);
+    setShowCreateSessionModal(false);
     setViewMode(staffUser ? 'STAFF_DASHBOARD' : 'STUDENT_JOIN');
   };
 

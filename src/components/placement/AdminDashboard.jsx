@@ -599,7 +599,9 @@ export default function AdminDashboard({
                             {cand.student_email && <div style={{ fontSize: '0.75rem', color: 'var(--ink-light)', fontWeight: 400 }}>{cand.student_email}</div>}
                           </td>
                           <td style={{ padding: '1rem', color: 'var(--ink-muted)' }}>
-                            {cand.student_phone}
+                            <span dir="ltr" style={{ unicodeBidi: 'embed', display: 'inline-block' }}>
+                              {cand.student_phone}
+                            </span>
                           </td>
                           <td style={{ padding: '1rem' }}>
                             {cand.session_code ? (

@@ -144,8 +144,8 @@ export default function Enrolment({ setTab }) {
 
               <p style={{ color: 'rgba(255,255,255,0.82)', fontSize: '0.95rem', lineHeight: 1.6, margin: 0 }}>
                 {isRtl
-                  ? 'قبل إكمال التسجيل في أي دورة، حدد مستواك الدقيق طبقاً للإطار الأوروبي من A1 حتى C1 واستلم شهادة التقييم الرسمية المعتمدة مجاناً.'
-                  : 'Determine your exact CEFR English proficiency level (A1 to C1) via our adaptive exam and receive an official institutional certificate before choosing your course.'}
+                  ? 'قبل إكمال التسجيل في أي دورة، حدد مستواك الدقيق طبقاً للإطار الأوروبي من A1 حتى C2 واستلم شهادة التقييم الرسمية المعتمدة مجاناً.'
+                  : 'Determine your exact CEFR English proficiency level (A1 to C2) via our adaptive exam and receive an official institutional certificate before choosing your course.'}
               </p>
 
               <div style={{ display: 'flex', gap: '1.5rem', marginTop: '1rem', fontSize: '0.82rem', color: 'var(--gold)' }}>
