@@ -1,0 +1,867 @@
+{
+  "test_meta": {
+    "title": "Einstufungstest Deutsch (German Placement Test)",
+    "institution": "Harrington House - Sprachinstitut",
+    "language": "de",
+    "test_type": "placement",
+    "total_questions": 50,
+    "points_per_question": 1,
+    "total_points": 50,
+    "time_limit_minutes": 15,
+    "question_type": "multiple_choice",
+    "options_per_question": "3 (question 34 has 4 options)",
+    "parts": {
+      "A": {
+        "name": "Teil A - Grammatik",
+        "questions": "1-20"
+      },
+      "B": {
+        "name": "Teil B - Wortschatz",
+        "questions": "21-35"
+      },
+      "C": {
+        "name": "Teil C - Sprachfunktion",
+        "questions": "36-50"
+      }
+    },
+    "scoring_bands": [
+      {
+        "min_score": 45,
+        "max_score": 50,
+        "cefr_level": "C1/C2",
+        "description_de": "fortgeschritten"
+      },
+      {
+        "min_score": 35,
+        "max_score": 44,
+        "cefr_level": "B2",
+        "description_de": "selbstständige Sprachverwendung"
+      },
+      {
+        "min_score": 25,
+        "max_score": 34,
+        "cefr_level": "B1",
+        "description_de": "fortgeschrittene Grundkenntnisse"
+      },
+      {
+        "min_score": 15,
+        "max_score": 24,
+        "cefr_level": "A2",
+        "description_de": "elementare Sprachverwendung"
+      },
+      {
+        "min_score": 0,
+        "max_score": 14,
+        "cefr_level": "A1",
+        "description_de": "Anfänger"
+      }
+    ],
+    "source_files": {
+      "questions": "Deutsch_Einstufungstest_mit_Antwortbogen.pdf",
+      "answers": "Deutsch_Einstufungstest_Antwortschluessel_key_answers.docx"
+    }
+  },
+  "questions": [
+    {
+      "id": "q_01",
+      "question_number": 1,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "verb_conjugation",
+      "question_text": "Ich ___ Anna.",
+      "options": {
+        "A": "ist",
+        "B": "bin",
+        "C": "bist"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "bin"
+    },
+    {
+      "id": "q_02",
+      "question_number": 2,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "verb_conjugation",
+      "question_text": "Er ___ aus Deutschland.",
+      "options": {
+        "A": "kommst",
+        "B": "komme",
+        "C": "kommt"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "kommt"
+    },
+    {
+      "id": "q_03",
+      "question_number": 3,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "verb_conjugation",
+      "question_text": "Wir ___ Studenten.",
+      "options": {
+        "A": "sind",
+        "B": "ist",
+        "C": "seid"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "sind"
+    },
+    {
+      "id": "q_04",
+      "question_number": 4,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "verb_conjugation",
+      "question_text": "___ du Deutsch?",
+      "options": {
+        "A": "Spreche",
+        "B": "Spricht",
+        "C": "Sprichst"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Sprichst"
+    },
+    {
+      "id": "q_05",
+      "question_number": 5,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "possessive_article",
+      "question_text": "Das ist ___ Buch.",
+      "options": {
+        "A": "meinen",
+        "B": "mein",
+        "C": "meine"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "mein"
+    },
+    {
+      "id": "q_06",
+      "question_number": 6,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "indefinite_article",
+      "question_text": "Sie hat ___ Katze.",
+      "options": {
+        "A": "eine",
+        "B": "einen",
+        "C": "ein"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "eine"
+    },
+    {
+      "id": "q_07",
+      "question_number": 7,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "preposition_contraction",
+      "question_text": "Wir gehen ___ Kino.",
+      "options": {
+        "A": "im",
+        "B": "ins",
+        "C": "in"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "ins"
+    },
+    {
+      "id": "q_08",
+      "question_number": 8,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "preposition",
+      "question_text": "Ich fahre ___ dem Bus.",
+      "options": {
+        "A": "für",
+        "B": "auf",
+        "C": "mit"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "mit"
+    },
+    {
+      "id": "q_09",
+      "question_number": 9,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "comparison",
+      "question_text": "Er ist größer ___ ich.",
+      "options": {
+        "A": "als",
+        "B": "wie",
+        "C": "dass"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "als"
+    },
+    {
+      "id": "q_10",
+      "question_number": 10,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "past_tense",
+      "question_text": "Gestern ___ ich im Park.",
+      "options": {
+        "A": "bin",
+        "B": "hatte",
+        "C": "war"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "war"
+    },
+    {
+      "id": "q_11",
+      "question_number": 11,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "perfect_tense",
+      "question_text": "Sie hat das Buch schon ___.",
+      "options": {
+        "A": "liest",
+        "B": "gelesen",
+        "C": "lesen"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "gelesen"
+    },
+    {
+      "id": "q_12",
+      "question_number": 12,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "subordinate_clause",
+      "question_text": "Wenn ich Zeit ___, komme ich vorbei.",
+      "options": {
+        "A": "habe",
+        "B": "hatte",
+        "C": "hätte"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "habe"
+    },
+    {
+      "id": "q_13",
+      "question_number": 13,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "relative_pronoun",
+      "question_text": "Das Auto, ___ ich gekauft habe, ist rot.",
+      "options": {
+        "A": "die",
+        "B": "das",
+        "C": "der"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "das"
+    },
+    {
+      "id": "q_14",
+      "question_number": 14,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "conjunction",
+      "question_text": "Er kann nicht kommen, ___ er krank ist.",
+      "options": {
+        "A": "obwohl",
+        "B": "dass",
+        "C": "weil"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "weil"
+    },
+    {
+      "id": "q_15",
+      "question_number": 15,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "preposition_contraction",
+      "question_text": "Die Kinder spielen ___ Garten.",
+      "options": {
+        "A": "im",
+        "B": "in",
+        "C": "ins"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "im"
+    },
+    {
+      "id": "q_16",
+      "question_number": 16,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "verb_preposition",
+      "question_text": "Ich freue mich ___ dich.",
+      "options": {
+        "A": "an",
+        "B": "auf",
+        "C": "für"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "auf"
+    },
+    {
+      "id": "q_17",
+      "question_number": 17,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "modal_verb",
+      "question_text": "___ Sie mir bitte helfen?",
+      "options": {
+        "A": "Kann",
+        "B": "Konnten",
+        "C": "Können"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Können"
+    },
+    {
+      "id": "q_18",
+      "question_number": 18,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "passive_voice",
+      "question_text": "Das Haus wird gerade ___.",
+      "options": {
+        "A": "gebaut",
+        "B": "bauen",
+        "C": "baut"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "gebaut"
+    },
+    {
+      "id": "q_19",
+      "question_number": 19,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "comparison",
+      "question_text": "Sie ist ___ als ihr Bruder.",
+      "options": {
+        "A": "junger",
+        "B": "jung",
+        "C": "jünger"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "jünger"
+    },
+    {
+      "id": "q_20",
+      "question_number": 20,
+      "part": "A",
+      "section": "Grammatik",
+      "section_en": "Grammar",
+      "question_subtype": "adjective_ending",
+      "question_text": "Ich habe ___ Hunger.",
+      "options": {
+        "A": "große",
+        "B": "großen",
+        "C": "groß"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "großen"
+    },
+    {
+      "id": "q_21",
+      "question_number": 21,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "translation_de_en",
+      "question_text": "„der Tisch“ bedeutet auf Englisch:",
+      "options": {
+        "A": "table",
+        "B": "chair",
+        "C": "window"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "table"
+    },
+    {
+      "id": "q_22",
+      "question_number": 22,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "antonym",
+      "question_text": "Das Gegenteil von „schnell“ ist:",
+      "options": {
+        "A": "leise",
+        "B": "langsam",
+        "C": "laut"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "langsam"
+    },
+    {
+      "id": "q_23",
+      "question_number": 23,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "translation_de_en",
+      "question_text": "„das Frühstück“ bedeutet:",
+      "options": {
+        "A": "dinner",
+        "B": "lunch",
+        "C": "breakfast"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "breakfast"
+    },
+    {
+      "id": "q_24",
+      "question_number": 24,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "synonym",
+      "question_text": "Ein anderes Wort für „groß“ ist:",
+      "options": {
+        "A": "riesig",
+        "B": "klein",
+        "C": "schnell"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "riesig"
+    },
+    {
+      "id": "q_25",
+      "question_number": 25,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "translation_de_en",
+      "question_text": "„die Arbeit“ bedeutet:",
+      "options": {
+        "A": "play",
+        "B": "rest",
+        "C": "work"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "work"
+    },
+    {
+      "id": "q_26",
+      "question_number": 26,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "antonym",
+      "question_text": "Das Gegenteil von „teuer“ ist:",
+      "options": {
+        "A": "alt",
+        "B": "billig",
+        "C": "neu"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "billig"
+    },
+    {
+      "id": "q_27",
+      "question_number": 27,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "translation_de_en",
+      "question_text": "„der Regenschirm“ bedeutet:",
+      "options": {
+        "A": "umbrella",
+        "B": "raincoat",
+        "C": "rainbow"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "umbrella"
+    },
+    {
+      "id": "q_28",
+      "question_number": 28,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "translation_de_en",
+      "question_text": "„sich beeilen“ bedeutet:",
+      "options": {
+        "A": "to sleep",
+        "B": "to hurry",
+        "C": "to relax"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "to hurry"
+    },
+    {
+      "id": "q_29",
+      "question_number": 29,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "translation_de_en",
+      "question_text": "„die Rechnung“ bedeutet:",
+      "options": {
+        "A": "receipt",
+        "B": "money",
+        "C": "bill"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "bill"
+    },
+    {
+      "id": "q_30",
+      "question_number": 30,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "translation_de_en",
+      "question_text": "„verpassen“ bedeutet:",
+      "options": {
+        "A": "to miss",
+        "B": "to catch",
+        "C": "to wait"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "to miss"
+    },
+    {
+      "id": "q_31",
+      "question_number": 31,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "translation_de_en",
+      "question_text": "„der Kühlschrank“ bedeutet:",
+      "options": {
+        "A": "sink",
+        "B": "refrigerator",
+        "C": "oven"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "refrigerator"
+    },
+    {
+      "id": "q_32",
+      "question_number": 32,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "translation_de_en",
+      "question_text": "„die Gelegenheit“ bedeutet:",
+      "options": {
+        "A": "danger",
+        "B": "decision",
+        "C": "opportunity"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "opportunity"
+    },
+    {
+      "id": "q_33",
+      "question_number": 33,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "translation_de_en",
+      "question_text": "„aufwachen“ bedeutet:",
+      "options": {
+        "A": "to wake up",
+        "B": "to fall asleep",
+        "C": "to dream"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "to wake up"
+    },
+    {
+      "id": "q_34",
+      "question_number": 34,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "odd_one_out",
+      "question_text": "Welches Wort passt nicht in die Reihe?",
+      "options": {
+        "A": "Stuhl",
+        "B": "Banane",
+        "C": "Apfel",
+        "D": "Birne"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Stuhl"
+    },
+    {
+      "id": "q_35",
+      "question_number": 35,
+      "part": "B",
+      "section": "Wortschatz",
+      "section_en": "Vocabulary",
+      "question_subtype": "translation_de_en",
+      "question_text": "„die Miete“ bedeutet:",
+      "options": {
+        "A": "salary",
+        "B": "rent",
+        "C": "mite"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "rent"
+    },
+    {
+      "id": "q_36",
+      "question_number": 36,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "greeting_response",
+      "question_text": "Jemand fragt: „Wie geht's?“ Sie antworten:",
+      "options": {
+        "A": "Ich heiße Anna.",
+        "B": "Es ist 10 Uhr.",
+        "C": "Mir geht's gut, danke."
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Mir geht's gut, danke."
+    },
+    {
+      "id": "q_37",
+      "question_number": 37,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "restaurant",
+      "question_text": "Im Restaurant bitten Sie höflich um die Rechnung:",
+      "options": {
+        "A": "Die Rechnung, bitte.",
+        "B": "Ich möchte bestellen.",
+        "C": "Guten Appetit."
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Die Rechnung, bitte."
+    },
+    {
+      "id": "q_38",
+      "question_number": 38,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "apology",
+      "question_text": "Um sich zu entschuldigen, sagen Sie:",
+      "options": {
+        "A": "Gern geschehen.",
+        "B": "Es tut mir leid.",
+        "C": "Bitte schön."
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Es tut mir leid."
+    },
+    {
+      "id": "q_39",
+      "question_number": 39,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "introduction",
+      "question_text": "Formelle Vorstellung:",
+      "options": {
+        "A": "Wie bitte?",
+        "B": "Auf Wiedersehen.",
+        "C": "Mein Name ist..."
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Mein Name ist..."
+    },
+    {
+      "id": "q_40",
+      "question_number": 40,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "thanks_response",
+      "question_text": "Antwort auf „Danke schön“:",
+      "options": {
+        "A": "Bitte schön.",
+        "B": "Tschüss.",
+        "C": "Entschuldigung."
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Bitte schön."
+    },
+    {
+      "id": "q_41",
+      "question_number": 41,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "directions",
+      "question_text": "Sie fragen nach dem Weg:",
+      "options": {
+        "A": "Wie heißt du?",
+        "B": "Wie komme ich zum Bahnhof?",
+        "C": "Wie spät ist es?"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Wie komme ich zum Bahnhof?"
+    },
+    {
+      "id": "q_42",
+      "question_number": 42,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "suggestion",
+      "question_text": "Sie machen einen Vorschlag:",
+      "options": {
+        "A": "Ich habe keine Zeit.",
+        "B": "Das weiß ich nicht.",
+        "C": "Sollen wir ins Kino gehen?"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Sollen wir ins Kino gehen?"
+    },
+    {
+      "id": "q_43",
+      "question_number": 43,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "opinion",
+      "question_text": "Sie äußern eine Meinung:",
+      "options": {
+        "A": "Ich finde, das ist eine gute Idee.",
+        "B": "Wo wohnst du?",
+        "C": "Guten Morgen."
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Ich finde, das ist eine gute Idee."
+    },
+    {
+      "id": "q_44",
+      "question_number": 44,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "phone",
+      "question_text": "Sie beenden ein Telefongespräch:",
+      "options": {
+        "A": "Prost!",
+        "B": "Auf Wiederhören!",
+        "C": "Guten Appetit!"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Auf Wiederhören!"
+    },
+    {
+      "id": "q_45",
+      "question_number": 45,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "clarification",
+      "question_text": "Sie bitten jemanden, etwas zu wiederholen:",
+      "options": {
+        "A": "Wie geht's?",
+        "B": "Woher kommst du?",
+        "C": "Wie bitte? Können Sie das wiederholen?"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Wie bitte? Können Sie das wiederholen?"
+    },
+    {
+      "id": "q_46",
+      "question_number": 46,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "asking_help",
+      "question_text": "Im Geschäft bitten Sie um Hilfe:",
+      "options": {
+        "A": "Entschuldigung, können Sie mir helfen?",
+        "B": "Ich bin müde.",
+        "C": "Es regnet."
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Entschuldigung, können Sie mir helfen?"
+    },
+    {
+      "id": "q_47",
+      "question_number": 47,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "well_wishes",
+      "question_text": "Sie wünschen jemandem vor einer Reise alles Gute:",
+      "options": {
+        "A": "Gute Besserung!",
+        "B": "Gute Reise!",
+        "C": "Guten Appetit!"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Gute Reise!"
+    },
+    {
+      "id": "q_48",
+      "question_number": 48,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "formal_letter",
+      "question_text": "Formeller Briefschluss:",
+      "options": {
+        "A": "Bis bald",
+        "B": "Tschüss",
+        "C": "Mit freundlichen Grüßen"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Mit freundlichen Grüßen"
+    },
+    {
+      "id": "q_49",
+      "question_number": 49,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "age",
+      "question_text": "Antwort auf „Wie alt bist du?“:",
+      "options": {
+        "A": "Ich bin 25 Jahre alt.",
+        "B": "Ich komme aus Spanien.",
+        "C": "Ich bin müde."
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Ich bin 25 Jahre alt."
+    },
+    {
+      "id": "q_50",
+      "question_number": 50,
+      "part": "C",
+      "section": "Sprachfunktion",
+      "section_en": "Language functions",
+      "question_subtype": "cancel_appointment",
+      "question_text": "Höflich einen Termin absagen:",
+      "options": {
+        "A": "Alles klar!",
+        "B": "Ich muss den Termin leider absagen.",
+        "C": "Ich komme zu spät."
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Ich muss den Termin leider absagen."
+    }
+  ]
+}

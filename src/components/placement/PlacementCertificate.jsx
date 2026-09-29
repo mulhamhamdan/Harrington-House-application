@@ -2,9 +2,10 @@ import React from 'react';
 import { Award, Printer, ArrowRight, ShieldCheck } from 'lucide-react';
 import { LEVEL_LABELS } from '../../lib/adaptivePlacementEngine.js';
 
-export default function PlacementCertificate({ candidateData, assessmentResult, onReset, onNavigateEnrol, isRtl, t }) {
+export default function PlacementCertificate({ candidateData, assessmentResult, subjectLanguage = 'english', onReset, onNavigateEnrol, isRtl, t }) {
   const { studentName, studentPhone, invigilatorName, certificateCode } = candidateData;
   const { finalLevel, score, totalQuestions } = assessmentResult;
+  const subjectName = subjectLanguage === 'spanish' ? 'Spanish' : subjectLanguage === 'german' ? 'German' : 'English';
   const levelInfo = LEVEL_LABELS[finalLevel] || { title: finalLevel, desc: 'Assessed CEFR Proficiency Level' };
   const percentage = Math.round((score / totalQuestions) * 100);
 
@@ -117,7 +118,7 @@ export default function PlacementCertificate({ candidateData, assessmentResult, 
           </h1>
 
           <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.95rem', color: 'var(--ink-muted)', fontStyle: 'italic', maxWidth: '620px', margin: '0 auto' }}>
-            This official transcript certifies that the candidate has completed the invigilated English language proficiency assessment.
+            This official transcript certifies that the candidate has completed the invigilated {subjectName} language proficiency assessment.
           </p>
         </div>
 

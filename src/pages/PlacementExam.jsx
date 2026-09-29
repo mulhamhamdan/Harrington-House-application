@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import { defaultPlacementQuestionBank } from '../data/placementQuestionBank';
+import { defaultPlacementQuestionBank, getQuestionsForSubject } from '../data/placementQuestionBank';
 import { generateCertificateCode, CEFR_LEVELS, LEVEL_LABELS } from '../lib/adaptivePlacementEngine';
 import StaffLogin from '../components/placement/StaffLogin';
 import PlacementQuizEngine from '../components/placement/PlacementQuizEngine';
@@ -8,7 +8,7 @@ import PlacementCertificate from '../components/placement/PlacementCertificate';
 import LiveSessionMonitor from '../components/placement/LiveSessionMonitor';
 import StudentSessionJoin from '../components/placement/StudentSessionJoin';
 import AdminDashboard from '../components/placement/AdminDashboard';
-import { Users, UserCheck, PlusCircle, KeyRound, Award, Shield, ArrowLeft } from 'lucide-react';
+import { Users, UserCheck, PlusCircle, KeyRound, Award, Shield, ArrowLeft, Globe } from 'lucide-react';
 import { createClient } from '@insforge/sdk';
 
 // Initialize InsForge client for DB persistence
@@ -22,6 +22,9 @@ export default function PlacementExam({ onNavigateEnrol }) {
   // App View Mode: 'STUDENT_JOIN' | 'STAFF_LOGIN' | 'STAFF_DASHBOARD' | 'TESTING' | 'CERTIFICATE'
   const [viewMode, setViewMode] = useState('STUDENT_JOIN');
   
+  // Active Subject Language ('english' | 'spanish')
+  const [subjectLanguage, setSubjectLanguage] = useState('english');
+
   // Staff Auth State
   const [staffUser, setStaffUser] = useState(null);
 
@@ -37,6 +40,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
     studentPhone: '',
     studentEmail: '',
     initialLevel: 'A2',
+    subjectLanguage: 'english',
     sessionCode: null
   });
 
@@ -98,9 +102,12 @@ export default function PlacementExam({ onNavigateEnrol }) {
       studentPhone: studentData.studentPhone,
       studentEmail: studentData.studentEmail,
       initialLevel: studentData.initialLevel || 'A2',
+      subjectLanguage: studentData.subjectLanguage || 'english',
       sessionCode: studentData.sessionCode
     });
 
+    // Set subject language from student's choice
+    setSubjectLanguage(studentData.subjectLanguage || 'english');
     setActiveLevel(studentData.initialLevel || 'A2');
     setAttemptsHistory([]);
 
@@ -115,6 +122,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
           invigilator_name: studentData.invigilatorName || 'Staff Invigilator',
           initial_level: studentData.initialLevel || 'A2',
           session_code: studentData.sessionCode,
+          subject_language: studentData.subjectLanguage || 'english',
           current_level: studentData.initialLevel || 'A2',
           current_question_index: 0,
           is_completed: false
@@ -149,6 +157,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
           student_email: candidateForm.studentEmail,
           invigilator_name: staffUser?.invigilatorName || 'Reception Staff',
           initial_level: candidateForm.initialLevel,
+          subject_language: candidateForm.subjectLanguage || subjectLanguage || 'english',
           current_level: candidateForm.initialLevel,
           current_question_index: 0,
           is_completed: false
@@ -238,8 +247,8 @@ export default function PlacementExam({ onNavigateEnrol }) {
     setViewMode(staffUser ? 'STAFF_DASHBOARD' : 'STUDENT_JOIN');
   };
 
-  // Active Questions for current test level
-  const currentQuestions = defaultPlacementQuestionBank[activeLevel] || defaultPlacementQuestionBank['A2'];
+  // Active Questions for current test level and subject
+  const currentQuestions = getQuestionsForSubject(subjectLanguage, activeLevel);
 
   return (
     <div>
@@ -248,16 +257,17 @@ export default function PlacementExam({ onNavigateEnrol }) {
         <div className="container" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
-              <span className="eyebrow hero-eyebrow">
-                {isRtl ? 'نظام تحديد المستوى الرسمي المزدوج' : 'DUAL PLACEMENT ASSESSMENT PORTAL'}
-              </span>
+              <div style={{ marginBottom: '0.5rem' }}>
+                <span className="eyebrow hero-eyebrow">
+                  {isRtl ? 'نظام تحديد المستوى الرسمي المعتمد' : 'OFFICIAL PLACEMENT ASSESSMENT PORTAL'}
+                </span>
+              </div>
+
               <h1 className="heading-xl">
-                {isRtl ? 'اختبار تحديد مستوى اللغة الإنجليزية' : 'English Placement Test & Certification'}
+                {isRtl ? 'اختبار تحديد المستوى اللغوي' : 'Language Placement Test & Certification'}
               </h1>
               <p className="hero-lead" style={{ margin: 0 }}>
-                {isRtl 
-                  ? 'منصة الاختبارات التكيفية الفردية والجماعية المعتمدة لحساب المستوى طبقاً للإطار الأوروبي CEFR.' 
-                  : 'Individual walk-in & multi-student concurrent adaptive assessment system.'}
+                {isRtl ? 'منصة الاختبارات الفردية والجماعية المعتمدة لحساب المستوى طبقاً للإطار الأوروبي CEFR.' : 'Official individual & group language placement assessment platform accredited per CEFR standards.'}
               </p>
             </div>
 
@@ -418,20 +428,41 @@ export default function PlacementExam({ onNavigateEnrol }) {
                     />
                   </div>
 
-                  <div className="form-group mb-4">
-                    <label className="form-label">{isRtl ? 'المستوى الافتراضي الأولي' : 'Initial Starting Level'}</label>
+                  <div className="form-group mb-3">
+                    <label className="form-label">{isRtl ? 'لغة الاختبار المستهدفة' : 'Exam Target Language'}</label>
                     <select
                       className="form-input"
-                      value={candidateForm.initialLevel}
-                      onChange={(e) => setCandidateForm({...candidateForm, initialLevel: e.target.value})}
+                      value={candidateForm.subjectLanguage || subjectLanguage}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCandidateForm({...candidateForm, subjectLanguage: val});
+                        setSubjectLanguage(val);
+                      }}
                       style={{ fontWeight: 600, cursor: 'pointer' }}
                     >
-                      <option value="A2">A2</option>
-                      <option value="B1">B1</option>
-                      <option value="B2">B2</option>
-                      <option value="C1">C1</option>
+                      <option value="english">English (الإنجليزية)</option>
+                      <option value="spanish">Español (الإسبانية)</option>
+                      <option value="german">Deutsch (الألمانية)</option>
                     </select>
                   </div>
+
+                  {/* Initial Level: only relevant for English adaptive test */}
+                  {subjectLanguage === 'english' && (
+                    <div className="form-group mb-4">
+                      <label className="form-label">{isRtl ? 'المستوى الافتراضي الأولي' : 'Initial Starting Level'}</label>
+                      <select
+                        className="form-input"
+                        value={candidateForm.initialLevel}
+                        onChange={(e) => setCandidateForm({...candidateForm, initialLevel: e.target.value})}
+                        style={{ fontWeight: 600, cursor: 'pointer' }}
+                      >
+                        <option value="A2">A2</option>
+                        <option value="B1">B1</option>
+                        <option value="B2">B2</option>
+                        <option value="C1">C1</option>
+                      </select>
+                    </div>
+                  )}
 
                   <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
                     <button 
@@ -442,7 +473,9 @@ export default function PlacementExam({ onNavigateEnrol }) {
                       {isRtl ? 'إلغاء' : 'Cancel'}
                     </button>
                     <button type="submit" className="btn btn-gold">
-                      {isRtl ? `بدء اختبار مستوى ${candidateForm.initialLevel}` : `Launch Level ${candidateForm.initialLevel} Test`}
+                      {isRtl
+                        ? `بدء اختبار ${subjectLanguage === 'german' ? 'الألمانية' : subjectLanguage === 'spanish' ? 'الإسبانية' : 'الإنجليزية'}`
+                        : `Launch ${subjectLanguage === 'german' ? 'German' : subjectLanguage === 'spanish' ? 'Spanish' : 'English'} Test`}
                     </button>
                   </div>
                 </form>
@@ -454,8 +487,9 @@ export default function PlacementExam({ onNavigateEnrol }) {
           {viewMode === 'TESTING' && (
             <div>
               <PlacementQuizEngine
-                key={activeLevel}
+                key={`${subjectLanguage}_${activeLevel}`}
                 currentLevel={activeLevel}
+                subjectLanguage={subjectLanguage}
                 questions={currentQuestions}
                 onAttemptComplete={handleAttemptComplete}
                 onQuestionChange={async (newIndex) => {
@@ -488,6 +522,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
                   certificateCode: finalResult.certificateCode
                 }}
                 assessmentResult={finalResult}
+                subjectLanguage={subjectLanguage}
                 onReset={handleResetSession}
                 onNavigateEnrol={onNavigateEnrol}
                 isRtl={isRtl}

@@ -1,0 +1,713 @@
+{
+  "test_meta": {
+    "title": "Test de nivel (Spanish Level Test)",
+    "institution": "IELE",
+    "language": "es",
+    "test_type": "placement",
+    "total_scored_questions": 35,
+    "total_points": 35,
+    "points_per_question": 1,
+    "question_type_summary": {
+      "multiple_choice": "Q1-30 (4 options A-D)",
+      "true_false": "Q31-35 (based on a reading passage)",
+      "open_ended": "Written expression (unscored, manual review)"
+    },
+    "sections": [
+      {
+        "name": "Vocabulario y estructura",
+        "questions": "1-30"
+      },
+      {
+        "name": "Comprensión de lectura",
+        "questions": "31-35"
+      },
+      {
+        "name": "Expresión escrita",
+        "questions": "unscored"
+      }
+    ],
+    "scoring_bands": [
+      {
+        "min_score": 0,
+        "max_score": 12,
+        "cefr_level": "A1-A2",
+        "course_level": "Beginner"
+      },
+      {
+        "min_score": 13,
+        "max_score": 24,
+        "cefr_level": "B1-B2",
+        "course_level": "Intermediate"
+      },
+      {
+        "min_score": 25,
+        "max_score": 35,
+        "cefr_level": "C1-C2",
+        "course_level": "Advanced/Proficient"
+      }
+    ],
+    "dialogue_format_note": "In dialogue items, 'A:' and 'B:' replace the ■ and ● speaker markers of the original sheet.",
+    "source_files": {
+      "questions": "TestnivelIELE.pdf",
+      "answers": "Spanish_test_key_answers.docx"
+    }
+  },
+  "passages": [
+    {
+      "id": "passage_cela",
+      "title": "Camilo José Cela",
+      "text": "Camilo José Cela nació el 11 de mayo de 1916 en Iria Flavia (La Coruña). En 1925 su padre fue destinado a Madrid y toda la familia se instaló allí. Tras sus estudios en el colegio de los escolapios de Portier, inició su carrera de Medicina en la Universidad Complutense de Madrid, pero pronto abandonó sus estudios para asistir en la facultad de Filosofía y Letras a las clases de literatura española contemporánea de Pedro Salinas. Durante la guerra civil formó parte del ejército nacional; fue herido en el frente y hospitalizado, recuperándose pronto de sus heridas.\n\nEmpezó a estudiar Derecho. Fue entonces cuando publicó La Familia de Pascual Duarte que obtuvo un enorme éxito, aunque fue duramente criticada por el sector eclesiástico. La 2ª edición fue prohibida. Camilo José Cela abandonó nuevamente sus estudios universitarios para dedicarse plenamente a la literatura.\n\nEn 1944 se casó con Mª del Rosario Conde Picabea, con quien tuvo un hijo -su único hijo- dos años después. Fue por esos años cuando empezó a escribir La Colmena.\n\nEn 1951, y tras algunos forcejeos con la censura del gobierno peronista, la novela se publicó en Buenos Aires, pues en España había sido prohibida. Pocos años después Cela fue elegido miembro de la Real Academia Española. A partir de entonces, la obra de Cela se multiplica así como sus contactos y sus relaciones con intelectuales de todas partes del mundo (Picasso, Miró, Neruda, Américo Castro, Jorge Guillén, Hemingway, etcétera)."
+    }
+  ],
+  "questions": [
+    {
+      "id": "q_01",
+      "question_number": 1,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "Todos los que estamos aquí ____ estudiantes de español.",
+      "options": {
+        "A": "estamos",
+        "B": "somos",
+        "C": "son",
+        "D": "están"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "somos",
+      "points": 1
+    },
+    {
+      "id": "q_02",
+      "question_number": 2,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": true,
+      "question_text": "A: Soy valenciana, pero no me gusta la paella.\nB: A mí ____",
+      "options": {
+        "A": "también",
+        "B": "no",
+        "C": "tampoco",
+        "D": "sí, también"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "tampoco",
+      "points": 1
+    },
+    {
+      "id": "q_03",
+      "question_number": 3,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "Se compró un apartamento en el ____ piso del palacio de las Damas.",
+      "options": {
+        "A": "tercero",
+        "B": "primero",
+        "C": "tres",
+        "D": "tercer"
+      },
+      "correct_answer": "D",
+      "correct_answer_text": "tercer",
+      "points": 1
+    },
+    {
+      "id": "q_04",
+      "question_number": 4,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "He comprado flores para Clara. ____ voy a llevar a casa.",
+      "options": {
+        "A": "Se los",
+        "B": "Se las",
+        "C": "Los",
+        "D": "Les"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Se las",
+      "points": 1,
+      "grammar_point": "double object pronouns"
+    },
+    {
+      "id": "q_05",
+      "question_number": 5,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": true,
+      "question_text": "A: ¿ ____ alguna vez en IELE?\nB: Sí, el año pasado ____ allí para hacer un curso de español.",
+      "options": {
+        "A": "Estuviste / he ido",
+        "B": "Has estado / fui",
+        "C": "Has ido / vi",
+        "D": "Fuiste / he visto"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Has estado / fui",
+      "points": 1,
+      "grammar_point": "past tenses: pretérito perfecto vs. indefinido"
+    },
+    {
+      "id": "q_06",
+      "question_number": 6,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "Llegaré a la ciudad ____ lunes próximo. Nos encontraremos ____ la estación.",
+      "options": {
+        "A": "en-a",
+        "B": "el-en",
+        "C": "por el-en",
+        "D": "al-a"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "el-en",
+      "points": 1
+    },
+    {
+      "id": "q_07",
+      "question_number": 7,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "Esta ciudad es estupenda. ____ muchos lugares interesantes.",
+      "options": {
+        "A": "Son",
+        "B": "Es",
+        "C": "Hay",
+        "D": "Están"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Hay",
+      "points": 1
+    },
+    {
+      "id": "q_08",
+      "question_number": 8,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "En el jardín hay ____ gran fuente de agua.",
+      "options": {
+        "A": "el",
+        "B": "un",
+        "C": "una",
+        "D": "la"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "una",
+      "points": 1
+    },
+    {
+      "id": "q_09",
+      "question_number": 9,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": true,
+      "question_text": "A: Esta chaqueta vale 100 euros. ¿Se la queda usted?\nB: ____.",
+      "options": {
+        "A": "Sí, me quedo",
+        "B": "Sí, me la quedo",
+        "C": "Sí, me lo quedo",
+        "D": "Sí, se lo queda"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Sí, me la quedo",
+      "points": 1,
+      "grammar_point": "double object pronouns"
+    },
+    {
+      "id": "q_10",
+      "question_number": 10,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": true,
+      "question_text": "A: Y tú, ¿cuándo estuviste en Perú?\nB: Pues ____.",
+      "options": {
+        "A": "pasados dos años",
+        "B": "en dos años",
+        "C": "hace dos años",
+        "D": "dos años"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "hace dos años",
+      "points": 1
+    },
+    {
+      "id": "q_11",
+      "question_number": 11,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": true,
+      "question_text": "A: ¿Qué le pasa a tu hermano?\nB: Se ha caído de la silla y ____ el brazo.",
+      "options": {
+        "A": "te duele",
+        "B": "se duele",
+        "C": "le duele",
+        "D": "duele"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "le duele",
+      "points": 1
+    },
+    {
+      "id": "q_12",
+      "question_number": 12,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": true,
+      "question_text": "A: El otro día ____ sola en casa y de repente ____ un ruido extraño en la cocina.\nB: Qué miedo, ¿no?",
+      "options": {
+        "A": "estaba / oí",
+        "B": "estuve / oí",
+        "C": "estuve / oía",
+        "D": "estaba / oía"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "estaba / oí",
+      "points": 1,
+      "grammar_point": "past tenses: imperfecto vs. indefinido"
+    },
+    {
+      "id": "q_13",
+      "question_number": 13,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": true,
+      "question_text": "A: Oye, ¿sabes qué ____ hacer para conectarse a Internet?\nB: No sé.",
+      "options": {
+        "A": "hay",
+        "B": "tiene",
+        "C": "tengo",
+        "D": "hay que"
+      },
+      "correct_answer": "D",
+      "correct_answer_text": "hay que",
+      "points": 1
+    },
+    {
+      "id": "q_14",
+      "question_number": 14,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": true,
+      "question_text": "A: Y tú, ¿qué haces los fines de semana?\nB: Pues ____ mucho salir con amigos, cenar fuera, ir al cine…",
+      "options": {
+        "A": "te gusta",
+        "B": "gusto de",
+        "C": "me gusta",
+        "D": "me gustan"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "me gusta",
+      "points": 1
+    },
+    {
+      "id": "q_15",
+      "question_number": 15,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "Para recoger el visado, vuelva ____ dos semanas aproximadamente.",
+      "options": {
+        "A": "dentro",
+        "B": "dentro de",
+        "C": "desde",
+        "D": "alrededor de"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "dentro de",
+      "points": 1
+    },
+    {
+      "id": "q_16",
+      "question_number": 16,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "¿ ____ es la excusa que puso?",
+      "options": {
+        "A": "Cuál",
+        "B": "Quién",
+        "C": "Qué",
+        "D": "Cuánto"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Cuál",
+      "points": 1
+    },
+    {
+      "id": "q_17",
+      "question_number": 17,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "Yo ya ____ de la oficina cuando me ____.",
+      "options": {
+        "A": "he salido / llamaste",
+        "B": "había salido / habías llamado",
+        "C": "salí / habías llamado",
+        "D": "había salido / llamaste"
+      },
+      "correct_answer": "D",
+      "correct_answer_text": "había salido / llamaste",
+      "points": 1,
+      "grammar_point": "past tenses (pluscuamperfecto vs. indefinido)"
+    },
+    {
+      "id": "q_18",
+      "question_number": 18,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "Es un secreto, no se lo digas a ____, por favor.",
+      "options": {
+        "A": "nadie",
+        "B": "ningún",
+        "C": "alguien",
+        "D": "alguno"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "nadie",
+      "points": 1
+    },
+    {
+      "id": "q_19",
+      "question_number": 19,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "Estoy intranquilo; espero que mañana mis hijos no ____ tarde al examen.",
+      "options": {
+        "A": "llegarán",
+        "B": "llegan",
+        "C": "lleguen",
+        "D": "han llegado"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "lleguen",
+      "points": 1,
+      "grammar_point": "subjunctive after wish/emotion/negated belief"
+    },
+    {
+      "id": "q_20",
+      "question_number": 20,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "¡Qué raro que Laura no haya venido todavía! Ayer me dijo que ____ por aquí sobre las cinco.",
+      "options": {
+        "A": "pasará",
+        "B": "pase",
+        "C": "habría pasado",
+        "D": "pasaría"
+      },
+      "correct_answer": "D",
+      "correct_answer_text": "pasaría",
+      "points": 1,
+      "grammar_point": "future in the past (dijo que pasaría)"
+    },
+    {
+      "id": "q_21",
+      "question_number": 21,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "Me ordenó que me lo ____ a casa y no lo ____ a clase nunca más.",
+      "options": {
+        "A": "traerá / llevará",
+        "B": "trajera / llevaría",
+        "C": "llevara / trajera",
+        "D": "lleve / traería"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "llevara / trajera",
+      "points": 1,
+      "grammar_point": "sequence of tenses in the past subjunctive"
+    },
+    {
+      "id": "q_22",
+      "question_number": 22,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "No estoy seguro, pero creo que la conferencia ____ en el salón de actos.",
+      "options": {
+        "A": "está",
+        "B": "celebra",
+        "C": "estará",
+        "D": "es"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "estará",
+      "points": 1
+    },
+    {
+      "id": "q_23",
+      "question_number": 23,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "¡Cállate ya! Me pone nerviosa que la gente ____ en el cine.",
+      "options": {
+        "A": "hable",
+        "B": "hablas",
+        "C": "hablen",
+        "D": "habla"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "hable",
+      "points": 1,
+      "grammar_point": "subjunctive after wish/emotion/negated belief"
+    },
+    {
+      "id": "q_24",
+      "question_number": 24,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "Nos obligaron a estar ____ pie dos horas seguidas.",
+      "options": {
+        "A": "por",
+        "B": "a",
+        "C": "con",
+        "D": "de"
+      },
+      "correct_answer": "D",
+      "correct_answer_text": "de",
+      "points": 1
+    },
+    {
+      "id": "q_25",
+      "question_number": 25,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "____ no nos esperaban, no habían preparado cena.",
+      "options": {
+        "A": "Por qué",
+        "B": "Como",
+        "C": "Aunque",
+        "D": "Pues"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Como",
+      "points": 1
+    },
+    {
+      "id": "q_26",
+      "question_number": 26,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": false,
+      "question_text": "Buscan a alguien que ____ jugar al fútbol.",
+      "options": {
+        "A": "sabe",
+        "B": "sepa",
+        "C": "sabrá",
+        "D": "supiera"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "sepa",
+      "points": 1,
+      "grammar_point": "subjunctive (person sought is unknown)"
+    },
+    {
+      "id": "q_27",
+      "question_number": 27,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": true,
+      "question_text": "A: ¿Tú crees que lloverá mañana?\nB: Yo creo que ____ mal tiempo pero no creo que ____.",
+      "options": {
+        "A": "hará / llueva",
+        "B": "haga / llueva",
+        "C": "hará / lloverá",
+        "D": "haga / lloverá"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "hará / llueva",
+      "points": 1,
+      "grammar_point": "subjunctive after wish/emotion/negated belief"
+    },
+    {
+      "id": "q_28",
+      "question_number": 28,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": true,
+      "question_text": "A: ¿Qué tal la fiesta de ayer?\nB: Fenomenal. ____ divertidísima, lo ____ muy bien.",
+      "options": {
+        "A": "Fue / pasé",
+        "B": "Era / pasaba",
+        "C": "Era / paso",
+        "D": "Fue / pasaba"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Fue / pasé",
+      "points": 1,
+      "grammar_point": "past tenses: imperfecto vs. indefinido"
+    },
+    {
+      "id": "q_29",
+      "question_number": 29,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": true,
+      "question_text": "A: Fíjate, un amigo ____ se ha ido a Katmandú con ____ compañeros de trabajo.\nB: ¿A Katmandú? ¡Qué bien!",
+      "options": {
+        "A": "mío / suyos",
+        "B": "mío / su",
+        "C": "mío / sus",
+        "D": "mí / su"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "mío / sus",
+      "points": 1
+    },
+    {
+      "id": "q_30",
+      "question_number": 30,
+      "section": "Vocabulario y estructura",
+      "section_en": "Vocabulary and structure",
+      "question_type": "multiple_choice",
+      "is_dialogue": true,
+      "question_text": "A: ¿Sigues ____ al mismo gimnasio del año pasado?\nB: Pues, no, ya no voy. Llevo varios meses sin ____ ejercicio.",
+      "options": {
+        "A": "ir / hacer",
+        "B": "yendo / haciendo",
+        "C": "ir / haciendo",
+        "D": "yendo / hacer"
+      },
+      "correct_answer": "D",
+      "correct_answer_text": "yendo / hacer",
+      "points": 1
+    },
+    {
+      "id": "q_31",
+      "question_number": 31,
+      "section": "Comprensión de lectura",
+      "section_en": "Reading comprehension",
+      "question_type": "true_false",
+      "passage_id": "passage_cela",
+      "question_text": "Estudió con éxito la carrera de Medicina en la Universidad Complutense.",
+      "options": {
+        "A": "Verdadero",
+        "B": "Falso"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Falso",
+      "explanation": "He abandoned Medicine early to attend Literature classes.",
+      "points": 1
+    },
+    {
+      "id": "q_32",
+      "question_number": 32,
+      "section": "Comprensión de lectura",
+      "section_en": "Reading comprehension",
+      "question_type": "true_false",
+      "passage_id": "passage_cela",
+      "question_text": "En la guerra civil española, luchó contra el bando nacionalista.",
+      "options": {
+        "A": "Verdadero",
+        "B": "Falso"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Falso",
+      "explanation": "He served in the ejército nacional, so he fought on the nationalist side, not against it.",
+      "points": 1
+    },
+    {
+      "id": "q_33",
+      "question_number": 33,
+      "section": "Comprensión de lectura",
+      "section_en": "Reading comprehension",
+      "question_type": "true_false",
+      "passage_id": "passage_cela",
+      "question_text": "Empezó a estudiar Derecho pero no finalizó sus estudios.",
+      "options": {
+        "A": "Verdadero",
+        "B": "Falso"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Verdadero",
+      "explanation": "He began Law but left the university again to devote himself to literature.",
+      "points": 1
+    },
+    {
+      "id": "q_34",
+      "question_number": 34,
+      "section": "Comprensión de lectura",
+      "section_en": "Reading comprehension",
+      "question_type": "true_false",
+      "passage_id": "passage_cela",
+      "question_text": "Su obra La Familia de Pascual Duarte no gustó a la Iglesia.",
+      "options": {
+        "A": "Verdadero",
+        "B": "Falso"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Verdadero",
+      "explanation": "It was harshly criticized by the ecclesiastical sector.",
+      "points": 1
+    },
+    {
+      "id": "q_35",
+      "question_number": 35,
+      "section": "Comprensión de lectura",
+      "section_en": "Reading comprehension",
+      "question_type": "true_false",
+      "passage_id": "passage_cela",
+      "question_text": "La Colmena se publicó en España en 1951.",
+      "options": {
+        "A": "Verdadero",
+        "B": "Falso"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "Falso",
+      "explanation": "La Colmena was published in Buenos Aires in 1951 because it was banned in Spain.",
+      "points": 1
+    },
+    {
+      "id": "writing_01",
+      "question_number": null,
+      "section": "Expresión escrita",
+      "section_en": "Written expression",
+      "question_type": "open_ended",
+      "question_text": "Please, tell us about your most recent vacation in 10-15 lines.",
+      "min_lines": 10,
+      "max_lines": 15,
+      "points": 0,
+      "notes": "Not part of the /35 score. Needs manual review by a teacher to confirm/refine placement."
+    }
+  ]
+}

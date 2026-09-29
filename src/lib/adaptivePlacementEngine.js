@@ -57,6 +57,88 @@ export function evaluatePlacementAttempt(currentLevel, score) {
 }
 
 /**
+ * Evaluates placement score for Spanish (out of 35) according to IELE Scoring Bands:
+ * 0 - 12: A1-A2 (Beginner)
+ * 13 - 24: B1-B2 (Intermediate)
+ * 25 - 35: C1-C2 (Advanced/Proficient)
+ */
+export function evaluateSpanishPlacementAttempt(score) {
+  let finalLevel = 'A2';
+  let bandLabel = 'A1-A2';
+  let message = '';
+
+  if (score <= 12) {
+    finalLevel = score <= 6 ? 'A1' : 'A2';
+    bandLabel = 'A1-A2 (Principiante / Elementat)';
+    message = `Puntuación: ${score}/35. Nivel asignado: ${finalLevel} (Banda A1-A2).`;
+  } else if (score <= 24) {
+    finalLevel = score <= 18 ? 'B1' : 'B2';
+    bandLabel = 'B1-B2 (Intermedio / Independiente)';
+    message = `Puntuación: ${score}/35. Nivel asignado: ${finalLevel} (Banda B1-B2).`;
+  } else {
+    finalLevel = score <= 30 ? 'C1' : 'C2';
+    bandLabel = 'C1-C2 (Avanzado / Dominio Eficaz)';
+    message = `Puntuación: ${score}/35. Nivel asignado: ${finalLevel} (Banda C1-C2).`;
+  }
+
+  return {
+    action: 'CONFIRMED',
+    finalLevel,
+    bandLabel,
+    message
+  };
+}
+
+/**
+ * Evaluates placement score for German (out of 50) per Harrington House Einstufungstest bands:
+ * 45-50: C1/C2 | 35-44: B2 | 25-34: B1 | 15-24: A2 | 0-14: A1
+ */
+export function evaluateGermanPlacementAttempt(score) {
+  let finalLevel = 'A1';
+  let bandLabel = '';
+  let message = '';
+
+  if (score >= 45) {
+    finalLevel = score >= 48 ? 'C2' : 'C1';
+    bandLabel = 'C1/C2 (Fortgeschrittene Sprachkenntnisse)';
+    message = `Ergebnis: ${score}/50. Einstufung: ${finalLevel} (Band C1/C2).`;
+  } else if (score >= 35) {
+    finalLevel = 'B2';
+    bandLabel = 'B2 (Selbstständige Sprachverwendung)';
+    message = `Ergebnis: ${score}/50. Einstufung: ${finalLevel} (Band B2).`;
+  } else if (score >= 25) {
+    finalLevel = 'B1';
+    bandLabel = 'B1 (Fortgeschrittene Grundkenntnisse)';
+    message = `Ergebnis: ${score}/50. Einstufung: ${finalLevel} (Band B1).`;
+  } else if (score >= 15) {
+    finalLevel = 'A2';
+    bandLabel = 'A2 (Elementare Sprachverwendung)';
+    message = `Ergebnis: ${score}/50. Einstufung: ${finalLevel} (Band A2).`;
+  } else {
+    finalLevel = 'A1';
+    bandLabel = 'A1 (Anfänger)';
+    message = `Ergebnis: ${score}/50. Einstufung: ${finalLevel} (Band A1).`;
+  }
+
+  return {
+    action: 'CONFIRMED',
+    finalLevel,
+    bandLabel,
+    message
+  };
+}
+
+export function evaluatePlacementAttemptBySubject(subject, currentLevel, score) {
+  if (subject === 'spanish') {
+    return evaluateSpanishPlacementAttempt(score);
+  }
+  if (subject === 'german') {
+    return evaluateGermanPlacementAttempt(score);
+  }
+  return evaluatePlacementAttempt(currentLevel, score);
+}
+
+/**
  * Generates unique verification certificate code e.g. HH-2026-8942
  */
 export function generateCertificateCode() {

@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronRight, ChevronLeft, CheckCircle, AlertCircle, BookOpen, HelpCircle } from 'lucide-react';
-import { evaluatePlacementAttempt, LEVEL_LABELS } from '../../lib/adaptivePlacementEngine.js';
+import { evaluatePlacementAttemptBySubject, LEVEL_LABELS } from '../../lib/adaptivePlacementEngine.js';
 
 export default function PlacementQuizEngine({ 
   currentLevel, 
   questions, 
+  subjectLanguage = 'english',
   onAttemptComplete, 
   onQuestionChange,
   isRtl 
@@ -69,7 +70,7 @@ export default function PlacementQuizEngine({
       }
     });
 
-    const evalResult = evaluatePlacementAttempt(currentLevel, score);
+    const evalResult = evaluatePlacementAttemptBySubject(subjectLanguage, currentLevel, score);
     setEvaluationModal({
       ...evalResult,
       score,
@@ -218,21 +219,30 @@ export default function PlacementQuizEngine({
             </div>
           </div>
 
-          {/* Reading Context / Prompt (If available) */}
-          {currentQ.context && (
+          {/* Reading Passage / Context Box (If available) */}
+          {(currentQ.passage || currentQ.context) && (
             <div style={{
-              background: 'var(--cream)',
-              borderLeft: isRtl ? 'none' : '4px solid var(--gold)',
-              borderRight: isRtl ? '4px solid var(--gold)' : 'none',
-              padding: '1rem 1.25rem',
-              borderRadius: '4px',
+              background: '#F8FAFC',
+              border: '1px solid #CBD5E1',
+              borderLeft: isRtl ? '1px solid #CBD5E1' : '4px solid var(--gold)',
+              borderRight: isRtl ? '4px solid var(--gold)' : '1px solid #CBD5E1',
+              padding: '1.25rem 1.5rem',
+              borderRadius: '6px',
               marginBottom: '1.5rem',
               fontSize: '0.92rem',
-              color: 'var(--ink)',
-              fontStyle: 'italic',
-              lineHeight: 1.6
+              color: 'var(--navy)',
+              lineHeight: 1.75,
+              maxHeight: '260px',
+              overflowY: 'auto'
             }}>
-              {currentQ.context}
+              {currentQ.passageTitle && (
+                <div style={{ fontWeight: 700, color: 'var(--gold)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <BookOpen size={16} /> {currentQ.passageTitle}
+                </div>
+              )}
+              <div style={{ whiteSpace: 'pre-line', fontSize: '0.9rem', color: '#334155' }}>
+                {currentQ.passage || currentQ.context}
+              </div>
             </div>
           )}
 

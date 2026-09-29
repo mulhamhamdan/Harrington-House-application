@@ -32,6 +32,7 @@ export default function AdminDashboard({
   const [searchQuery, setSearchQuery] = useState('');
   const [filterLevel, setFilterLevel] = useState('ALL');
   const [filterMode, setFilterMode] = useState('ALL');
+  const [filterLanguage, setFilterLanguage] = useState('ALL');
   const [selectedCandidateDetail, setSelectedCandidateDetail] = useState(null);
 
   // --- 2. STAFF MANAGEMENT STATE (Admin Only) ---
@@ -229,10 +230,24 @@ export default function AdminDashboard({
     }
   };
 
+  // Helper to resolve candidate exam language
+  const getCandidateLanguage = (cand) => {
+    if (cand.subject_language) return cand.subject_language.toLowerCase();
+    if (cand.total_questions === 35) return 'spanish';
+    return 'english';
+  };
+
   // --- STATS CALCULATIONS ---
   const totalStudents = candidates.length;
   const completedStudents = candidates.filter(c => c.is_completed || c.final_level).length;
   const inProgressStudents = totalStudents - completedStudents;
+
+  // Language Breakdown
+  const langCounts = { english: 0, spanish: 0, german: 0 };
+  candidates.forEach(c => {
+    const lang = getCandidateLanguage(c);
+    if (langCounts[lang] !== undefined) langCounts[lang]++;
+  });
 
   // Level Distribution Breakdown
   const levelCounts = { A1: 0, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 };
@@ -254,8 +269,10 @@ export default function AdminDashboard({
     const matchesLevel = filterLevel === 'ALL' || placedLvl === filterLevel;
     const isGroup = !!c.session_code;
     const matchesMode = filterMode === 'ALL' || (filterMode === 'GROUP' && isGroup) || (filterMode === 'WALKIN' && !isGroup);
+    const candLang = getCandidateLanguage(c);
+    const matchesLanguage = filterLanguage === 'ALL' || candLang === filterLanguage;
 
-    return matchesSearch && matchesLevel && matchesMode;
+    return matchesSearch && matchesLevel && matchesMode && matchesLanguage;
   });
 
   return (
@@ -531,6 +548,18 @@ export default function AdminDashboard({
               <Filter size={16} style={{ color: 'var(--ink-muted)' }} />
               <select 
                 className="form-input"
+                value={filterLanguage}
+                onChange={(e) => setFilterLanguage(e.target.value)}
+                style={{ width: 'auto', fontWeight: 600 }}
+              >
+                <option value="ALL">{isRtl ? 'جميع اللغات' : 'All Languages'}</option>
+                <option value="english">{isRtl ? 'الإنجليزية' : 'English'}</option>
+                <option value="spanish">{isRtl ? 'الإسبانية' : 'Spanish'}</option>
+                <option value="german">{isRtl ? 'الألمانية' : 'German'}</option>
+              </select>
+
+              <select 
+                className="form-input"
                 value={filterLevel}
                 onChange={(e) => setFilterLevel(e.target.value)}
                 style={{ width: 'auto', fontWeight: 600 }}
@@ -581,6 +610,7 @@ export default function AdminDashboard({
                     <tr style={{ background: 'var(--cream)', textAlign: isRtl ? 'right' : 'left', color: 'var(--navy)', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '2px solid var(--border)' }}>
                       <th style={{ padding: '1rem 1.25rem' }}>{isRtl ? 'اسم الطالب' : 'Candidate Name'}</th>
                       <th style={{ padding: '1rem' }}>{isRtl ? 'الهاتف' : 'Phone'}</th>
+                      <th style={{ padding: '1rem' }}>{isRtl ? 'لغة الاختبار' : 'Exam Language'}</th>
                       <th style={{ padding: '1rem' }}>{isRtl ? 'نمط الاختبار' : 'Mode / Session'}</th>
                       <th style={{ padding: '1rem' }}>{isRtl ? 'المستوى المستحق' : 'Placed Level'}</th>
                       <th style={{ padding: '1rem' }}>{isRtl ? 'الدرجة' : 'Score'}</th>
@@ -592,6 +622,7 @@ export default function AdminDashboard({
                     {filteredCandidates.map(cand => {
                       const isDone = cand.is_completed || cand.final_level;
                       const placedLvl = cand.final_level || cand.current_level || cand.initial_level || 'A2';
+                      const candLang = getCandidateLanguage(cand);
                       return (
                         <tr key={cand.id} style={{ borderBottom: '1px solid var(--border)' }}>
                           <td style={{ padding: '1rem 1.25rem', fontWeight: 600, color: 'var(--navy)' }}>
@@ -602,6 +633,21 @@ export default function AdminDashboard({
                             <span dir="ltr" style={{ unicodeBidi: 'embed', display: 'inline-block' }}>
                               {cand.student_phone}
                             </span>
+                          </td>
+                          <td style={{ padding: '1rem' }}>
+                            {candLang === 'spanish' ? (
+                              <span style={{ background: '#FEF3C7', color: '#B45309', padding: '0.25rem 0.65rem', borderRadius: '10px', fontSize: '0.75rem', fontWeight: 700, border: '1px solid #FCD34D' }}>
+                                {isRtl ? 'الإسبانية' : 'Spanish'}
+                              </span>
+                            ) : candLang === 'german' ? (
+                              <span style={{ background: '#FEE2E2', color: '#B91C1C', padding: '0.25rem 0.65rem', borderRadius: '10px', fontSize: '0.75rem', fontWeight: 700, border: '1px solid #FCA5A5' }}>
+                                {isRtl ? 'الألمانية' : 'German'}
+                              </span>
+                            ) : (
+                              <span style={{ background: '#EFF6FF', color: '#1D4ED8', padding: '0.25rem 0.65rem', borderRadius: '10px', fontSize: '0.75rem', fontWeight: 700, border: '1px solid #93C5FD' }}>
+                                {isRtl ? 'الإنجليزية' : 'English'}
+                              </span>
+                            )}
                           </td>
                           <td style={{ padding: '1rem' }}>
                             {cand.session_code ? (

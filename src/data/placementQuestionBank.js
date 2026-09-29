@@ -49,6 +49,9 @@ const formatQuestions = (dataQuestions) => {
   });
 };
 
+import { spanishPlacementQuestions } from './spanishPlacementQuestionBank';
+import { germanPlacementQuestions } from './germanPlacementQuestionBank';
+
 export const defaultPlacementQuestionBank = {
   A1: createSamplePool('A1', 'Beginner'),
   A2: formatQuestions(elementaryData.questions),
@@ -57,3 +60,10 @@ export const defaultPlacementQuestionBank = {
   C1: formatQuestions(upperIntData.questions),
   C2: createSamplePool('C2', 'Mastery')
 };
+
+export const getQuestionsForSubject = (subject = 'english', level = 'A2') => {
+  if (subject === 'spanish') return spanishPlacementQuestions;
+  if (subject === 'german') return germanPlacementQuestions;
+  return defaultPlacementQuestionBank[level] || defaultPlacementQuestionBank['A2'];
+};
+
