@@ -84,7 +84,10 @@ export default function PlacementQuizEngine({
       levelTested: currentLevel,
       score: evaluationModal.score,
       totalQuestions: evaluationModal.total,
-      evaluation: evaluationModal
+      evaluation: evaluationModal,
+      // Pass full question + answer data for error review
+      questions: questions,
+      userAnswers: { ...userAnswers }
     });
     setEvaluationModal(null);
   };

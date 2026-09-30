@@ -232,7 +232,9 @@ export default function AdminDashboard({
 
   // Helper to resolve candidate exam language
   const getCandidateLanguage = (cand) => {
+    // subject_language is now stored in DB — use it directly
     if (cand.subject_language) return cand.subject_language.toLowerCase();
+    // Legacy fallback for older records without subject_language
     if (cand.total_questions === 35) return 'spanish';
     return 'english';
   };

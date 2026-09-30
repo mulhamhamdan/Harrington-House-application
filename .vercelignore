@@ -1,0 +1,27 @@
+node_modules/
+.git/
+dist/
+build/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+Harrington_House_Backup/
+Harrington_House_Website_Articles.pdf
+Harrington_House_Website_Articles.txt
+compress_reviews.js
+extract_pdf.cjs
+extract_pdf.js
+test-invoke.js
+scripts/
+insforge-functions/
+public/review *.png
+public/review *.jpeg
+public/review *.jpg
+public/review*.png
+public/review*.jpeg
+public/review*.jpg

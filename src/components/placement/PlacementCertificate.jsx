@@ -1,16 +1,36 @@
-import React from 'react';
-import { Award, Printer, ArrowRight, ShieldCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { Award, Printer, ArrowRight, ShieldCheck, XCircle, CheckCircle, ChevronDown, ChevronUp, BookOpen, HelpCircle } from 'lucide-react';
 import { LEVEL_LABELS } from '../../lib/adaptivePlacementEngine.js';
 
-export default function PlacementCertificate({ candidateData, assessmentResult, subjectLanguage = 'english', onReset, onNavigateEnrol, isRtl, t }) {
+export default function PlacementCertificate({ candidateData, assessmentResult, reviewQuestions = [], reviewAnswers = {}, subjectLanguage = 'english', onReset, onNavigateEnrol, isRtl, t }) {
   const { studentName, studentPhone, invigilatorName, certificateCode } = candidateData;
   const { finalLevel, score, totalQuestions } = assessmentResult;
   const subjectName = subjectLanguage === 'spanish' ? 'Spanish' : subjectLanguage === 'german' ? 'German' : 'English';
   const levelInfo = LEVEL_LABELS[finalLevel] || { title: finalLevel, desc: 'Assessed CEFR Proficiency Level' };
   const percentage = Math.round((score / totalQuestions) * 100);
 
+  const [showReview, setShowReview] = useState(false);
+
+  // Build the wrong-answers list
+  const wrongAnswers = reviewQuestions.reduce((acc, q, idx) => {
+    const qId = q.id ?? idx;
+    const selected = reviewAnswers[qId];
+    const correct = (q.correctAnswer || '').toUpperCase();
+    const selectedUp = (selected || '').toUpperCase();
+    if (selected && selectedUp !== correct) {
+      acc.push({ q, selected: selectedUp, correct, idx });
+    }
+    return acc;
+  }, []);
+
   const handlePrint = () => {
+    // Set document title temporarily so the PDF filename becomes the student's name
+    const originalTitle = document.title;
+    const safeName = (studentName || 'Candidate').replace(/[^a-zA-Z0-9\u0600-\u06FF ]/g, '').trim();
+    document.title = `${safeName} - Harrington House Placement Certificate (${certificateCode})`;
     window.print();
+    // Restore original title after a short delay
+    setTimeout(() => { document.title = originalTitle; }, 2000);
   };
 
   return (
@@ -69,7 +89,7 @@ export default function PlacementCertificate({ candidateData, assessmentResult, 
         boxShadow: 'var(--shadow-lg)',
         color: 'var(--navy)',
         textAlign: 'center',
-        direction: 'ltr', // Certificates remain in standard Oxford English formatting
+        direction: 'ltr',
         boxSizing: 'border-box',
         minHeight: '820px',
         display: 'flex',
@@ -209,6 +229,188 @@ export default function PlacementCertificate({ candidateData, assessmentResult, 
         </div>
 
       </div>
+
+      {/* ─── ERROR REVIEW SECTION (Screen Only, Hidden on Print) ─── */}
+      {reviewQuestions.length > 0 && (
+        <div className="no-print" style={{ marginTop: '2rem', direction: isRtl ? 'rtl' : 'ltr' }}>
+          
+          {/* Toggle Header */}
+          <button
+            onClick={() => setShowReview(v => !v)}
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '1.1rem 1.5rem',
+              background: showReview ? 'var(--navy)' : 'var(--cream)',
+              border: '2px solid var(--navy)',
+              borderRadius: showReview ? '8px 8px 0 0' : '8px',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <div style={{
+                width: 36, height: 36, borderRadius: '50%',
+                background: wrongAnswers.length > 0 ? '#FEE2E2' : '#D1FAE5',
+                color: wrongAnswers.length > 0 ? '#DC2626' : '#059669',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+              }}>
+                {wrongAnswers.length > 0 ? <XCircle size={18} /> : <CheckCircle size={18} />}
+              </div>
+              <div style={{ textAlign: isRtl ? 'right' : 'left' }}>
+                <div style={{ fontWeight: 700, fontSize: '1rem', color: showReview ? 'white' : 'var(--navy)', fontFamily: 'var(--font-display)' }}>
+                  {isRtl ? 'مراجعة الأسئلة والإجابات الصحيحة' : 'Review Your Answers & Mistakes'}
+                </div>
+                <div style={{ fontSize: '0.8rem', color: showReview ? 'rgba(255,255,255,0.75)' : 'var(--ink-muted)', marginTop: '2px' }}>
+                  {wrongAnswers.length > 0
+                    ? (isRtl
+                      ? `أخطأت في ${wrongAnswers.length} سؤال من أصل ${reviewQuestions.length}`
+                      : `${wrongAnswers.length} incorrect out of ${reviewQuestions.length} questions`)
+                    : (isRtl ? 'أجبت على جميع الأسئلة بشكل صحيح! 🎉' : 'All answers correct! Perfect score! 🎉')}
+                </div>
+              </div>
+            </div>
+            <div style={{ color: showReview ? 'var(--gold)' : 'var(--navy)', flexShrink: 0 }}>
+              {showReview ? <ChevronUp size={22} /> : <ChevronDown size={22} />}
+            </div>
+          </button>
+
+          {/* Review Content */}
+          {showReview && (
+            <div style={{
+              border: '2px solid var(--navy)',
+              borderTop: 'none',
+              borderRadius: '0 0 8px 8px',
+              overflow: 'hidden'
+            }}>
+              {/* Score summary bar */}
+              <div style={{
+                background: 'var(--cream)',
+                padding: '0.85rem 1.5rem',
+                display: 'flex',
+                gap: '2rem',
+                flexWrap: 'wrap',
+                borderBottom: '1px solid var(--border)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600, color: '#059669' }}>
+                  <CheckCircle size={16} />
+                  {isRtl ? `إجابات صحيحة: ${score}` : `Correct: ${score}`}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600, color: '#DC2626' }}>
+                  <XCircle size={16} />
+                  {isRtl ? `إجابات خاطئة: ${wrongAnswers.length}` : `Wrong: ${wrongAnswers.length}`}
+                </div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--navy)' }}>
+                  {isRtl ? `الإجمالي: ${score} / ${reviewQuestions.length} (${percentage}%)` : `Total: ${score} / ${reviewQuestions.length} (${percentage}%)`}
+                </div>
+              </div>
+
+              {/* Question-by-question review */}
+              <div style={{ maxHeight: '600px', overflowY: 'auto' }}>
+                {reviewQuestions.map((q, idx) => {
+                  const qId = q.id ?? idx;
+                  const selected = (reviewAnswers[qId] || '').toUpperCase();
+                  const correct = (q.correctAnswer || '').toUpperCase();
+                  const isCorrect = selected && selected === correct;
+                  const isGrammar = (q.section || '').toLowerCase().includes('grammar');
+                  const bgColor = isCorrect ? '#F0FDF4' : selected ? '#FFF7F7' : '#FFFBEB';
+
+                  return (
+                    <div key={qId} style={{
+                      padding: '1.25rem 1.5rem',
+                      borderBottom: '1px solid var(--border)',
+                      background: bgColor,
+                      direction: 'ltr'
+                    }}>
+                      {/* Question header */}
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', marginBottom: '0.85rem' }}>
+                        <div style={{
+                          width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
+                          background: isCorrect ? '#D1FAE5' : selected ? '#FEE2E2' : '#FEF3C7',
+                          color: isCorrect ? '#059669' : selected ? '#DC2626' : '#D97706',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', fontWeight: 700
+                        }}>
+                          {idx + 1}
+                        </div>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+                            <span style={{
+                              display: 'inline-flex', alignItems: 'center', gap: '4px',
+                              background: isGrammar ? 'rgba(30,58,138,0.08)' : 'rgba(217,119,6,0.08)',
+                              color: isGrammar ? '#1E3A8A' : '#B45309',
+                              padding: '0.15rem 0.5rem', borderRadius: '4px', fontSize: '0.72rem', fontWeight: 600
+                            }}>
+                              {isGrammar ? <BookOpen size={11} /> : <HelpCircle size={11} />}
+                              {isGrammar ? 'Grammar' : 'Vocabulary'}
+                            </span>
+                            {isCorrect ? (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#059669', fontSize: '0.78rem', fontWeight: 700 }}>
+                                <CheckCircle size={13} /> {isRtl ? 'إجابة صحيحة' : 'Correct'}
+                              </span>
+                            ) : selected ? (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#DC2626', fontSize: '0.78rem', fontWeight: 700 }}>
+                                <XCircle size={13} /> {isRtl ? 'إجابة خاطئة' : 'Wrong'}
+                              </span>
+                            ) : (
+                              <span style={{ color: '#D97706', fontSize: '0.78rem', fontWeight: 700 }}>
+                                {isRtl ? 'لم تتم الإجابة' : 'Not answered'}
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: '0.9rem', color: 'var(--navy)', lineHeight: 1.55, fontFamily: 'var(--font-body)' }}>
+                            {q.questionText || q.cleanText}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Answer options */}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem', marginLeft: '2.5rem' }}>
+                        {Object.entries(q.options || {}).map(([key, text]) => {
+                          const isThisCorrect = key.toUpperCase() === correct;
+                          const isThisSelected = key.toUpperCase() === selected;
+                          let bg = 'var(--white)', border = '1px solid var(--border)', color = 'var(--ink)';
+                          if (isThisCorrect) { bg = '#D1FAE5'; border = '2px solid #059669'; color = '#065F46'; }
+                          else if (isThisSelected && !isCorrect) { bg = '#FEE2E2'; border = '2px solid #DC2626'; color = '#7F1D1D'; }
+
+                          return (
+                            <div key={key} style={{
+                              display: 'flex', alignItems: 'center', gap: '0.5rem',
+                              padding: '0.45rem 0.75rem', borderRadius: '6px',
+                              background: bg, border, color, fontSize: '0.83rem'
+                            }}>
+                              <span style={{
+                                width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
+                                background: isThisCorrect ? '#059669' : isThisSelected && !isCorrect ? '#DC2626' : 'var(--cream-dark)',
+                                color: (isThisCorrect || (isThisSelected && !isCorrect)) ? 'white' : 'var(--navy)',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                fontSize: '0.72rem', fontWeight: 700
+                              }}>
+                                {key}
+                              </span>
+                              <span style={{ fontWeight: isThisCorrect ? 700 : 400 }}>{text}</span>
+                              {isThisCorrect && <CheckCircle size={13} style={{ marginLeft: 'auto', color: '#059669', flexShrink: 0 }} />}
+                              {isThisSelected && !isCorrect && <XCircle size={13} style={{ marginLeft: 'auto', color: '#DC2626', flexShrink: 0 }} />}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Bottom summary */}
+              <div style={{ padding: '1rem 1.5rem', background: 'var(--cream)', textAlign: 'center', fontSize: '0.85rem', color: 'var(--ink-muted)' }}>
+                {isRtl
+                  ? 'لمعرفة المزيد حول أخطائك وتحسين مستواك، تواصل مع أساتذة هارينغتون هاوس.'
+                  : 'For personalised feedback on your mistakes, speak with a Harrington House instructor.'}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Reset / Start New Test Action (Hidden during print) */}
       <div className="no-print" style={{ textAlign: 'center', marginTop: '1.5rem' }}>

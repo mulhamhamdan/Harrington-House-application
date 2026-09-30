@@ -130,11 +130,13 @@ export default function PlacementExam({ onNavigateEnrol }) {
         .select()
         .single();
 
-      if (!error && data) {
+      if (error) {
+        console.error('Error creating candidate record:', error);
+      } else if (data) {
         setCandidateDbId(data.id);
       }
     } catch (err) {
-      console.warn('Error creating candidate record:', err);
+      console.error('Error creating candidate record (exception):', err);
     }
 
     setViewMode('TESTING');
@@ -149,7 +151,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
     setAttemptsHistory([]);
 
     try {
-      const { data } = await insforgeClient.database
+      const { data, error } = await insforgeClient.database
         .from('placement_exams')
         .insert([{
           student_name: candidateForm.studentName,
@@ -165,9 +167,13 @@ export default function PlacementExam({ onNavigateEnrol }) {
         .select()
         .single();
 
-      if (data) setCandidateDbId(data.id);
+      if (error) {
+        console.error('Error creating walk-in candidate record:', error);
+      } else if (data) {
+        setCandidateDbId(data.id);
+      }
     } catch (err) {
-      console.warn('DB record notice:', err);
+      console.error('Error creating walk-in candidate record (exception):', err);
     }
 
     setShowWalkInModal(false);
@@ -175,7 +181,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
   };
 
   // Handle completed level attempt from Quiz Engine
-  const handleAttemptComplete = async ({ levelTested, score, totalQuestions, evaluation }) => {
+  const handleAttemptComplete = async ({ levelTested, score, totalQuestions, evaluation, questions: attemptQuestions, userAnswers: attemptAnswers }) => {
     const newAttempt = {
       level: levelTested,
       score,
@@ -210,16 +216,20 @@ export default function PlacementExam({ onNavigateEnrol }) {
         score,
         totalQuestions,
         attemptsHistory: updatedHistory,
-        certificateCode: certCode
+        certificateCode: certCode,
+        // Store questions + answers for error review page
+        reviewQuestions: attemptQuestions || [],
+        reviewAnswers: attemptAnswers || {}
       };
 
       setFinalResult(resultObj);
       setViewMode('CERTIFICATE');
 
-      // Update record in InsForge DB
+      // Update or insert the completed record in InsForge DB
       if (candidateDbId) {
+        // Normal path: update the existing in-progress record
         try {
-          await insforgeClient.database
+          const { error } = await insforgeClient.database
             .from('placement_exams')
             .update({
               final_level: evaluation.finalLevel,
@@ -227,11 +237,42 @@ export default function PlacementExam({ onNavigateEnrol }) {
               total_questions: totalQuestions,
               attempts_history: updatedHistory,
               certificate_code: certCode,
-              is_completed: true
+              is_completed: true,
+              status: 'completed'
             })
             .eq('id', candidateDbId);
+          if (error) console.error('InsForge DB update error:', error);
         } catch (err) {
-          console.warn('InsForge DB update notice:', err);
+          console.error('InsForge DB update exception:', err);
+        }
+      } else {
+        // Fallback path: initial insert failed, so insert a complete record directly on finish
+        try {
+          const { data, error } = await insforgeClient.database
+            .from('placement_exams')
+            .insert([{
+              student_name: candidateForm.studentName,
+              student_phone: candidateForm.studentPhone,
+              student_email: candidateForm.studentEmail,
+              invigilator_name: staffUser?.invigilatorName || 'Staff Invigilator',
+              initial_level: candidateForm.initialLevel || activeLevel,
+              session_code: candidateForm.sessionCode || null,
+              subject_language: subjectLanguage || 'english',
+              current_level: evaluation.finalLevel,
+              final_level: evaluation.finalLevel,
+              score,
+              total_questions: totalQuestions,
+              attempts_history: updatedHistory,
+              certificate_code: certCode,
+              is_completed: true,
+              status: 'completed'
+            }])
+            .select()
+            .single();
+          if (error) console.error('InsForge DB fallback insert error:', error);
+          else if (data) setCandidateDbId(data.id);
+        } catch (err) {
+          console.error('InsForge DB fallback insert exception:', err);
         }
       }
     }
@@ -350,6 +391,8 @@ export default function PlacementExam({ onNavigateEnrol }) {
                   certificateCode: cand.certificate_code,
                   attemptsHistory: cand.attempts_history || []
                 });
+                const candLanguage = cand.subject_language ? cand.subject_language.toLowerCase() : (cand.total_questions === 35 ? 'spanish' : 'english');
+                setSubjectLanguage(candLanguage);
                 setViewMode('CERTIFICATE');
               }}
               onCreateWalkInTest={() => setShowWalkInModal(true)}
@@ -522,6 +565,8 @@ export default function PlacementExam({ onNavigateEnrol }) {
                   certificateCode: finalResult.certificateCode
                 }}
                 assessmentResult={finalResult}
+                reviewQuestions={finalResult.reviewQuestions || []}
+                reviewAnswers={finalResult.reviewAnswers || {}}
                 subjectLanguage={subjectLanguage}
                 onReset={handleResetSession}
                 onNavigateEnrol={onNavigateEnrol}
