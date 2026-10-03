@@ -51,6 +51,7 @@ const formatQuestions = (dataQuestions) => {
 
 import { spanishPlacementQuestions } from './spanishPlacementQuestionBank';
 import { germanPlacementQuestions } from './germanPlacementQuestionBank';
+import { frenchPlacementQuestions } from './frenchPlacementQuestionBank';
 
 export const defaultPlacementQuestionBank = {
   A1: createSamplePool('A1', 'Beginner'),
@@ -64,6 +65,7 @@ export const defaultPlacementQuestionBank = {
 export const getQuestionsForSubject = (subject = 'english', level = 'A2') => {
   if (subject === 'spanish') return spanishPlacementQuestions;
   if (subject === 'german') return germanPlacementQuestions;
+  if (subject === 'french') return frenchPlacementQuestions;
   return defaultPlacementQuestionBank[level] || defaultPlacementQuestionBank['A2'];
 };
 

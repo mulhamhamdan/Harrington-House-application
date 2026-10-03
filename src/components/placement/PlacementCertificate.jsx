@@ -5,7 +5,7 @@ import { LEVEL_LABELS } from '../../lib/adaptivePlacementEngine.js';
 export default function PlacementCertificate({ candidateData, assessmentResult, reviewQuestions = [], reviewAnswers = {}, subjectLanguage = 'english', onReset, onNavigateEnrol, isRtl, t }) {
   const { studentName, studentPhone, invigilatorName, certificateCode } = candidateData;
   const { finalLevel, score, totalQuestions } = assessmentResult;
-  const subjectName = subjectLanguage === 'spanish' ? 'Spanish' : subjectLanguage === 'german' ? 'German' : 'English';
+  const subjectName = subjectLanguage === 'spanish' ? 'Spanish' : subjectLanguage === 'german' ? 'German' : subjectLanguage === 'french' ? 'French' : 'English';
   const levelInfo = LEVEL_LABELS[finalLevel] || { title: finalLevel, desc: 'Assessed CEFR Proficiency Level' };
   const percentage = Math.round((score / totalQuestions) * 100);
 

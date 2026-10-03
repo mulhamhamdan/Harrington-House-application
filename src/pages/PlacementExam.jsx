@@ -159,7 +159,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
           student_email: candidateForm.studentEmail,
           invigilator_name: staffUser?.invigilatorName || 'Reception Staff',
           initial_level: candidateForm.initialLevel,
-          subject_language: candidateForm.subjectLanguage || subjectLanguage || 'english',
+          subject_language: subjectLanguage || candidateForm.subjectLanguage || 'english',
           current_level: candidateForm.initialLevel,
           current_question_index: 0,
           is_completed: false
@@ -475,17 +475,18 @@ export default function PlacementExam({ onNavigateEnrol }) {
                     <label className="form-label">{isRtl ? 'لغة الاختبار المستهدفة' : 'Exam Target Language'}</label>
                     <select
                       className="form-input"
-                      value={candidateForm.subjectLanguage || subjectLanguage}
+                      value={subjectLanguage}
                       onChange={(e) => {
                         const val = e.target.value;
-                        setCandidateForm({...candidateForm, subjectLanguage: val});
                         setSubjectLanguage(val);
+                        setCandidateForm({...candidateForm, subjectLanguage: val});
                       }}
                       style={{ fontWeight: 600, cursor: 'pointer' }}
                     >
                       <option value="english">English (الإنجليزية)</option>
                       <option value="spanish">Español (الإسبانية)</option>
                       <option value="german">Deutsch (الألمانية)</option>
+                      <option value="french">Français (الفرنسية)</option>
                     </select>
                   </div>
 
@@ -517,8 +518,15 @@ export default function PlacementExam({ onNavigateEnrol }) {
                     </button>
                     <button type="submit" className="btn btn-gold">
                       {isRtl
-                        ? `بدء اختبار ${subjectLanguage === 'german' ? 'الألمانية' : subjectLanguage === 'spanish' ? 'الإسبانية' : 'الإنجليزية'}`
-                        : `Launch ${subjectLanguage === 'german' ? 'German' : subjectLanguage === 'spanish' ? 'Spanish' : 'English'} Test`}
+                        ? `بدء اختبار ${
+                            subjectLanguage === 'german' ? 'الألمانية' :
+                            subjectLanguage === 'spanish' ? 'الإسبانية' :
+                            subjectLanguage === 'french' ? 'الفرنسية' : 'الإنجليزية'}`
+                        : `Launch ${
+                            subjectLanguage === 'german' ? 'German' :
+                            subjectLanguage === 'spanish' ? 'Spanish' :
+                            subjectLanguage === 'french' ? 'French' : 'English'
+                          } Test`}
                     </button>
                   </div>
                 </form>

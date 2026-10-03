@@ -1,0 +1,391 @@
+{
+  "test_meta": {
+    "title": "Autoévaluation en français écrit",
+    "language": "fr",
+    "test_type": "placement / self-assessment",
+    "total_questions": 20,
+    "points_per_question": 1,
+    "total_points": 20,
+    "options_per_question": 4,
+    "sections": [
+      "Orthographe grammaticale",
+      "Orthographe d'usage",
+      "Syntaxe",
+      "Vocabulaire",
+      "Ponctuation"
+    ],
+    "questions_per_section": 4,
+    "scoring_bands": [
+      {
+        "min_score": 16,
+        "max_score": 20,
+        "cefr_level": "C1-C2",
+        "description_fr": "solide, apte à la rédaction professionnelle"
+      },
+      {
+        "min_score": 11,
+        "max_score": 15,
+        "cefr_level": "B1-B2",
+        "description_fr": "fonctionnel, avec des points précis à travailler"
+      },
+      {
+        "min_score": 6,
+        "max_score": 10,
+        "cefr_level": "A2",
+        "description_fr": "lacunes importantes, révision structurée recommandée"
+      },
+      {
+        "min_score": 0,
+        "max_score": 5,
+        "cefr_level": "A1",
+        "description_fr": "révision des bases nécessaire"
+      }
+    ],
+    "notes": "Les sections 2 à 5 demandent de repérer, parmi 4 phrases, celle qui contient une erreur (ou de choisir l'option indiquant qu'aucune erreur/qu'aucune des phrases n'est fautive). Le fichier source contenait déjà les réponses et leurs justifications, intégrées ici dans le champ 'explanation' de chaque question.",
+    "source_files": {
+      "questions_and_answers": "Test_de_Français.docx"
+    }
+  },
+  "questions": [
+    {
+      "id": "q_01",
+      "question_number": 1,
+      "section": "Orthographe grammaticale",
+      "question_type": "fill_blank_choice",
+      "question_text": "Cette firme ___ près de 500 personnes.",
+      "options": {
+        "A": "emploit",
+        "B": "emploi",
+        "C": "emploie",
+        "D": "Aucune de ces réponses"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "emploie",
+      "points": 1,
+      "explanation": "Verbe employer au présent, 3e personne du singulier. Les verbes en -er prennent -e, pas -t ni -s."
+    },
+    {
+      "id": "q_02",
+      "question_number": 2,
+      "section": "Orthographe grammaticale",
+      "question_type": "fill_blank_choice",
+      "question_text": "Je vous ___ des photocopies du rapport dès que possible.",
+      "options": {
+        "A": "ferais",
+        "B": "ferai",
+        "C": "ferez",
+        "D": "Aucune de ces réponses"
+      },
+      "correct_answer": "B",
+      "correct_answer_text": "ferai",
+      "points": 1,
+      "explanation": "Futur simple, 1re personne du singulier de faire. « Ferais » est le conditionnel, « ferez » est la 2e personne du pluriel."
+    },
+    {
+      "id": "q_03",
+      "question_number": 3,
+      "section": "Orthographe grammaticale",
+      "question_type": "fill_blank_choice",
+      "question_text": "Les documents qu'elle a ___ ont été approuvés par la direction.",
+      "options": {
+        "A": "rédigés",
+        "B": "rédigée",
+        "C": "rédigé",
+        "D": "Aucune de ces réponses"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "rédigés",
+      "points": 1,
+      "explanation": "Le participe passé s'accorde avec le complément d'objet direct placé avant le verbe (que = les documents, masculin pluriel)."
+    },
+    {
+      "id": "q_04",
+      "question_number": 4,
+      "section": "Orthographe grammaticale",
+      "question_type": "fill_blank_choice",
+      "question_text": "Ces histoires sont ___ intéressantes.",
+      "options": {
+        "A": "fort",
+        "B": "forts",
+        "C": "fortes",
+        "D": "Aucune de ces réponses"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "fort",
+      "points": 1,
+      "explanation": "Ici « fort » est un adverbe signifiant « très », donc invariable."
+    },
+    {
+      "id": "q_05",
+      "question_number": 5,
+      "section": "Orthographe d'usage",
+      "question_type": "find_spelling_error",
+      "question_text": "Trouvez la phrase où s'est glissée une erreur d'orthographe d'usage.",
+      "options": {
+        "A": "Ils ont opté pour le maintient de la ligne dure.",
+        "B": "Elle se classe parmi les meilleures de sa catégorie.",
+        "C": "Cette personne est un véritable puits de science.",
+        "D": "Aucune de ces réponses"
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Ils ont opté pour le maintient de la ligne dure.",
+      "points": 1,
+      "explanation": "« maintien » est le nom, sans t : « le maintien de la ligne dure »."
+    },
+    {
+      "id": "q_06",
+      "question_number": 6,
+      "section": "Orthographe d'usage",
+      "question_type": "find_spelling_error",
+      "question_text": "Trouvez la phrase où s'est glissée une erreur d'orthographe d'usage.",
+      "options": {
+        "A": "Les différends qui les opposent ne sont pas insurmontables.",
+        "B": "L'intervalle entre les deux séances est trop long.",
+        "C": "Nous avons reçu plusieurs plaintes à ce sujet.",
+        "D": "Il a été très convainquant lors de son discours."
+      },
+      "correct_answer": "D",
+      "correct_answer_text": "Il a été très convainquant lors de son discours.",
+      "points": 1,
+      "explanation": "« convaincant » est l'adjectif ; la forme en -qu- (convainquant) n'existe que pour le verbe/participe présent."
+    },
+    {
+      "id": "q_07",
+      "question_number": 7,
+      "section": "Orthographe d'usage",
+      "question_type": "find_spelling_error",
+      "question_text": "Trouvez la phrase où s'est glissée une erreur d'orthographe d'usage.",
+      "options": {
+        "A": "Il a été très négligent d'agir de la sorte.",
+        "B": "Il serait préférable de faire l'essai de cette voiture d'occasion.",
+        "C": "La pluspart des spectateurs ont apprécié la pièce de théâtre.",
+        "D": "Aucune de ces réponses"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "La pluspart des spectateurs ont apprécié la pièce de théâtre.",
+      "points": 1,
+      "explanation": "« la plupart » s'écrit en un mot, avec un u : « plupart »."
+    },
+    {
+      "id": "q_08",
+      "question_number": 8,
+      "section": "Orthographe d'usage",
+      "question_type": "find_spelling_error",
+      "question_text": "Trouvez la phrase où s'est glissée une erreur d'orthographe d'usage.",
+      "options": {
+        "A": "Nous apprécions qu'ils aient répondu sur-le-champ.",
+        "B": "La direction était tout à fait à l'aise avec cette décision.",
+        "C": "Elle a passé la nuit à reviser le rapport annuel.",
+        "D": "Aucune de ces réponses"
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Elle a passé la nuit à reviser le rapport annuel.",
+      "points": 1,
+      "explanation": "« réviser » prend un accent (é)."
+    },
+    {
+      "id": "q_09",
+      "question_number": 9,
+      "section": "Syntaxe",
+      "question_type": "find_syntax_error",
+      "question_text": "Trouvez la phrase qui contient une erreur de construction, s'il y a lieu.",
+      "options": {
+        "A": "Cette nouvelle, ils ne s'en attendaient vraiment pas!",
+        "B": "Elles leur viennent souvent en aide, car ils sont débutants.",
+        "C": "C'est bien de cela qu'il est question.",
+        "D": "Toutes les phrases sont bien construites."
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Cette nouvelle, ils ne s'en attendaient vraiment pas!",
+      "points": 1,
+      "explanation": "« s'attendre à » exige le pronom y : « Cette nouvelle, ils ne s'y attendaient vraiment pas! »"
+    },
+    {
+      "id": "q_10",
+      "question_number": 10,
+      "section": "Syntaxe",
+      "question_type": "find_syntax_error",
+      "question_text": "Trouvez la phrase qui contient une erreur de construction, s'il y a lieu.",
+      "options": {
+        "A": "Je prends le métro pour aller au travail et en revenir.",
+        "B": "Nous nous devons d'être attentifs et de donner le maximum jusqu'à la fin.",
+        "C": "Bien qu'elle soit fatiguée, elle a décidé de ne pas abandonner.",
+        "D": "Toutes les phrases sont bien construites."
+      },
+      "correct_answer": "D",
+      "correct_answer_text": "Toutes les phrases sont bien construites.",
+      "points": 1,
+      "explanation": "Toutes les phrases sont correctes ; chaque verbe a son propre complément."
+    },
+    {
+      "id": "q_11",
+      "question_number": 11,
+      "section": "Syntaxe",
+      "question_type": "find_syntax_error",
+      "question_text": "Trouvez la phrase qui contient une erreur de construction, s'il y a lieu.",
+      "options": {
+        "A": "Leur approche est bien différente de celle que j'utilise.",
+        "B": "Il ne vient aux réunions que lorsqu'il y est obligé.",
+        "C": "Ils nous ont convaincus de s'inscrire à ce cours.",
+        "D": "Toutes les phrases sont bien construites."
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Ils nous ont convaincus de s'inscrire à ce cours.",
+      "points": 1,
+      "explanation": "Le pronom doit correspondre au sujet de l'action : « Ils nous ont convaincus de nous inscrire à ce cours. »"
+    },
+    {
+      "id": "q_12",
+      "question_number": 12,
+      "section": "Syntaxe",
+      "question_type": "find_syntax_error",
+      "question_text": "Trouvez la phrase qui contient une erreur de construction, s'il y a lieu.",
+      "options": {
+        "A": "Il serait préférable que vous sachiez la réponse avant de le rencontrer.",
+        "B": "Il ne vient aux réunions que lorsqu'il y est obligé.",
+        "C": "Je suis certain que c'est l'auto à Pierre qui a été remorquée.",
+        "D": "Toutes les phrases sont bien construites."
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Je suis certain que c'est l'auto à Pierre qui a été remorquée.",
+      "points": 1,
+      "explanation": "« l'auto à Pierre » est une construction familière à éviter à l'écrit : « l'auto de Pierre »."
+    },
+    {
+      "id": "q_13",
+      "question_number": 13,
+      "section": "Vocabulaire",
+      "question_type": "find_vocabulary_error",
+      "question_text": "Parmi les phrases suivantes, indiquez celle qui contient une erreur de vocabulaire, s'il y a lieu.",
+      "options": {
+        "A": "L'employeur a décidé de défrayer les dépenses de voyage de ses employés.",
+        "B": "L'employeur a décidé de payer les dépenses de voyage de ses employés.",
+        "C": "L'employeur a décidé de couvrir les dépenses de voyage de ses employés.",
+        "D": "Aucune erreur de vocabulaire."
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "L'employeur a décidé de défrayer les dépenses de voyage de ses employés.",
+      "points": 1,
+      "explanation": "« Défrayer » signifie payer les frais de quelqu'un, donc il prend une personne comme complément (« défrayer les employés »). Utilisez « payer » ou « couvrir » pour les dépenses elles-mêmes."
+    },
+    {
+      "id": "q_14",
+      "question_number": 14,
+      "section": "Vocabulaire",
+      "question_type": "find_vocabulary_error",
+      "question_text": "Parmi les phrases suivantes, indiquez celle qui contient une erreur de vocabulaire, s'il y a lieu.",
+      "options": {
+        "A": "Se sentant lésée, elle veut porter plainte contre la direction.",
+        "B": "Se sentant lésée, elle veut déposer une plainte contre la direction.",
+        "C": "Se sentant lésée, elle veut loger une plainte contre la direction.",
+        "D": "Aucune erreur de vocabulaire."
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Se sentant lésée, elle veut loger une plainte contre la direction.",
+      "points": 1,
+      "explanation": "« Loger une plainte » est un anglicisme (de « to lodge a complaint »). Les formes correctes sont « porter plainte » et « déposer une plainte »."
+    },
+    {
+      "id": "q_15",
+      "question_number": 15,
+      "section": "Vocabulaire",
+      "question_type": "find_vocabulary_error",
+      "question_text": "Parmi les phrases suivantes, indiquez celle qui contient une erreur de vocabulaire, s'il y a lieu.",
+      "options": {
+        "A": "L'entrepreneur a présenté une estimation tout à fait raisonnable.",
+        "B": "L'entrepreneur a présenté une évaluation tout à fait raisonnable.",
+        "C": "L'entrepreneur a présenté une cotation tout à fait raisonnable.",
+        "D": "Aucune erreur de vocabulaire."
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "L'entrepreneur a présenté une cotation tout à fait raisonnable.",
+      "points": 1,
+      "explanation": "« Cotation » signifie cote ou cours, pas une estimation de coût. « Estimation » et « évaluation » sont acceptables."
+    },
+    {
+      "id": "q_16",
+      "question_number": 16,
+      "section": "Vocabulaire",
+      "question_type": "find_vocabulary_error",
+      "question_text": "Parmi les phrases suivantes, indiquez celle qui contient une erreur de vocabulaire, s'il y a lieu.",
+      "options": {
+        "A": "Vous courez la chance de remporter une bourse avec de tels résultats.",
+        "B": "Vous risquez de remporter une bourse avec de tels résultats.",
+        "C": "Vous augmentez vos chances de remporter une bourse avec de tels résultats.",
+        "D": "Aucune erreur de vocabulaire."
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Vous courez la chance de remporter une bourse avec de tels résultats.",
+      "points": 1,
+      "explanation": "« Courir la chance de » est un anglicisme (de « to run the chance »). Les formes correctes sont « risquer de » ou « avoir des chances de »."
+    },
+    {
+      "id": "q_17",
+      "question_number": 17,
+      "section": "Ponctuation",
+      "question_type": "find_punctuation_error",
+      "question_text": "Parmi les phrases suivantes, trouvez celle qui est ponctuée incorrectement, s'il y a lieu.",
+      "options": {
+        "A": "Ils ont acheté de nouveaux meubles : un sofa, une causeuse, etc.",
+        "B": "Tout d'abord, il importe de faire le bilan des dernières réalisations.",
+        "C": "Marie joue du piano; André de la guitare.",
+        "D": "Toutes ces phrases sont ponctuées correctement."
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "Marie joue du piano; André de la guitare.",
+      "points": 1,
+      "explanation": "Quand un verbe est omis, une virgule le remplace : « Marie joue du piano, André de la guitare. »"
+    },
+    {
+      "id": "q_18",
+      "question_number": 18,
+      "section": "Ponctuation",
+      "question_type": "find_punctuation_error",
+      "question_text": "Parmi les phrases suivantes, trouvez celle qui est ponctuée incorrectement, s'il y a lieu.",
+      "options": {
+        "A": "Elle lui a demandé s'il avait l'intention de porter plainte?",
+        "B": "« Je n'ai rien à déclarer », a affirmé le premier ministre.",
+        "C": "Ils ont l'habitude d'aller à leur chalet toutes les fins de semaine.",
+        "D": "Toutes ces phrases sont ponctuées correctement."
+      },
+      "correct_answer": "A",
+      "correct_answer_text": "Elle lui a demandé s'il avait l'intention de porter plainte?",
+      "points": 1,
+      "explanation": "C'est une question indirecte, elle se termine donc par un point : « ...s'il avait l'intention de porter plainte. »"
+    },
+    {
+      "id": "q_19",
+      "question_number": 19,
+      "section": "Ponctuation",
+      "question_type": "find_punctuation_error",
+      "question_text": "Parmi les phrases suivantes, trouvez celle qui est ponctuée incorrectement, s'il y a lieu.",
+      "options": {
+        "A": "Il serait difficile de faire mieux, n'est-ce pas?",
+        "B": "Quelle chance! il a gagné alors qu'il n'avait acheté qu'un billet.",
+        "C": "C'est pourquoi, il est important de prendre du recul avant de procéder.",
+        "D": "Toutes ces phrases sont ponctuées correctement."
+      },
+      "correct_answer": "C",
+      "correct_answer_text": "C'est pourquoi, il est important de prendre du recul avant de procéder.",
+      "points": 1,
+      "explanation": "Il n'y a pas de virgule après « C'est pourquoi » : « C'est pourquoi il est important de prendre du recul... »"
+    },
+    {
+      "id": "q_20",
+      "question_number": 20,
+      "section": "Ponctuation",
+      "question_type": "find_punctuation_error",
+      "question_text": "Parmi les phrases suivantes, trouvez celle qui est ponctuée incorrectement, s'il y a lieu.",
+      "options": {
+        "A": "Sa collègue, avec qui il travaille depuis cinq ans, a reçu une promotion.",
+        "B": "L'enseignant lui a demandé : « As-tu vraiment compris l'explication? »",
+        "C": "Nous sommes arrivés en retard : il y avait une congestion.",
+        "D": "Toutes ces phrases sont ponctuées correctement."
+      },
+      "correct_answer": "D",
+      "correct_answer_text": "Toutes ces phrases sont ponctuées correctement.",
+      "points": 1,
+      "explanation": "Toutes les phrases sont correctement ponctuées."
+    }
+  ]
+}

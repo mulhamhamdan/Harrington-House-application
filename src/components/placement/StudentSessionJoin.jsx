@@ -64,7 +64,7 @@ export default function StudentSessionJoin({
         sessionCode: data.session_code,
         sessionTitle: data.title,
         invigilatorName: data.invigilator_name,
-        initialLevel: subjectLanguage === 'spanish' ? 'A2' : (selectedLevel || data.default_level || 'A2'),
+        initialLevel: (subjectLanguage === 'english') ? (selectedLevel || data.default_level || 'A2') : 'A2',
         subjectLanguage: subjectLanguage,
         studentName: studentName.trim(),
         studentPhone: studentPhone.trim(),
@@ -164,21 +164,19 @@ export default function StudentSessionJoin({
             <label className="form-label" style={{ fontWeight: 700, color: 'var(--navy)' }}>
               {isRtl ? 'لغة الاختبار *' : 'Exam Language *'}
             </label>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={() => setSubjectLanguage('english')}
                 style={{
-                  flex: 1,
+                  flex: 1, minWidth: '80px',
                   padding: '0.65rem 0.5rem',
                   borderRadius: '8px',
                   border: subjectLanguage === 'english' ? '2px solid var(--gold)' : '2px solid var(--border)',
                   background: subjectLanguage === 'english' ? 'rgba(212,175,55,0.10)' : 'var(--white)',
                   color: subjectLanguage === 'english' ? 'var(--navy)' : 'var(--ink-muted)',
                   fontWeight: subjectLanguage === 'english' ? 700 : 500,
-                  cursor: 'pointer',
-                  fontSize: '0.9rem',
-                  transition: 'all 0.2s'
+                  cursor: 'pointer', fontSize: '0.9rem', transition: 'all 0.2s'
                 }}
               >
                 English
@@ -187,16 +185,14 @@ export default function StudentSessionJoin({
                 type="button"
                 onClick={() => setSubjectLanguage('spanish')}
                 style={{
-                  flex: 1,
+                  flex: 1, minWidth: '80px',
                   padding: '0.65rem 0.5rem',
                   borderRadius: '8px',
                   border: subjectLanguage === 'spanish' ? '2px solid var(--gold)' : '2px solid var(--border)',
                   background: subjectLanguage === 'spanish' ? 'rgba(212,175,55,0.10)' : 'var(--white)',
                   color: subjectLanguage === 'spanish' ? 'var(--navy)' : 'var(--ink-muted)',
                   fontWeight: subjectLanguage === 'spanish' ? 700 : 500,
-                  cursor: 'pointer',
-                  fontSize: '0.9rem',
-                  transition: 'all 0.2s'
+                  cursor: 'pointer', fontSize: '0.9rem', transition: 'all 0.2s'
                 }}
               >
                 Español
@@ -205,19 +201,33 @@ export default function StudentSessionJoin({
                 type="button"
                 onClick={() => setSubjectLanguage('german')}
                 style={{
-                  flex: 1,
+                  flex: 1, minWidth: '80px',
                   padding: '0.65rem 0.5rem',
                   borderRadius: '8px',
                   border: subjectLanguage === 'german' ? '2px solid var(--gold)' : '2px solid var(--border)',
                   background: subjectLanguage === 'german' ? 'rgba(212,175,55,0.10)' : 'var(--white)',
                   color: subjectLanguage === 'german' ? 'var(--navy)' : 'var(--ink-muted)',
                   fontWeight: subjectLanguage === 'german' ? 700 : 500,
-                  cursor: 'pointer',
-                  fontSize: '0.9rem',
-                  transition: 'all 0.2s'
+                  cursor: 'pointer', fontSize: '0.9rem', transition: 'all 0.2s'
                 }}
               >
                 Deutsch
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubjectLanguage('french')}
+                style={{
+                  flex: 1, minWidth: '80px',
+                  padding: '0.65rem 0.5rem',
+                  borderRadius: '8px',
+                  border: subjectLanguage === 'french' ? '2px solid var(--gold)' : '2px solid var(--border)',
+                  background: subjectLanguage === 'french' ? 'rgba(212,175,55,0.10)' : 'var(--white)',
+                  color: subjectLanguage === 'french' ? 'var(--navy)' : 'var(--ink-muted)',
+                  fontWeight: subjectLanguage === 'french' ? 700 : 500,
+                  cursor: 'pointer', fontSize: '0.9rem', transition: 'all 0.2s'
+                }}
+              >
+                Français
               </button>
             </div>
           </div>
@@ -344,7 +354,11 @@ export default function StudentSessionJoin({
           >
             {isVerifying 
               ? (isRtl ? 'جاري التحقق من الرمز...' : 'Verifying Code...') 
-              : (isRtl ? `بدء اختبار مستوى ${selectedLevel}` : `Launch Level ${selectedLevel} Test`)}
+              : subjectLanguage === 'english'
+                ? (isRtl ? `بدء اختبار مستوى ${selectedLevel}` : `Launch Level ${selectedLevel} Test`)
+                : (isRtl 
+                  ? `بدء اختبار ${subjectLanguage === 'french' ? 'الفرنسية' : subjectLanguage === 'german' ? 'الألمانية' : 'الإسبانية'}`
+                  : `Launch ${ subjectLanguage === 'french' ? 'French' : subjectLanguage === 'german' ? 'German' : 'Spanish'} Test`)}
             <ArrowRight size={18} className={isRtl ? 'rtl-flip' : ''} />
           </button>
 
