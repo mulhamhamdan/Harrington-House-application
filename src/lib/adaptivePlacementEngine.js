@@ -128,12 +128,53 @@ export function evaluateGermanPlacementAttempt(score) {
   };
 }
 
+/**
+ * Evaluates placement score for French (out of 20) per French Scoring Bands:
+ * 0 - 5: A1
+ * 6 - 10: A2
+ * 11 - 15: B1-B2
+ * 16 - 20: C1-C2
+ */
+export function evaluateFrenchPlacementAttempt(score) {
+  let finalLevel = 'A1';
+  let bandLabel = '';
+  let message = '';
+
+  if (score >= 16) {
+    finalLevel = score >= 19 ? 'C2' : 'C1';
+    bandLabel = 'C1-C2 (Solide, apte à la rédaction professionnelle)';
+    message = `Résultat: ${score}/20. Niveau attribué: ${finalLevel} (Bande C1-C2).`;
+  } else if (score >= 11) {
+    finalLevel = score >= 14 ? 'B2' : 'B1';
+    bandLabel = 'B1-B2 (Fonctionnel, avec des points précis à travailler)';
+    message = `Résultat: ${score}/20. Niveau attribué: ${finalLevel} (Bande B1-B2).`;
+  } else if (score >= 6) {
+    finalLevel = 'A2';
+    bandLabel = 'A2 (Lacunes importantes, révision structurée recommandée)';
+    message = `Résultat: ${score}/20. Niveau attribué: ${finalLevel} (Bande A2).`;
+  } else {
+    finalLevel = 'A1';
+    bandLabel = 'A1 (Révision des bases nécessaire)';
+    message = `Résultat: ${score}/20. Niveau attribué: ${finalLevel} (Bande A1).`;
+  }
+
+  return {
+    action: 'CONFIRMED',
+    finalLevel,
+    bandLabel,
+    message
+  };
+}
+
 export function evaluatePlacementAttemptBySubject(subject, currentLevel, score) {
   if (subject === 'spanish') {
     return evaluateSpanishPlacementAttempt(score);
   }
   if (subject === 'german') {
     return evaluateGermanPlacementAttempt(score);
+  }
+  if (subject === 'french') {
+    return evaluateFrenchPlacementAttempt(score);
   }
   return evaluatePlacementAttempt(currentLevel, score);
 }

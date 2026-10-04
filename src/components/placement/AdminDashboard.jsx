@@ -558,6 +558,7 @@ export default function AdminDashboard({
                 <option value="english">{isRtl ? 'الإنجليزية' : 'English'}</option>
                 <option value="spanish">{isRtl ? 'الإسبانية' : 'Spanish'}</option>
                 <option value="german">{isRtl ? 'الألمانية' : 'German'}</option>
+                <option value="french">{isRtl ? 'الفرنسية' : 'French'}</option>
               </select>
 
               <select 
@@ -644,6 +645,10 @@ export default function AdminDashboard({
                             ) : candLang === 'german' ? (
                               <span style={{ background: '#FEE2E2', color: '#B91C1C', padding: '0.25rem 0.65rem', borderRadius: '10px', fontSize: '0.75rem', fontWeight: 700, border: '1px solid #FCA5A5' }}>
                                 {isRtl ? 'الألمانية' : 'German'}
+                              </span>
+                            ) : candLang === 'french' ? (
+                              <span style={{ background: '#E0E7FF', color: '#3730A3', padding: '0.25rem 0.65rem', borderRadius: '10px', fontSize: '0.75rem', fontWeight: 700, border: '1px solid #A5B4FC' }}>
+                                {isRtl ? 'الفرنسية' : 'French'}
                               </span>
                             ) : (
                               <span style={{ background: '#EFF6FF', color: '#1D4ED8', padding: '0.25rem 0.65rem', borderRadius: '10px', fontSize: '0.75rem', fontWeight: 700, border: '1px solid #93C5FD' }}>
