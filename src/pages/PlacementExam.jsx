@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { defaultPlacementQuestionBank, getQuestionsForSubject } from '../data/placementQuestionBank';
 import { generateCertificateCode, CEFR_LEVELS, LEVEL_LABELS } from '../lib/adaptivePlacementEngine';
@@ -45,7 +45,13 @@ export default function PlacementExam({ onNavigateEnrol }) {
   });
 
   // Database ID for active candidate record in placement_exams
+  // useRef ensures async callbacks always read the LATEST value (avoids stale closure bug)
   const [candidateDbId, setCandidateDbId] = useState(null);
+  const candidateDbIdRef = useRef(null);
+  const setDbId = (id) => {
+    candidateDbIdRef.current = id;
+    setCandidateDbId(id);
+  };
 
   // Current Active Test State
   const [activeLevel, setActiveLevel] = useState('A2');
@@ -53,6 +59,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
 
   // Final Assessment Result
   const [finalResult, setFinalResult] = useState(null);
+  const [isSavingResult, setIsSavingResult] = useState(false);
 
   // Check URL parameters on mount (?code=HH-XXXX) -> switch to student join
   useEffect(() => {
@@ -133,7 +140,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
       if (error) {
         console.error('Error creating candidate record:', error);
       } else if (data) {
-        setCandidateDbId(data.id);
+        setDbId(data.id);
       }
     } catch (err) {
       console.error('Error creating candidate record (exception):', err);
@@ -170,7 +177,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
       if (error) {
         console.error('Error creating walk-in candidate record:', error);
       } else if (data) {
-        setCandidateDbId(data.id);
+        setDbId(data.id);
       }
     } catch (err) {
       console.error('Error creating walk-in candidate record (exception):', err);
@@ -194,7 +201,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
 
     if (evaluation.action === 'DEMOTE' || evaluation.action === 'PROMOTE') {
       setActiveLevel(evaluation.nextLevel);
-      if (candidateDbId) {
+      if (candidateDbIdRef.current) {
         try {
           await insforgeClient.database
             .from('placement_exams')
@@ -203,7 +210,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
               current_question_index: 0,
               attempts_history: updatedHistory
             })
-            .eq('id', candidateDbId);
+            .eq('id', candidateDbIdRef.current);
         } catch (err) {
           console.warn('DB level shift notice:', err);
         }
@@ -222,59 +229,75 @@ export default function PlacementExam({ onNavigateEnrol }) {
         reviewAnswers: attemptAnswers || {}
       };
 
-      setFinalResult(resultObj);
-      setViewMode('CERTIFICATE');
+      setIsSavingResult(true);
+      let saveSuccess = false;
+      let retryCount = 0;
 
-      // Update or insert the completed record in InsForge DB
-      if (candidateDbId) {
-        // Normal path: update the existing in-progress record
+      while (!saveSuccess && retryCount < 3) {
         try {
-          const { error } = await insforgeClient.database
-            .from('placement_exams')
-            .update({
-              final_level: evaluation.finalLevel,
-              score,
-              total_questions: totalQuestions,
-              attempts_history: updatedHistory,
-              certificate_code: certCode,
-              is_completed: true,
-              status: 'completed'
-            })
-            .eq('id', candidateDbId);
-          if (error) console.error('InsForge DB update error:', error);
+          if (candidateDbIdRef.current) {
+            // Normal path: update the existing in-progress record
+            const { error: updateError } = await insforgeClient.database
+              .from('placement_exams')
+              .update({
+                final_level: evaluation.finalLevel,
+                score,
+                total_questions: totalQuestions,
+                attempts_history: updatedHistory,
+                certificate_code: certCode,
+                is_completed: true,
+                status: 'completed'
+              })
+              .eq('id', candidateDbIdRef.current);
+            
+            if (updateError) throw updateError;
+            saveSuccess = true;
+          } else {
+            // Fallback path: initial insert failed, so insert a complete record directly on finish
+            const { data, error: insertError } = await insforgeClient.database
+              .from('placement_exams')
+              .insert([{
+                student_name: candidateForm.studentName,
+                student_phone: candidateForm.studentPhone,
+                student_email: candidateForm.studentEmail,
+                invigilator_name: staffUser?.invigilatorName || 'Staff Invigilator',
+                initial_level: candidateForm.initialLevel || activeLevel,
+                session_code: candidateForm.sessionCode || null,
+                subject_language: subjectLanguage || 'english',
+                current_level: evaluation.finalLevel,
+                final_level: evaluation.finalLevel,
+                score,
+                total_questions: totalQuestions,
+                attempts_history: updatedHistory,
+                certificate_code: certCode,
+                is_completed: true,
+                status: 'completed'
+              }])
+              .select()
+              .single();
+              
+            if (insertError) throw insertError;
+            if (data) setDbId(data.id);
+            saveSuccess = true;
+          }
         } catch (err) {
-          console.error('InsForge DB update exception:', err);
-        }
-      } else {
-        // Fallback path: initial insert failed, so insert a complete record directly on finish
-        try {
-          const { data, error } = await insforgeClient.database
-            .from('placement_exams')
-            .insert([{
-              student_name: candidateForm.studentName,
-              student_phone: candidateForm.studentPhone,
-              student_email: candidateForm.studentEmail,
-              invigilator_name: staffUser?.invigilatorName || 'Staff Invigilator',
-              initial_level: candidateForm.initialLevel || activeLevel,
-              session_code: candidateForm.sessionCode || null,
-              subject_language: subjectLanguage || 'english',
-              current_level: evaluation.finalLevel,
-              final_level: evaluation.finalLevel,
-              score,
-              total_questions: totalQuestions,
-              attempts_history: updatedHistory,
-              certificate_code: certCode,
-              is_completed: true,
-              status: 'completed'
-            }])
-            .select()
-            .single();
-          if (error) console.error('InsForge DB fallback insert error:', error);
-          else if (data) setCandidateDbId(data.id);
-        } catch (err) {
-          console.error('InsForge DB fallback insert exception:', err);
+          console.error(`DB Save Attempt ${retryCount + 1} failed:`, err);
+          retryCount++;
+          if (retryCount >= 3) {
+            alert(isRtl 
+              ? 'تنبيه: يوجد ضعف مفاجئ في الاتصال بالشبكة حال دون رفع النتيجة. يرجى إبلاغ مسؤول الاستقبال بتوثيق الشهادة فوراً في الدفتر.'
+              : 'Warning: Network connection dropped preventing save. Please inform reception immediately to document your result.'
+            );
+          } else {
+            // Wait 1.5s then retry
+            await new Promise(r => setTimeout(r, 1500));
+          }
         }
       }
+
+      setIsSavingResult(false);
+      setFinalResult(resultObj);
+      setViewMode('CERTIFICATE');
     }
   };
 
@@ -282,7 +305,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
     setCandidateForm({ studentName: '', studentPhone: '', studentEmail: '', initialLevel: 'A2', sessionCode: null });
     setAttemptsHistory([]);
     setFinalResult(null);
-    setCandidateDbId(null);
+    setDbId(null);
     setShowWalkInModal(false);
     setShowCreateSessionModal(false);
     setViewMode(staffUser ? 'STAFF_DASHBOARD' : 'STUDENT_JOIN');
@@ -537,29 +560,41 @@ export default function PlacementExam({ onNavigateEnrol }) {
           {/* VIEW 4: ACTIVE 1-BY-1 ADAPTIVE EXAM */}
           {viewMode === 'TESTING' && (
             <div>
-              <PlacementQuizEngine
-                key={`${subjectLanguage}_${activeLevel}`}
-                currentLevel={activeLevel}
-                subjectLanguage={subjectLanguage}
-                questions={currentQuestions}
-                onAttemptComplete={handleAttemptComplete}
-                onQuestionChange={async (newIndex) => {
-                  if (candidateDbId) {
-                    try {
-                      await insforgeClient.database
-                        .from('placement_exams')
-                        .update({
-                          current_question_index: newIndex,
-                          current_level: activeLevel
-                        })
-                        .eq('id', candidateDbId);
-                    } catch (err) {
-                      console.warn('Live progress update notice:', err);
+              {isSavingResult ? (
+                <div style={{ textAlign: 'center', padding: '5rem 2rem', background: '#fff', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0,0,0,0.05)', maxWidth: '600px', margin: '2rem auto' }}>
+                  <div className="spinner" style={{ borderColor: 'var(--gold) transparent var(--gold) transparent', width: '48px', height: '48px', borderRightColor: 'transparent', borderRadius: '50%', borderStyle: 'solid', borderWidth: '4px', animation: 'spin 1s linear infinite', margin: '0 auto 1.5rem' }}></div>
+                  <h3 style={{ color: 'var(--navy)', fontFamily: 'var(--font-display)', marginBottom: '0.5rem' }}>
+                    {isRtl ? 'جاري توثيق واعتماد النتيجة النهائية...' : 'Recording Your Official Results...'}
+                  </h3>
+                  <p style={{ color: 'var(--ink-muted)', fontSize: '0.95rem' }}>
+                    {isRtl ? 'الرجاء عدم إغلاق هذه الصفحة لتجنب ضياع بيانات الاختبار.' : 'Please do not close or refresh this page to avoid losing your test data.'}
+                  </p>
+                </div>
+              ) : (
+                <PlacementQuizEngine
+                  key={`${subjectLanguage}_${activeLevel}`}
+                  currentLevel={activeLevel}
+                  subjectLanguage={subjectLanguage}
+                  questions={currentQuestions}
+                  onAttemptComplete={handleAttemptComplete}
+                  onQuestionChange={async (newIndex) => {
+                    if (candidateDbId) {
+                      try {
+                        await insforgeClient.database
+                          .from('placement_exams')
+                          .update({
+                            current_question_index: newIndex,
+                            current_level: activeLevel
+                          })
+                          .eq('id', candidateDbId);
+                      } catch (err) {
+                        console.warn('Live progress update notice:', err);
+                      }
                     }
-                  }
-                }}
-                isRtl={isRtl}
-              />
+                  }}
+                  isRtl={isRtl}
+                />
+              )}
             </div>
           )}
 
