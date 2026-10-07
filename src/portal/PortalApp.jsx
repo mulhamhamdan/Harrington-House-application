@@ -12,6 +12,12 @@ import StudentList from './pages/students/StudentList';
 import AddStudent from './pages/students/AddStudent';
 import StudentProfile from './pages/students/StudentProfile';
 import PlacementHistory from './pages/placement/PlacementHistory';
+import TeacherList from './pages/teachers/TeacherList';
+import AddTeacher from './pages/teachers/AddTeacher';
+import TeacherProfile from './pages/teachers/TeacherProfile';
+import FinanceOverview from './pages/finance/FinanceOverview';
+import ScheduleManager from './pages/scheduling/ScheduleManager';
+import VirtualRooms from './pages/virtual-rooms/VirtualRooms';
 import ComingSoon from './pages/ComingSoon';
 
 /** Main dashboard shell — sidebar + topbar + page content */
@@ -62,25 +68,32 @@ export default function PortalApp() {
           {/* Placement Exams */}
           <Route path="placement" element={<PlacementHistory />} />
 
-          {/* ---- STAGE 3+ Modules (placeholders) ---- */}
+          {/* Stage 3: Core ERP Modules */}
           <Route path="teachers" element={
-            <RequireAuth roles={['admin']}>
-              <ComingSoon title="إدارة المعلمين" module="Teachers" />
+            <RequireAuth roles={['admin', 'receptionist']}>
+              <TeacherList />
             </RequireAuth>
           } />
+          <Route path="teachers/add" element={
+            <RequireAuth roles={['admin']}>
+              <AddTeacher />
+            </RequireAuth>
+          } />
+          <Route path="teachers/:id" element={<TeacherProfile />} />
+
           <Route path="finance" element={
             <RequireAuth roles={['admin', 'receptionist']}>
-              <ComingSoon title="إدارة الماليات" module="Finance" />
+              <FinanceOverview />
             </RequireAuth>
           } />
+
           <Route path="scheduling" element={
-            <RequireAuth roles={['admin', 'teacher']}>
-              <ComingSoon title="الجدول والحصص" module="Scheduling" />
+            <RequireAuth roles={['admin', 'teacher', 'receptionist']}>
+              <ScheduleManager />
             </RequireAuth>
           } />
-          <Route path="virtual-rooms" element={
-            <ComingSoon title="الغرف الافتراضية" module="Virtual Rooms" />
-          } />
+
+          <Route path="virtual-rooms" element={<VirtualRooms />} />
 
           {/* Catch-all */}
           <Route path="*" element={<Navigate to="dashboard" replace />} />
