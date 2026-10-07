@@ -1,0 +1,76 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { portalClient } from '../../lib/portalClient';
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);      // InsForge auth user object
+  const [profile, setProfile] = useState(null); // user_profiles row (role, name, etc.)
+  const [loading, setLoading] = useState(true);
+
+  // On mount: check if there's an active session
+  useEffect(() => {
+    let cancelled = false;
+    async function init() {
+      try {
+        const { data } = await portalClient.auth.getCurrentUser();
+        if (cancelled) return;
+        if (data?.user) {
+          setUser(data.user);
+          await loadProfile(data.user.id);
+        }
+      } catch (e) {
+        console.warn('Portal auth init error:', e);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    init();
+    return () => { cancelled = true; };
+  }, []);
+
+  async function loadProfile(authUserId) {
+    const { data } = await portalClient.database
+      .from('user_profiles')
+      .select('*')
+      .eq('auth_user_id', authUserId)
+      .maybeSingle();
+    if (data) setProfile(data);
+  }
+
+  async function signIn(email, password) {
+    const { data, error } = await portalClient.auth.signInWithPassword({ email, password });
+    if (error) return { error };
+    setUser(data.user);
+    await loadProfile(data.user.id);
+    return { data };
+  }
+
+  async function signOut() {
+    await portalClient.auth.signOut();
+    setUser(null);
+    setProfile(null);
+  }
+
+  const role = profile?.role || null;
+  const isAdmin = role === 'admin';
+  const isTeacher = role === 'teacher';
+  const isReceptionist = role === 'receptionist';
+  const isStudent = role === 'student';
+
+  return (
+    <AuthContext.Provider value={{
+      user, profile, loading, role,
+      isAdmin, isTeacher, isReceptionist, isStudent,
+      signIn, signOut, loadProfile,
+    }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+  return ctx;
+}
