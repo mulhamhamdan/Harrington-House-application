@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import {
   ArrowRight, Edit2, Save, X, User, Phone, Mail, Globe,
   Calendar, Award, ClipboardList, FileText, CheckCircle, Clock,
-  Loader2, Trash2, AlertTriangle
+  Loader2, Trash2, AlertTriangle, BookMarked, Search, ChevronLeft
 } from 'lucide-react';
 
 const LANG_MAP = { english: 'الإنجليزية', french: 'الفرنسية', german: 'الألمانية', spanish: 'الإسبانية' };
@@ -31,7 +31,7 @@ function InfoRow({ icon: Icon, label, value, ltr = false }) {
 export default function StudentProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isAdmin, isReceptionist } = useAuth();
+  const { isAdmin, isReceptionist, profile } = useAuth();
 
   const [student, setStudent] = useState(null);
   const [exams, setExams] = useState([]);
@@ -40,6 +40,53 @@ export default function StudentProfile() {
   const [editForm, setEditForm] = useState({});
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('profile'); // profile | exams | payments
+
+  // Course enrollment
+  const [showEnrollPicker, setShowEnrollPicker] = useState(false);
+  const [openGroups, setOpenGroups] = useState([]);
+  const [groupSearch, setGroupSearch] = useState('');
+  const [enrolling, setEnrolling] = useState(null); // group id being enrolled
+  const [enrollSuccess, setEnrollSuccess] = useState(null);
+
+  async function loadOpenGroups() {
+    const { data } = await portalClient.database
+      .from('course_groups')
+      .select('*, courses(title_ar, title_en, extra_fields, course_categories(slug)), academy_teachers(full_name)')
+      .eq('status', 'open')
+      .order('start_date');
+    setOpenGroups(data || []);
+  }
+
+  async function handleEnrollInGroup(group) {
+    setEnrolling(group.id);
+    try {
+      const guardianRequired = !!group.courses?.extra_fields?.guardian_required;
+      const payload = {
+        group_id: group.id,
+        student_id: student.id,
+        student_name: student.student_name || student.full_name,
+        student_phone: student.phone || '',
+        // Auto-fill guardian from emergency contact
+        guardian_name: guardianRequired ? (student.guardian_name || '') : '',
+        guardian_phone: guardianRequired ? (student.guardian_phone || '') : '',
+        status: 'confirmed',
+        payment_status: 'unpaid',
+        enrolled_by: profile?.full_name || 'موظف',
+      };
+      const { error } = await portalClient.database.from('course_enrollments').insert([payload]);
+      if (error) throw error;
+      await portalClient.database
+        .from('course_groups')
+        .update({ enrolled_count: (group.enrolled_count || 0) + 1 })
+        .eq('id', group.id);
+      setEnrollSuccess(group.id);
+      await loadOpenGroups();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setEnrolling(null);
+    }
+  }
 
   useEffect(() => {
     async function load() {
@@ -150,13 +197,22 @@ export default function StudentProfile() {
             </div>
 
             {(isAdmin || isReceptionist) && !editing && (
-              <button
-                id="edit-student-btn"
-                onClick={() => setEditing(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '0 auto', padding: '0.55rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--gold)', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', fontFamily: 'inherit' }}
-              >
-                <Edit2 size={14} /> تعديل البيانات
-              </button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <button
+                  id="edit-student-btn"
+                  onClick={() => setEditing(true)}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '0.55rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--gold)', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', fontFamily: 'inherit' }}
+                >
+                  <Edit2 size={14} /> تعديل البيانات
+                </button>
+                <button
+                  id="enroll-in-course-btn"
+                  onClick={() => { setShowEnrollPicker(true); loadOpenGroups(); setEnrollSuccess(null); }}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '0.55rem 1.25rem', background: 'var(--navy)', border: 'none', borderRadius: 8, color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem', fontFamily: 'inherit' }}
+                >
+                  <BookMarked size={14} /> تسجيل في كورس
+                </button>
+              </div>
             )}
           </div>
 
@@ -348,6 +404,103 @@ export default function StudentProfile() {
         </div>
       </div>
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+
+      {/* ── COURSE ENROLLMENT PICKER MODAL ── */}
+      {showEnrollPicker && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,19,38,0.5)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div style={{ background: 'var(--white)', borderRadius: 16, width: '100%', maxWidth: 640, maxHeight: '88vh', display: 'flex', flexDirection: 'column', boxShadow: 'var(--shadow-md)', overflow: 'hidden' }}>
+            {/* Modal header */}
+            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+              <div>
+                <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.05rem' }}>تسجيل في كورس</h3>
+                <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>اختر مجموعة من المجموعات المتاحة لتسجيل <strong>{student.student_name}</strong></p>
+              </div>
+              <button onClick={() => setShowEnrollPicker(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-muted)' }}><X size={20} /></button>
+            </div>
+
+            {/* Search */}
+            <div style={{ padding: '0.85rem 1.5rem', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
+              <div style={{ position: 'relative' }}>
+                <Search size={14} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)' }} />
+                <input
+                  type="text"
+                  placeholder="ابحث بعنوان الكورس أو اسم المجموعة..."
+                  value={groupSearch}
+                  onChange={e => setGroupSearch(e.target.value)}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '0.6rem 2.3rem 0.6rem 0.9rem', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--cream)', fontSize: '0.875rem', fontFamily: 'inherit', outline: 'none' }}
+                />
+              </div>
+            </div>
+
+            {/* Groups list */}
+            <div style={{ overflowY: 'auto', flex: 1, padding: '0.75rem 1.5rem' }}>
+              {openGroups.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--ink-light)' }}>
+                  <BookMarked size={32} style={{ opacity: 0.3, marginBottom: 8 }} />
+                  <p style={{ margin: 0 }}>لا توجد مجموعات مفتوحة حالياً</p>
+                </div>
+              ) : (
+                openGroups
+                  .filter(g => {
+                    if (!groupSearch.trim()) return true;
+                    const q = groupSearch.toLowerCase();
+                    return g.group_name?.toLowerCase().includes(q) || g.courses?.title_ar?.toLowerCase().includes(q) || g.courses?.title_en?.toLowerCase().includes(q);
+                  })
+                  .map(g => {
+                    const done = enrollSuccess === g.id;
+                    const busy = enrolling === g.id;
+                    const pct = g.max_students > 0 ? Math.round((g.enrolled_count || 0) / g.max_students * 100) : 0;
+                    const DAYS_AR = { sunday:'الأحد', monday:'الاثنين', tuesday:'الثلاثاء', wednesday:'الأربعاء', thursday:'الخميس', friday:'الجمعة', saturday:'السبت' };
+                    return (
+                      <div key={g.id} style={{ background: done ? 'rgba(22,163,74,0.05)' : 'var(--cream)', border: `1px solid ${done ? 'rgba(22,163,74,0.3)' : 'var(--border)'}`, borderRadius: 12, padding: '1rem', marginBottom: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '0.95rem', marginBottom: 2 }}>
+                            {g.courses?.title_ar || 'كورس'}
+                          </div>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginBottom: 4 }}>
+                            {g.group_name}
+                            {g.academy_teachers?.full_name && <span> · {g.academy_teachers.full_name}</span>}
+                          </div>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--ink-light)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                            {g.days_of_week?.length > 0 && <span>{g.days_of_week.map(d => DAYS_AR[d] || d).join('، ')}{g.session_time ? ` ${g.session_time.slice(0,5)}` : ''}</span>}
+                            {g.start_date && <span>البدء: {new Date(g.start_date).toLocaleDateString('ar-DZ')}</span>}
+                            {g.price > 0 && <span style={{ fontWeight: 700, color: 'var(--gold)' }}>{parseFloat(g.price).toLocaleString()} {g.currency}</span>}
+                          </div>
+                          {/* Capacity bar */}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                            <div style={{ flex: 1, height: 5, background: '#e5e7eb', borderRadius: 100, overflow: 'hidden' }}>
+                              <div style={{ width: `${pct}%`, height: '100%', background: pct >= 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : '#16a34a', borderRadius: 100 }} />
+                            </div>
+                            <span style={{ fontSize: '0.72rem', color: 'var(--ink-light)', whiteSpace: 'nowrap' }}>{g.enrolled_count || 0}/{g.max_students}</span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => !done && handleEnrollInGroup(g)}
+                          disabled={done || busy || pct >= 100}
+                          style={{
+                            padding: '0.55rem 1.1rem', borderRadius: 8, border: 'none', cursor: done || pct >= 100 ? 'default' : 'pointer',
+                            fontFamily: 'inherit', fontWeight: 700, fontSize: '0.82rem', flexShrink: 0,
+                            background: done ? 'rgba(22,163,74,0.1)' : pct >= 100 ? '#f1f5f9' : 'var(--gold)',
+                            color: done ? '#16a34a' : pct >= 100 ? '#94a3b8' : '#fff',
+                            opacity: busy ? 0.7 : 1,
+                          }}
+                        >
+                          {done ? (
+                            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><CheckCircle size={14} /> تم التسجيل</span>
+                          ) : pct >= 100 ? 'ممتلئة' : busy ? 'جاري...' : 'سجّل هنا'}
+                        </button>
+                      </div>
+                    );
+                  })
+              )}
+            </div>
+
+            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border)', textAlign: 'left', flexShrink: 0 }}>
+              <button onClick={() => setShowEnrollPicker(false)} style={{ padding: '0.6rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>إغلاق</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

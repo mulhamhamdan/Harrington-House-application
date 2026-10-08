@@ -18,6 +18,10 @@ import TeacherProfile from './pages/teachers/TeacherProfile';
 import FinanceOverview from './pages/finance/FinanceOverview';
 import ScheduleManager from './pages/scheduling/ScheduleManager';
 import VirtualRooms from './pages/virtual-rooms/VirtualRooms';
+import CourseList from './pages/courses/CourseList';
+import CreateCourse from './pages/courses/CreateCourse';
+import CourseProfile from './pages/courses/CourseProfile';
+import CourseGroupDetail from './pages/courses/CourseGroupDetail';
 import ComingSoon from './pages/ComingSoon';
 
 /** Main dashboard shell — sidebar + topbar + page content */
@@ -94,6 +98,16 @@ export default function PortalApp() {
           } />
 
           <Route path="virtual-rooms" element={<VirtualRooms />} />
+
+          {/* Course Management */}
+          <Route path="courses" element={<CourseList />} />
+          <Route path="courses/create" element={
+            <RequireAuth roles={['admin', 'receptionist']}>
+              <CreateCourse />
+            </RequireAuth>
+          } />
+          <Route path="courses/:id" element={<CourseProfile />} />
+          <Route path="courses/:id/groups/:gid" element={<CourseGroupDetail />} />
 
           {/* Catch-all */}
           <Route path="*" element={<Navigate to="dashboard" replace />} />

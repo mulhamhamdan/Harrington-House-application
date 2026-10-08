@@ -1447,6 +1447,11 @@ a:hover {
 /* ==========================================================================
    OFFICIAL PLACEMENT CERTIFICATE SINGLE-PAGE PRINT & PDF STYLES
    ========================================================================== */
+/* Utility: Elements visible only when printing */
+.print-only {
+  display: none !important;
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -1499,6 +1504,11 @@ a:hover {
 
   .printable-receipt-container .no-print {
     display: none !important;
+  }
+
+  .print-only {
+    display: grid !important;
+    visibility: visible !important;
   }
 
   .certificate-print-container {

@@ -1,0 +1,392 @@
+import React, { useEffect, useState } from 'react';
+import { portalClient } from '../../../lib/portalClient';
+import { useAuth } from '../../context/AuthContext';
+import { useParams, useNavigate } from 'react-router-dom';
+import {
+  ChevronLeft, Plus, Users, Calendar, DollarSign, Clock,
+  Edit2, BookMarked, X, Check, AlertCircle, Layers
+} from 'lucide-react';
+
+const DAYS_AR = { sunday:'الأحد', monday:'الاثنين', tuesday:'الثلاثاء', wednesday:'الأربعاء', thursday:'الخميس', friday:'الجمعة', saturday:'السبت' };
+const STATUS_CFG = {
+  draft:  { label: 'مسودة',   bg: '#f1f5f9', color: '#64748b', border: '#cbd5e1' },
+  open:   { label: 'مفتوح',   bg: '#f0fdf4', color: '#16a34a', border: '#bbf7d0' },
+  full:   { label: 'ممتلئ',   bg: '#fff7ed', color: '#ea580c', border: '#fed7aa' },
+  closed: { label: 'مغلق',    bg: '#fef2f2', color: '#dc2626', border: '#fecaca' },
+};
+const ENROLL_STATUS = {
+  pending:   { label:'بانتظار التأكيد', color:'#f59e0b' },
+  confirmed: { label:'مؤكد',             color:'#16a34a' },
+  cancelled: { label:'ملغى',             color:'#ef4444' },
+};
+const PAY_STATUS = {
+  unpaid:  { label:'لم يُدفع', color:'#ef4444' },
+  partial: { label:'دفع جزئي', color:'#f59e0b' },
+  paid:    { label:'مدفوع',    color:'#16a34a' },
+};
+
+const IS = {
+  width: '100%', boxSizing: 'border-box',
+  padding: '0.65rem 0.9rem', borderRadius: 8,
+  border: '1px solid var(--border)', background: 'var(--cream)',
+  fontSize: '0.875rem', fontFamily: "'Cairo','Segoe UI',sans-serif", outline: 'none',
+};
+
+const DAYS_ALL = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+
+export default function CourseProfile() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { profile } = useAuth();
+  const canManage = ['admin', 'receptionist'].includes(profile?.role);
+
+  const [course, setCourse] = useState(null);
+  const [groups, setGroups] = useState([]);
+  const [teachers, setTeachers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('groups'); // 'groups' | 'enrollments'
+  const [allEnrollments, setAllEnrollments] = useState([]);
+
+  // Modals
+  const [showAddGroup, setShowAddGroup] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState(null);  // for enrollment modal
+  const [savingGroup, setSavingGroup] = useState(false);
+  const [groupForm, setGroupForm] = useState({
+    group_name: '', teacher_id: '',
+    start_date: '', end_date: '',
+    days_of_week: [], session_time: '', session_duration_hours: 1.5,
+    total_sessions: '', location: '',
+    min_students: 3, max_students: 15,
+    enrollment_deadline: '',
+    price: '', currency: 'DZD',
+    installment_available: false, registration_fee: '',
+    status: 'open',
+  });
+
+  async function load() {
+    setLoading(true);
+    try {
+      const [{ data: c }, { data: g }, { data: t }] = await Promise.all([
+        portalClient.database.from('courses')
+          .select('*, course_categories(name_ar,slug), course_subjects(name_ar)')
+          .eq('id', id).single(),
+        portalClient.database.from('course_groups')
+          .select('*, academy_teachers(full_name, specialization)')
+          .eq('course_id', id).order('start_date'),
+        portalClient.database.from('academy_teachers').select('id,full_name').eq('status','active').order('full_name'),
+      ]);
+      setCourse(c);
+      setGroups(g || []);
+      setTeachers(t || []);
+
+      // load all enrollments for this course's groups
+      const gIds = (g || []).map(x => x.id);
+      if (gIds.length > 0) {
+        const { data: enr } = await portalClient.database
+          .from('course_enrollments')
+          .select('*, course_groups(group_name)')
+          .in('group_id', gIds)
+          .order('created_at', { ascending: false });
+        setAllEnrollments(enr || []);
+      }
+    } catch (e) { console.warn(e); }
+    finally { setLoading(false); }
+  }
+
+  useEffect(() => { load(); }, [id]);
+
+  const setGF = (k, v) => setGroupForm(prev => ({ ...prev, [k]: v }));
+  const toggleDay = (day) => setGroupForm(prev => ({
+    ...prev,
+    days_of_week: prev.days_of_week.includes(day)
+      ? prev.days_of_week.filter(d => d !== day)
+      : [...prev.days_of_week, day]
+  }));
+
+  async function handleSaveGroup(e) {
+    e.preventDefault();
+    setSavingGroup(true);
+    try {
+      const payload = {
+        course_id: id,
+        teacher_id: groupForm.teacher_id || null,
+        group_name: groupForm.group_name || `مجموعة جديدة`,
+        start_date: groupForm.start_date || null,
+        end_date: groupForm.end_date || null,
+        days_of_week: groupForm.days_of_week,
+        session_time: groupForm.session_time || null,
+        session_duration_hours: parseFloat(groupForm.session_duration_hours) || 1.5,
+        total_sessions: parseInt(groupForm.total_sessions) || 0,
+        location: groupForm.location,
+        min_students: parseInt(groupForm.min_students) || 3,
+        max_students: parseInt(groupForm.max_students) || 15,
+        enrollment_deadline: groupForm.enrollment_deadline || null,
+        price: parseFloat(groupForm.price) || 0,
+        currency: groupForm.currency,
+        installment_available: groupForm.installment_available,
+        registration_fee: parseFloat(groupForm.registration_fee) || 0,
+        status: groupForm.status,
+      };
+      const { error } = await portalClient.database.from('course_groups').insert([payload]);
+      if (error) throw error;
+      setShowAddGroup(false);
+      setGroupForm({ group_name:'',teacher_id:'',start_date:'',end_date:'',days_of_week:[],session_time:'',session_duration_hours:1.5,total_sessions:'',location:'',min_students:3,max_students:15,enrollment_deadline:'',price:'',currency:'DZD',installment_available:false,registration_fee:'',status:'open' });
+      load();
+    } catch (err) { alert(err.message); }
+    finally { setSavingGroup(false); }
+  }
+
+  if (loading) return <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--ink-light)', fontFamily: "'Cairo',sans-serif" }}>جاري التحميل...</div>;
+  if (!course) return <div style={{ padding: '4rem', textAlign: 'center', color: '#ef4444', fontFamily: "'Cairo',sans-serif" }}>لم يُعثر على الكورس</div>;
+
+  const catSlug = course.course_categories?.slug;
+  const statusCfg = STATUS_CFG[course.status] || STATUS_CFG.draft;
+  const totalEnrolled = groups.reduce((a, g) => a + (g.enrolled_count || 0), 0);
+
+  return (
+    <div style={{ padding: '2rem', direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
+
+      {/* Back */}
+      <button onClick={() => navigate('/portal/courses')}
+        style={{ background: 'none', border: 'none', color: 'var(--gold)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.85rem', padding: 0, marginBottom: 16 }}>
+        <ChevronLeft size={16} /> العودة إلى الكورسات
+      </button>
+
+      {/* Course Header Card */}
+      <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 16, padding: '1.5rem 2rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-sm)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
+            <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>{course.title_ar}</h1>
+            <span style={{ padding: '3px 12px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700, background: statusCfg.bg, color: statusCfg.color, border: `1px solid ${statusCfg.border}` }}>{statusCfg.label}</span>
+          </div>
+          {course.title_en && <p style={{ margin: '0 0 6px', fontSize: '0.85rem', color: 'var(--ink-light)', direction: 'ltr' }}>{course.title_en}{course.title_fr ? ` / ${course.title_fr}` : ''}</p>}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+            {course.course_categories?.name_ar && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(0,33,71,0.06)', color: 'var(--navy)' }}>{course.course_categories.name_ar}</span>}
+            {course.course_subjects?.name_ar && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(196,149,42,0.1)', color: 'var(--gold)' }}>{course.course_subjects.name_ar}</span>}
+            {course.level && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'var(--cream)', color: 'var(--ink-muted)', border: '1px solid var(--border)' }}>{course.level}</span>}
+            {course.teaching_mode && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 600, background: 'var(--cream)', color: 'var(--ink-muted)', border: '1px solid var(--border)' }}>{course.teaching_mode === 'in_person' ? 'حضوري' : course.teaching_mode === 'online' ? 'أونلاين' : 'مدمج'}</span>}
+            {course.certificate_granted && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(22,163,74,0.08)', color: '#16a34a' }}>✓ شهادة إتمام</span>}
+          </div>
+          {course.description_short && <p style={{ margin: '10px 0 0', fontSize: '0.875rem', color: 'var(--ink-muted)', lineHeight: 1.6 }}>{course.description_short}</p>}
+        </div>
+
+        {/* KPI mini */}
+        <div style={{ display: 'flex', gap: '1.25rem', flexShrink: 0 }}>
+          {[
+            { icon: <Layers size={18} />, val: groups.length, lbl: 'مجموعة' },
+            { icon: <Users size={18} />, val: totalEnrolled, lbl: 'طالب مسجّل' },
+          ].map((k, i) => (
+            <div key={i} style={{ textAlign: 'center', background: 'var(--cream)', borderRadius: 10, padding: '0.75rem 1.25rem' }}>
+              <div style={{ color: 'var(--gold)', marginBottom: 4 }}>{k.icon}</div>
+              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--navy)', lineHeight: 1 }}>{k.val}</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600, marginTop: 2 }}>{k.lbl}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div style={{ display: 'flex', gap: 10, marginBottom: '1.25rem', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {[['groups', `المجموعات (${groups.length})`], ['enrollments', `التسجيلات (${allEnrollments.length})`]].map(([key, lbl]) => (
+            <button key={key} onClick={() => setActiveTab(key)}
+              style={{ padding: '0.65rem 1.25rem', borderRadius: 9, border: '1px solid var(--border)', background: activeTab === key ? 'var(--navy)' : 'var(--white)', color: activeTab === key ? '#fff' : 'var(--navy)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem', transition: 'all 0.15s' }}>
+              {lbl}
+            </button>
+          ))}
+        </div>
+        {canManage && activeTab === 'groups' && (
+          <button onClick={() => setShowAddGroup(true)}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.25rem', background: 'var(--gold)', border: 'none', borderRadius: 9, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>
+            <Plus size={15} /> إنشاء مجموعة جديدة
+          </button>
+        )}
+      </div>
+
+      {/* ── GROUPS TAB ── */}
+      {activeTab === 'groups' && (
+        groups.length === 0 ? (
+          <div style={{ background: 'var(--white)', border: '1px dashed var(--border)', borderRadius: 14, textAlign: 'center', padding: '3.5rem', color: 'var(--ink-light)' }}>
+            <Calendar size={36} style={{ marginBottom: 10, opacity: 0.3 }} />
+            <p style={{ margin: 0, fontWeight: 600 }}>لا توجد مجموعات بعد</p>
+            {canManage && <button onClick={() => setShowAddGroup(true)} style={{ marginTop: 14, padding: '0.6rem 1.5rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>إنشاء المجموعة الأولى</button>}
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {groups.map(g => {
+              const gStatus = STATUS_CFG[g.status] || STATUS_CFG.draft;
+              const pct = g.max_students > 0 ? Math.min(100, Math.round((g.enrolled_count || 0) / g.max_students * 100)) : 0;
+              return (
+                <div key={g.id} style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.25rem 1.5rem', boxShadow: 'var(--shadow-sm)', cursor: 'pointer', transition: 'box-shadow 0.15s' }}
+                  onClick={() => navigate(`/portal/courses/${id}/groups/${g.id}`)}
+                  onMouseEnter={e => e.currentTarget.style.boxShadow = 'var(--shadow-md)'}
+                  onMouseLeave={e => e.currentTarget.style.boxShadow = 'var(--shadow-sm)'}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.85rem', flexWrap: 'wrap', gap: 8 }}>
+                    <div>
+                      <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1rem' }}>{g.group_name || 'مجموعة غير مسماة'}</h3>
+                      {g.academy_teachers?.full_name && <p style={{ margin: '3px 0 0', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>المعلم: <strong>{g.academy_teachers.full_name}</strong></p>}
+                    </div>
+                    <span style={{ padding: '3px 12px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: gStatus.bg, color: gStatus.color, border: `1px solid ${gStatus.border}`, flexShrink: 0 }}>{gStatus.label}</span>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))', gap: '0.6rem', fontSize: '0.82rem', color: 'var(--ink-muted)', marginBottom: '1rem' }}>
+                    {g.days_of_week?.length > 0 && (
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                        <Calendar size={13} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                        {g.days_of_week.map(d => DAYS_AR[d] || d).join(' — ')}
+                        {g.session_time && ` ${g.session_time.slice(0,5)}`}
+                      </span>
+                    )}
+                    {g.start_date && <span><strong>البدء:</strong> {new Date(g.start_date).toLocaleDateString('ar-DZ')}</span>}
+                    {g.end_date && <span><strong>النهاية:</strong> {new Date(g.end_date).toLocaleDateString('ar-DZ')}</span>}
+                    {g.location && <span><strong>المكان:</strong> {g.location}</span>}
+                    {g.price > 0 && <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--navy)', fontWeight: 700 }}><DollarSign size={13} style={{ color: 'var(--gold)' }} />{parseFloat(g.price).toLocaleString()} {g.currency}</span>}
+                  </div>
+
+                  {/* Capacity bar */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ flex: 1, height: 6, background: '#e5e7eb', borderRadius: 100, overflow: 'hidden' }}>
+                      <div style={{ width: `${pct}%`, height: '100%', background: pct >= 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : '#16a34a', borderRadius: 100, transition: 'width 0.4s' }} />
+                    </div>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', whiteSpace: 'nowrap', fontWeight: 600 }}>
+                      {g.enrolled_count || 0}/{g.max_students} مقعد
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )
+      )}
+
+      {/* ── ENROLLMENTS TAB ── */}
+      {activeTab === 'enrollments' && (
+        allEnrollments.length === 0 ? (
+          <div style={{ background: 'var(--white)', border: '1px dashed var(--border)', borderRadius: 14, textAlign: 'center', padding: '3.5rem', color: 'var(--ink-light)' }}>
+            <Users size={36} style={{ marginBottom: 10, opacity: 0.3 }} />
+            <p style={{ margin: 0 }}>لا توجد تسجيلات بعد</p>
+          </div>
+        ) : (
+          <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden' }}>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                <thead>
+                  <tr style={{ background: 'var(--cream)', borderBottom: '1px solid var(--border)' }}>
+                    {['اسم الطالب', 'الهاتف', 'المجموعة', 'الحالة', 'حالة الدفع', 'تاريخ التسجيل', 'مسجّل بواسطة'].map(h => (
+                      <th key={h} style={{ padding: '0.85rem 1rem', textAlign: 'right', color: 'var(--ink-muted)', fontWeight: 600, fontSize: '0.78rem', whiteSpace: 'nowrap' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {allEnrollments.map(e => (
+                    <tr key={e.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                      <td style={{ padding: '0.85rem 1rem', fontWeight: 700, color: 'var(--navy)' }}>{e.student_name}</td>
+                      <td style={{ padding: '0.85rem 1rem', direction: 'ltr', color: 'var(--ink-muted)', fontSize: '0.82rem' }}>{e.student_phone || '—'}</td>
+                      <td style={{ padding: '0.85rem 1rem', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>{e.course_groups?.group_name || '—'}</td>
+                      <td style={{ padding: '0.85rem 1rem' }}>
+                        <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${ENROLL_STATUS[e.status]?.color}15`, color: ENROLL_STATUS[e.status]?.color, border: `1px solid ${ENROLL_STATUS[e.status]?.color}30` }}>
+                          {ENROLL_STATUS[e.status]?.label || e.status}
+                        </span>
+                      </td>
+                      <td style={{ padding: '0.85rem 1rem' }}>
+                        <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${PAY_STATUS[e.payment_status]?.color}15`, color: PAY_STATUS[e.payment_status]?.color }}>
+                          {PAY_STATUS[e.payment_status]?.label || e.payment_status}
+                        </span>
+                      </td>
+                      <td style={{ padding: '0.85rem 1rem', fontSize: '0.78rem', color: 'var(--ink-light)' }}>{e.enrollment_date ? new Date(e.enrollment_date).toLocaleDateString('ar-DZ') : '—'}</td>
+                      <td style={{ padding: '0.85rem 1rem', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>{e.enrolled_by || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )
+      )}
+
+      {/* ── ADD GROUP MODAL ── */}
+      {showAddGroup && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,19,38,0.45)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div style={{ background: 'var(--white)', borderRadius: 16, width: '100%', maxWidth: 600, maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-md)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+              <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.1rem' }}>إنشاء مجموعة جديدة</h3>
+              <button onClick={() => setShowAddGroup(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
+            </div>
+            <form onSubmit={handleSaveGroup} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>اسم المجموعة *</label>
+                  <input required style={IS} value={groupForm.group_name} onChange={e => setGF('group_name', e.target.value)} placeholder="مجموعة الاثنين صباحاً" />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المعلم</label>
+                  <select style={IS} value={groupForm.teacher_id} onChange={e => setGF('teacher_id', e.target.value)}>
+                    <option value="">اختر المعلم...</option>
+                    {teachers.map(t => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>تاريخ البداية</label>
+                  <input type="date" style={{ ...IS, direction: 'ltr' }} value={groupForm.start_date} onChange={e => setGF('start_date', e.target.value)} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>تاريخ النهاية</label>
+                  <input type="date" style={{ ...IS, direction: 'ltr' }} value={groupForm.end_date} onChange={e => setGF('end_date', e.target.value)} />
+                </div>
+              </div>
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 6 }}>أيام الأسبوع</label>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {DAYS_ALL.map(d => (
+                    <button key={d} type="button" onClick={() => toggleDay(d)}
+                      style={{ padding: '4px 12px', borderRadius: 100, fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', border: '1px solid', background: groupForm.days_of_week.includes(d) ? 'var(--navy)' : 'var(--cream)', color: groupForm.days_of_week.includes(d) ? '#fff' : 'var(--ink-muted)', borderColor: groupForm.days_of_week.includes(d) ? 'var(--navy)' : 'var(--border)' }}>
+                      {DAYS_AR[d]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>التوقيت</label>
+                  <input type="time" style={{ ...IS, direction: 'ltr' }} value={groupForm.session_time} onChange={e => setGF('session_time', e.target.value)} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>مدة الحصة (ساعة)</label>
+                  <input type="number" step="0.5" min="0.5" style={IS} value={groupForm.session_duration_hours} onChange={e => setGF('session_duration_hours', e.target.value)} />
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المكان / رابط</label>
+                  <input style={IS} value={groupForm.location} onChange={e => setGF('location', e.target.value)} placeholder="القاعة أ أو meet.google.com/..." />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>عدد الحصص</label>
+                  <input type="number" min={1} style={IS} value={groupForm.total_sessions} onChange={e => setGF('total_sessions', e.target.value)} />
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>السعر (د.ج)</label>
+                  <input type="number" min={0} style={IS} value={groupForm.price} onChange={e => setGF('price', e.target.value)} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>الحد الأقصى</label>
+                  <input type="number" min={1} style={IS} value={groupForm.max_students} onChange={e => setGF('max_students', e.target.value)} />
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
+                <button type="submit" disabled={savingGroup} style={{ flex: 1, padding: '0.75rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: savingGroup ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
+                  {savingGroup ? 'جاري الحفظ...' : 'حفظ المجموعة'}
+                </button>
+                <button type="button" onClick={() => setShowAddGroup(false)} style={{ padding: '0.75rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer' }}>إلغاء</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

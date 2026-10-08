@@ -4,14 +4,15 @@ import { useAuth } from '../context/AuthContext';
 import {
   LayoutDashboard, Users, GraduationCap, DollarSign,
   Calendar, BookOpen, LogOut, Menu, X, ChevronRight,
-  Shield, ClipboardList
+  Shield, ClipboardList, BookMarked
 } from 'lucide-react';
 
 const NAV_ITEMS = [
   { to: '/portal/dashboard', icon: LayoutDashboard, label: 'لوحة التحكم', labelEn: 'Dashboard', roles: ['admin', 'teacher', 'receptionist'] },
   { to: '/portal/students', icon: Users, label: 'إدارة الطلاب', labelEn: 'Students', roles: ['admin', 'teacher', 'receptionist'] },
   { to: '/portal/placement', icon: ClipboardList, label: 'اختبارات القبول', labelEn: 'Placement Exams', roles: ['admin', 'teacher', 'receptionist'] },
-  { to: '/portal/teachers', icon: GraduationCap, label: 'إدارة المعلمين', labelEn: 'Teachers', roles: ['admin'] },
+  { to: '/portal/courses', icon: BookMarked, label: 'إدارة الكورسات', labelEn: 'Courses', roles: ['admin', 'teacher', 'receptionist'] },
+  { to: '/portal/teachers', icon: GraduationCap, label: 'إدارة المعلمين', labelEn: 'Teachers', roles: ['admin', 'receptionist'] },
   { to: '/portal/finance', icon: DollarSign, label: 'إدارة الماليات', labelEn: 'Finance', roles: ['admin', 'receptionist'] },
   { to: '/portal/scheduling', icon: Calendar, label: 'الجدول والحصص', labelEn: 'Scheduling', roles: ['admin', 'teacher'] },
   { to: '/portal/virtual-rooms', icon: BookOpen, label: 'الغرف الافتراضية', labelEn: 'Virtual Rooms', roles: ['admin', 'teacher', 'student'] },
