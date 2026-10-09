@@ -49,6 +49,13 @@ export default function CourseProfile() {
 
   // Modals
   const [showAddGroup, setShowAddGroup] = useState(false);
+  const [showEditCourse, setShowEditCourse] = useState(false);
+  const [savingCourse, setSavingCourse] = useState(false);
+  const [editCourseForm, setEditCourseForm] = useState({
+    title_ar: '', title_en: '', title_fr: '',
+    description_short: '', description_long: '',
+    level: '', status: 'draft', teaching_mode: 'in_person', target_audience: 'adults'
+  });
   const [selectedGroup, setSelectedGroup] = useState(null);  // for enrollment modal
   const [savingGroup, setSavingGroup] = useState(false);
   const [groupForm, setGroupForm] = useState({
@@ -102,6 +109,49 @@ export default function CourseProfile() {
       ? prev.days_of_week.filter(d => d !== day)
       : [...prev.days_of_week, day]
   }));
+
+  function handleOpenEditCourse() {
+    setEditCourseForm({
+      title_ar: course.title_ar || '',
+      title_en: course.title_en || '',
+      title_fr: course.title_fr || '',
+      description_short: course.description_short || '',
+      description_long: course.description_long || '',
+      level: course.level || '',
+      status: course.status || 'draft',
+      teaching_mode: course.teaching_mode || 'in_person',
+      target_audience: course.target_audience || 'adults',
+    });
+    setShowEditCourse(true);
+  }
+
+  async function handleSaveCourse(e) {
+    e.preventDefault();
+    setSavingCourse(true);
+    try {
+      const { error } = await portalClient.database
+        .from('courses')
+        .update({
+          title_ar: editCourseForm.title_ar,
+          title_en: editCourseForm.title_en || null,
+          title_fr: editCourseForm.title_fr || null,
+          description_short: editCourseForm.description_short || null,
+          description_long: editCourseForm.description_long || null,
+          level: editCourseForm.level || null,
+          status: editCourseForm.status,
+          teaching_mode: editCourseForm.teaching_mode,
+          target_audience: editCourseForm.target_audience,
+        })
+        .eq('id', id);
+      if (error) throw error;
+      setShowEditCourse(false);
+      load();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSavingCourse(false);
+    }
+  }
 
   async function handleSaveGroup(e) {
     e.preventDefault();
@@ -170,18 +220,35 @@ export default function CourseProfile() {
           {course.description_short && <p style={{ margin: '10px 0 0', fontSize: '0.875rem', color: 'var(--ink-muted)', lineHeight: 1.6 }}>{course.description_short}</p>}
         </div>
 
-        {/* KPI mini */}
-        <div style={{ display: 'flex', gap: '1.25rem', flexShrink: 0 }}>
-          {[
-            { icon: <Layers size={18} />, val: groups.length, lbl: 'مجموعة' },
-            { icon: <Users size={18} />, val: totalEnrolled, lbl: 'طالب مسجّل' },
-          ].map((k, i) => (
-            <div key={i} style={{ textAlign: 'center', background: 'var(--cream)', borderRadius: 10, padding: '0.75rem 1.25rem' }}>
-              <div style={{ color: 'var(--gold)', marginBottom: 4 }}>{k.icon}</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--navy)', lineHeight: 1 }}>{k.val}</div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600, marginTop: 2 }}>{k.lbl}</div>
-            </div>
-          ))}
+        {/* KPI mini + Actions */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexShrink: 0 }}>
+          <div style={{ display: 'flex', gap: '0.85rem' }}>
+            {[
+              { icon: <Layers size={18} />, val: groups.length, lbl: 'مجموعة' },
+              { icon: <Users size={18} />, val: totalEnrolled, lbl: 'طالب مسجّل' },
+            ].map((k, i) => (
+              <div key={i} style={{ textAlign: 'center', background: 'var(--cream)', borderRadius: 10, padding: '0.75rem 1.25rem' }}>
+                <div style={{ color: 'var(--gold)', marginBottom: 4 }}>{k.icon}</div>
+                <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--navy)', lineHeight: 1 }}>{k.val}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600, marginTop: 2 }}>{k.lbl}</div>
+              </div>
+            ))}
+          </div>
+
+          {canManage && (
+            <button
+              onClick={handleOpenEditCourse}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                padding: '0.65rem 1.1rem', background: 'var(--cream)',
+                border: '1px solid var(--border)', borderRadius: 10,
+                color: 'var(--navy)', fontWeight: 700, cursor: 'pointer',
+                fontFamily: 'inherit', fontSize: '0.85rem'
+              }}
+            >
+              <Edit2 size={15} color="var(--gold)" /> تعديل الكورس
+            </button>
+          )}
         </div>
       </div>
 
@@ -382,6 +449,82 @@ export default function CourseProfile() {
                   {savingGroup ? 'جاري الحفظ...' : 'حفظ المجموعة'}
                 </button>
                 <button type="button" onClick={() => setShowAddGroup(false)} style={{ padding: '0.75rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer' }}>إلغاء</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── EDIT COURSE MODAL ── */}
+      {showEditCourse && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,19,38,0.45)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div style={{ background: 'var(--white)', borderRadius: 16, width: '100%', maxWidth: 550, maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-md)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+              <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.1rem' }}>تعديل بيانات الكورس</h3>
+              <button onClick={() => setShowEditCourse(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
+            </div>
+            <form onSubmit={handleSaveCourse} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>عنوان الكورس (عربي) *</label>
+                <input required style={IS} value={editCourseForm.title_ar} onChange={e => setEditCourseForm(p => ({ ...p, title_ar: e.target.value }))} />
+              </div>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>العنوان بالإنجليزية</label>
+                  <input style={{ ...IS, direction: 'ltr' }} value={editCourseForm.title_en} onChange={e => setEditCourseForm(p => ({ ...p, title_en: e.target.value }))} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>العنوان بالفرنسية</label>
+                  <input style={{ ...IS, direction: 'ltr' }} value={editCourseForm.title_fr} onChange={e => setEditCourseForm(p => ({ ...p, title_fr: e.target.value }))} />
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المستوى</label>
+                  <input style={IS} value={editCourseForm.level} onChange={e => setEditCourseForm(p => ({ ...p, level: e.target.value }))} placeholder="مثال: B1 أو مبتدئ" />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>حالة الكورس</label>
+                  <select style={IS} value={editCourseForm.status} onChange={e => setEditCourseForm(p => ({ ...p, status: e.target.value }))}>
+                    <option value="draft">مسودة</option>
+                    <option value="open">مفتوح للمجموعات</option>
+                    <option value="full">مكتمِـل</option>
+                    <option value="closed">مغلق</option>
+                  </select>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>طريقة التدريس</label>
+                  <select style={IS} value={editCourseForm.teaching_mode} onChange={e => setEditCourseForm(p => ({ ...p, teaching_mode: e.target.value }))}>
+                    <option value="in_person">حضوري</option>
+                    <option value="online">أونلاين</option>
+                    <option value="hybrid">مدمج</option>
+                  </select>
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>الفئة المستهدفة</label>
+                  <select style={IS} value={editCourseForm.target_audience} onChange={e => setEditCourseForm(p => ({ ...p, target_audience: e.target.value }))}>
+                    <option value="adults">كبار / بالغون</option>
+                    <option value="teens">مراهقون</option>
+                    <option value="kids">أطفال</option>
+                    <option value="companies">شركات</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>وصف مختصر</label>
+                <input style={IS} value={editCourseForm.description_short} onChange={e => setEditCourseForm(p => ({ ...p, description_short: e.target.value }))} />
+              </div>
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>وصف مفصل</label>
+                <textarea style={{ ...IS, minHeight: 80, resize: 'vertical' }} value={editCourseForm.description_long} onChange={e => setEditCourseForm(p => ({ ...p, description_long: e.target.value }))} />
+              </div>
+              <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
+                <button type="submit" disabled={savingCourse} style={{ flex: 1, padding: '0.75rem', background: 'var(--navy)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: savingCourse ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
+                  {savingCourse ? 'جاري الحفظ...' : 'تحديث البيانات'}
+                </button>
+                <button type="button" onClick={() => setShowEditCourse(false)} style={{ padding: '0.75rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer' }}>إلغاء</button>
               </div>
             </form>
           </div>

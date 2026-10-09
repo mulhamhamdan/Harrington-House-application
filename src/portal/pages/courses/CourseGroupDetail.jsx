@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ChevronLeft, Plus, Users, Calendar, DollarSign, Check, X, Search, UserCheck } from 'lucide-react';
+import { ChevronLeft, Plus, Users, Calendar, DollarSign, Check, X, Search, UserCheck, Edit2 } from 'lucide-react';
 
 const DAYS_AR = { sunday:'الأحد', monday:'الاثنين', tuesday:'الثلاثاء', wednesday:'الأربعاء', thursday:'الخميس', friday:'الجمعة', saturday:'السبت' };
+const DAYS_ALL = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const ENROLL_STATUS = { pending:'بانتظار التأكيد', confirmed:'مؤكد', cancelled:'ملغى' };
 const ENROLL_COLORS = { pending:'#f59e0b', confirmed:'#16a34a', cancelled:'#ef4444' };
 const PAY_STATUS = { unpaid:'لم يُدفع', partial:'دفع جزئي', paid:'مدفوع' };
@@ -24,10 +25,24 @@ export default function CourseGroupDetail() {
 
   const [group, setGroup] = useState(null);
   const [course, setCourse] = useState(null);
+  const [teachers, setTeachers] = useState([]);
   const [enrollments, setEnrollments] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Modals
   const [showEnrollModal, setShowEnrollModal] = useState(false);
+  const [showEditGroup, setShowEditGroup] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingGroupEdit, setSavingGroupEdit] = useState(false);
+
+  const [editGroupForm, setEditGroupForm] = useState({
+    group_name: '', teacher_id: '',
+    start_date: '', end_date: '',
+    days_of_week: [], session_time: '', session_duration_hours: 1.5,
+    total_sessions: '', location: '',
+    min_students: 3, max_students: 15,
+    price: '', currency: 'DZD', status: 'open',
+  });
 
   // Enrollment form
   const [eForm, setEForm] = useState({
@@ -42,14 +57,16 @@ export default function CourseGroupDetail() {
   async function load() {
     setLoading(true);
     try {
-      const [{ data: g }, { data: c }] = await Promise.all([
+      const [{ data: g }, { data: c }, { data: t }] = await Promise.all([
         portalClient.database.from('course_groups')
           .select('*, academy_teachers(full_name), courses(title_ar, extra_fields, course_categories(slug))')
           .eq('id', gid).single(),
         portalClient.database.from('courses').select('title_ar, extra_fields, course_categories(slug)').eq('id', courseId).single(),
+        portalClient.database.from('academy_teachers').select('id, full_name').eq('status','active').order('full_name'),
       ]);
       setGroup(g);
       setCourse(c);
+      setTeachers(t || []);
 
       // check if guardian is required
       const extra = (g?.courses?.extra_fields || c?.extra_fields || {});
@@ -63,6 +80,67 @@ export default function CourseGroupDetail() {
   }
 
   useEffect(() => { load(); }, [gid]);
+
+  function handleOpenEditGroup() {
+    setEditGroupForm({
+      group_name: group.group_name || '',
+      teacher_id: group.teacher_id || '',
+      start_date: group.start_date || '',
+      end_date: group.end_date || '',
+      days_of_week: group.days_of_week || [],
+      session_time: group.session_time || '',
+      session_duration_hours: group.session_duration_hours || 1.5,
+      total_sessions: group.total_sessions || '',
+      location: group.location || '',
+      min_students: group.min_students || 3,
+      max_students: group.max_students || 15,
+      price: group.price || '',
+      currency: group.currency || 'DZD',
+      status: group.status || 'open',
+    });
+    setShowEditGroup(true);
+  }
+
+  const toggleDayEdit = (day) => setEditGroupForm(prev => ({
+    ...prev,
+    days_of_week: prev.days_of_week.includes(day)
+      ? prev.days_of_week.filter(d => d !== day)
+      : [...prev.days_of_week, day]
+  }));
+
+  async function handleSaveGroupEdit(e) {
+    e.preventDefault();
+    setSavingGroupEdit(true);
+    try {
+      const payload = {
+        group_name: editGroupForm.group_name,
+        teacher_id: editGroupForm.teacher_id || null,
+        start_date: editGroupForm.start_date || null,
+        end_date: editGroupForm.end_date || null,
+        days_of_week: editGroupForm.days_of_week,
+        session_time: editGroupForm.session_time || null,
+        session_duration_hours: parseFloat(editGroupForm.session_duration_hours) || 1.5,
+        total_sessions: parseInt(editGroupForm.total_sessions) || 0,
+        location: editGroupForm.location || null,
+        min_students: parseInt(editGroupForm.min_students) || 3,
+        max_students: parseInt(editGroupForm.max_students) || 15,
+        price: parseFloat(editGroupForm.price) || 0,
+        currency: editGroupForm.currency,
+        status: editGroupForm.status,
+      };
+      const { error } = await portalClient.database
+        .from('course_groups')
+        .update(payload)
+        .eq('id', gid);
+      if (error) throw error;
+      setShowEditGroup(false);
+      load();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSavingGroupEdit(false);
+    }
+  }
 
   // Student search autocomplete
   async function searchStudents(q) {
@@ -157,10 +235,16 @@ export default function CourseGroupDetail() {
             )}
           </div>
           {canManage && (
-            <button onClick={() => setShowEnrollModal(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.25rem', background: 'var(--gold)', border: 'none', borderRadius: 9, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>
-              <Plus size={15} /> تسجيل طالب جديد
-            </button>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button onClick={handleOpenEditGroup}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--navy)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>
+                <Edit2 size={15} color="var(--gold)" /> تعديل المجموعة والمعلم
+              </button>
+              <button onClick={() => setShowEnrollModal(true)}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.25rem', background: 'var(--gold)', border: 'none', borderRadius: 9, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>
+                <Plus size={15} /> تسجيل طالب جديد
+              </button>
+            </div>
           )}
         </div>
 
@@ -364,6 +448,101 @@ export default function CourseGroupDetail() {
                   {saving ? 'جاري التسجيل...' : 'تأكيد التسجيل'}
                 </button>
                 <button type="button" onClick={() => setShowEnrollModal(false)} style={{ padding: '0.75rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer' }}>إلغاء</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── EDIT GROUP MODAL ── */}
+      {showEditGroup && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,19,38,0.45)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div style={{ background: 'var(--white)', borderRadius: 16, width: '100%', maxWidth: 600, maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-md)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+              <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.1rem' }}>تعديل تفاصيل المجموعة والمعلم</h3>
+              <button onClick={() => setShowEditGroup(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
+            </div>
+            <form onSubmit={handleSaveGroupEdit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>اسم المجموعة *</label>
+                  <input required style={IS} value={editGroupForm.group_name} onChange={e => setEditGroupForm(p => ({ ...p, group_name: e.target.value }))} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المعلم المخصص</label>
+                  <select style={IS} value={editGroupForm.teacher_id} onChange={e => setEditGroupForm(p => ({ ...p, teacher_id: e.target.value }))}>
+                    <option value="">بدون معلم محدد حالياً</option>
+                    {teachers.map(t => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>حالة المجموعة</label>
+                  <select style={IS} value={editGroupForm.status} onChange={e => setEditGroupForm(p => ({ ...p, status: e.target.value }))}>
+                    <option value="open">مفتوحة للتسجيل</option>
+                    <option value="full">مكتمِـلة</option>
+                    <option value="closed">مغلقة / انتهت</option>
+                    <option value="draft">مسودة</option>
+                  </select>
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المكان / رابط</label>
+                  <input style={IS} value={editGroupForm.location} onChange={e => setEditGroupForm(p => ({ ...p, location: e.target.value }))} placeholder="القاعة 101 أو Google Meet" />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>تاريخ البداية</label>
+                  <input type="date" style={{ ...IS, direction: 'ltr' }} value={editGroupForm.start_date} onChange={e => setEditGroupForm(p => ({ ...p, start_date: e.target.value }))} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>تاريخ النهاية</label>
+                  <input type="date" style={{ ...IS, direction: 'ltr' }} value={editGroupForm.end_date} onChange={e => setEditGroupForm(p => ({ ...p, end_date: e.target.value }))} />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 6 }}>أيام الأسبوع</label>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {DAYS_ALL.map(d => (
+                    <button key={d} type="button" onClick={() => toggleDayEdit(d)}
+                      style={{ padding: '4px 12px', borderRadius: 100, fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', border: '1px solid', background: editGroupForm.days_of_week.includes(d) ? 'var(--navy)' : 'var(--cream)', color: editGroupForm.days_of_week.includes(d) ? '#fff' : 'var(--ink-muted)', borderColor: editGroupForm.days_of_week.includes(d) ? 'var(--navy)' : 'var(--border)' }}>
+                      {DAYS_AR[d]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>التوقيت</label>
+                  <input type="time" style={{ ...IS, direction: 'ltr' }} value={editGroupForm.session_time} onChange={e => setEditGroupForm(p => ({ ...p, session_time: e.target.value }))} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>مدة الحصة (ساعة)</label>
+                  <input type="number" step="0.5" min="0.5" style={IS} value={editGroupForm.session_duration_hours} onChange={e => setEditGroupForm(p => ({ ...p, session_duration_hours: e.target.value }))} />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>السعر (د.ج)</label>
+                  <input type="number" min={0} style={IS} value={editGroupForm.price} onChange={e => setEditGroupForm(p => ({ ...p, price: e.target.value }))} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>الحد الأقصى للطلاب</label>
+                  <input type="number" min={1} style={IS} value={editGroupForm.max_students} onChange={e => setEditGroupForm(p => ({ ...p, max_students: e.target.value }))} />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
+                <button type="submit" disabled={savingGroupEdit} style={{ flex: 1, padding: '0.75rem', background: 'var(--navy)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: savingGroupEdit ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
+                  {savingGroupEdit ? 'جاري الحفظ...' : 'تحديث تفاصيل المجموعة'}
+                </button>
+                <button type="button" onClick={() => setShowEditGroup(false)} style={{ padding: '0.75rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer' }}>إلغاء</button>
               </div>
             </form>
           </div>
