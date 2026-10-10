@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { portalClient } from '../../lib/portalClient';
+import { useLanguage } from '../../context/LanguageContext';
 import { Users, GraduationCap, DollarSign, ClipboardList, TrendingUp, CheckCircle, AlertCircle, Clock } from 'lucide-react';
 
-function StatCard({ icon: Icon, label, value, sub, color = '#c4952a', trend }) {
+function StatCard({ icon: Icon, label, value, sub, color = '#c4952a', trend, isRtl, language }) {
   return (
     <div style={{
       background: 'var(--white)',
@@ -16,7 +17,7 @@ function StatCard({ icon: Icon, label, value, sub, color = '#c4952a', trend }) {
     onMouseEnter={e => { e.currentTarget.style.borderColor = color; e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = 'var(--shadow-md)'; }}
     onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'var(--shadow-sm)'; }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', direction: 'rtl' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span style={{ color: 'var(--ink-muted)', fontSize: '0.85rem', fontWeight: 600, fontFamily: 'var(--font-ui)', textTransform: 'uppercase' }}>{label}</span>
         <div style={{
           width: 42, height: 42, borderRadius: 10,
@@ -26,15 +27,15 @@ function StatCard({ icon: Icon, label, value, sub, color = '#c4952a', trend }) {
           <Icon size={20} color={color} />
         </div>
       </div>
-      <div style={{ direction: 'rtl' }}>
+      <div>
         <div style={{ color: 'var(--navy)', fontWeight: 800, fontSize: '2.2rem', lineHeight: 1, fontFamily: 'var(--font-display)' }}>{value}</div>
         {sub && <div style={{ color: 'var(--ink-light)', fontSize: '0.78rem', marginTop: 4 }}>{sub}</div>}
       </div>
       {trend !== undefined && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, direction: 'rtl' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <TrendingUp size={13} color={trend >= 0 ? '#4ade80' : '#f87171'} />
           <span style={{ color: trend >= 0 ? '#4ade80' : '#f87171', fontSize: '0.75rem' }}>
-            {trend >= 0 ? '+' : ''}{trend}% هذا الشهر
+            {trend >= 0 ? '+' : ''}{trend}% {language === 'en' ? 'this month' : language === 'fr' ? 'ce mois-ci' : 'هذا الشهر'}
           </span>
         </div>
       )}
@@ -43,6 +44,7 @@ function StatCard({ icon: Icon, label, value, sub, color = '#c4952a', trend }) {
 }
 
 export default function DashboardOverview() {
+  const { language, isRtl } = useLanguage();
   const [stats, setStats] = useState({ students: 0, teachers: 0, exams: 0, payments: 0 });
   const [recentExams, setRecentExams] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -77,27 +79,72 @@ export default function DashboardOverview() {
     load();
   }, []);
 
-  const LANG_MAP = { english: 'الإنجليزية', french: 'الفرنسية', german: 'الألمانية', spanish: 'الإسبانية' };
+  const LANG_MAP = {
+    english: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
+    french:  { ar: 'الفرنسية',  en: 'French',  fr: 'Français' },
+    german:  { ar: 'الألمانية',  en: 'German',  fr: 'Allemand' },
+    spanish: { ar: 'الإسبانية',  en: 'Spanish', fr: 'Espagnol' },
+  };
+
+  const currencyText = language === 'en' ? 'DZD' : language === 'fr' ? 'DZD' : 'دج';
 
   return (
-    <div style={{ padding: '2.5rem 2rem', direction: 'rtl', color: 'var(--ink)' }}>
+    <div style={{ padding: '2.5rem 2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink)' }}>
       {/* Page header */}
       <div style={{ marginBottom: '2.5rem' }}>
-        <h1 style={{ fontSize: '1.8rem', fontWeight: 700, margin: 0, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>مرحباً بك في البوابة الإدارية 👋</h1>
+        <h1 style={{ fontSize: '1.8rem', fontWeight: 700, margin: 0, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
+          {language === 'en' ? 'Welcome to the Admin Portal 👋' : language === 'fr' ? 'Bienvenue sur le portail d\'administration 👋' : 'مرحباً بك في البوابة الإدارية 👋'}
+        </h1>
         <p style={{ color: 'var(--ink-muted)', marginTop: 8, fontSize: '0.95rem' }}>
-          نظرة عامة شاملة على أداء المعهد ونشاطاته
+          {language === 'en' ? 'Comprehensive overview of institute performance and activities' : language === 'fr' ? 'Aperçu complet des performances et activités de l\'institut' : 'نظرة عامة شاملة على أداء المعهد ونشاطاته'}
         </p>
       </div>
 
       {/* Stats grid */}
       {loading ? (
-        <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.4)', padding: '3rem' }}>جاري التحميل...</div>
+        <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.4)', padding: '3rem' }}>
+          {language === 'en' ? 'Loading statistics...' : language === 'fr' ? 'Chargement des statistiques...' : 'جاري التحميل...'}
+        </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', marginBottom: '2.5rem' }}>
-          <StatCard icon={Users} label="إجمالي الطلاب" value={stats.students} sub="طالب مسجل" color="#60a5fa" trend={12} />
-          <StatCard icon={GraduationCap} label="المعلمون النشطون" value={stats.teachers} sub="عضو هيئة تدريسية" color="#4ade80" />
-          <StatCard icon={ClipboardList} label="اختبارات منجزة" value={stats.exams} sub="اختبار قبول مكتمل" color="#c4952a" trend={8} />
-          <StatCard icon={DollarSign} label="إجمالي المحصلات" value={`${stats.payments.toLocaleString('ar-DZ')} دج`} sub="المدفوعات المسجلة" color="#a78bfa" />
+          <StatCard
+            icon={Users}
+            label={language === 'en' ? 'Total Students' : language === 'fr' ? 'Total Étudiants' : 'إجمالي الطلاب'}
+            value={stats.students}
+            sub={language === 'en' ? 'Enrolled students' : language === 'fr' ? 'Étudiants inscrits' : 'طالب مسجل'}
+            color="#60a5fa"
+            trend={12}
+            isRtl={isRtl}
+            language={language}
+          />
+          <StatCard
+            icon={GraduationCap}
+            label={language === 'en' ? 'Active Teachers' : language === 'fr' ? 'Enseignants Actifs' : 'المعلمون النشطون'}
+            value={stats.teachers}
+            sub={language === 'en' ? 'Faculty members' : language === 'fr' ? 'Enseignants' : 'عضو هيئة تدريسية'}
+            color="#4ade80"
+            isRtl={isRtl}
+            language={language}
+          />
+          <StatCard
+            icon={ClipboardList}
+            label={language === 'en' ? 'Exams Completed' : language === 'fr' ? 'Examens Réussis' : 'اختبارات منجزة'}
+            value={stats.exams}
+            sub={language === 'en' ? 'Placement exams' : language === 'fr' ? 'Examens de niveau' : 'اختبار قبول مكتمل'}
+            color="#c4952a"
+            trend={8}
+            isRtl={isRtl}
+            language={language}
+          />
+          <StatCard
+            icon={DollarSign}
+            label={language === 'en' ? 'Total Revenue' : language === 'fr' ? 'Revenu Total' : 'إجمالي المحصلات'}
+            value={`${stats.payments.toLocaleString(language === 'ar' ? 'ar-DZ' : 'fr-FR')} ${currencyText}`}
+            sub={language === 'en' ? 'Recorded payments' : language === 'fr' ? 'Paiements enregistrés' : 'المدفوعات المسجلة'}
+            color="#a78bfa"
+            isRtl={isRtl}
+            language={language}
+          />
         </div>
       )}
 
@@ -111,27 +158,42 @@ export default function DashboardOverview() {
           display: 'flex', alignItems: 'center', gap: 10,
         }}>
           <ClipboardList size={18} color="var(--gold)" />
-          <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>آخر اختبارات القبول</h3>
+          <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
+            {language === 'en' ? 'Recent Placement Exams' : language === 'fr' ? 'Derniers examens de niveau' : 'آخر اختبارات القبول'}
+          </h3>
         </div>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
             <thead>
               <tr style={{ background: 'var(--cream)', borderBottom: '1px solid var(--border)' }}>
-                {['اسم المتقدم', 'اللغة', 'المستوى النهائي', 'النتيجة', 'الحالة', 'التاريخ'].map(h => (
-                  <th key={h} style={{ padding: '0.85rem 1rem', textAlign: 'right', color: 'var(--ink-muted)', fontWeight: 600, whiteSpace: 'nowrap', fontFamily: 'var(--font-ui)', fontSize: '0.75rem' }}>{h}</th>
+                {[
+                  language === 'en' ? 'Applicant Name' : language === 'fr' ? 'Nom du candidat' : 'اسم المتقدم',
+                  language === 'en' ? 'Language' : language === 'fr' ? 'Langue' : 'اللغة',
+                  language === 'en' ? 'Final Level' : language === 'fr' ? 'Niveau final' : 'المستوى النهائي',
+                  language === 'en' ? 'Score' : language === 'fr' ? 'Score' : 'النتيجة',
+                  language === 'en' ? 'Status' : language === 'fr' ? 'Statut' : 'الحالة',
+                  language === 'en' ? 'Date' : language === 'fr' ? 'Date' : 'التاريخ',
+                ].map(h => (
+                  <th key={h} style={{ padding: '0.85rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 600, whiteSpace: 'nowrap', fontFamily: 'var(--font-ui)', fontSize: '0.75rem' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {recentExams.length === 0 ? (
-                <tr><td colSpan={6} style={{ padding: '2rem', textAlign: 'center', color: 'var(--ink-light)' }}>لا توجد بيانات بعد</td></tr>
+                <tr>
+                  <td colSpan={6} style={{ padding: '2rem', textAlign: 'center', color: 'var(--ink-light)' }}>
+                    {language === 'en' ? 'No exam records yet' : language === 'fr' ? 'Aucun examen enregistré' : 'لا توجد بيانات بعد'}
+                  </td>
+                </tr>
               ) : recentExams.map((exam, i) => (
                 <tr key={i} style={{ borderBottom: '1px solid var(--border)', transition: 'background 0.15s' }}
                   onMouseEnter={e => e.currentTarget.style.background = 'var(--cream)'}
                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                 >
                   <td style={{ padding: '0.85rem 1rem', fontWeight: 600, color: 'var(--navy)' }}>{exam.student_name}</td>
-                  <td style={{ padding: '0.85rem 1rem', color: 'var(--ink-muted)' }}>{LANG_MAP[exam.subject_language] || exam.subject_language}</td>
+                  <td style={{ padding: '0.85rem 1rem', color: 'var(--ink-muted)' }}>
+                    {LANG_MAP[exam.subject_language]?.[language] || exam.subject_language}
+                  </td>
                   <td style={{ padding: '0.85rem 1rem' }}>
                     <span style={{ background: 'var(--cream)', border: '1px solid var(--border)', color: 'var(--gold)', padding: '2px 10px', borderRadius: 100, fontWeight: 700, fontSize: '0.8rem' }}>
                       {exam.final_level || '—'}
@@ -142,12 +204,16 @@ export default function DashboardOverview() {
                   </td>
                   <td style={{ padding: '0.85rem 1rem' }}>
                     {exam.is_completed
-                      ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#4ade80', fontSize: '0.8rem' }}><CheckCircle size={13} /> مكتمل</span>
-                      : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#fbbf24', fontSize: '0.8rem' }}><Clock size={13} /> جارٍ</span>
+                      ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#4ade80', fontSize: '0.8rem' }}>
+                          <CheckCircle size={13} /> {language === 'en' ? 'Completed' : language === 'fr' ? 'Terminé' : 'مكتمل'}
+                        </span>
+                      : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#fbbf24', fontSize: '0.8rem' }}>
+                          <Clock size={13} /> {language === 'en' ? 'In Progress' : language === 'fr' ? 'En cours' : 'جارٍ'}
+                        </span>
                     }
                   </td>
                   <td style={{ padding: '0.85rem 1rem', color: 'var(--ink-light)', fontSize: '0.8rem' }}>
-                    {new Date(exam.created_at).toLocaleDateString('ar-DZ', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    {new Date(exam.created_at).toLocaleDateString(language === 'ar' ? 'ar-DZ' : language === 'fr' ? 'fr-FR' : 'en-US', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </td>
                 </tr>
               ))}
@@ -158,3 +224,4 @@ export default function DashboardOverview() {
     </div>
   );
 }
+

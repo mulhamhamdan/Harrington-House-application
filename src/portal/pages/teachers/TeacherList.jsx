@@ -1,15 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { Users, Search, Plus, Phone, Mail, Award, DollarSign, Download, ChevronRight, Edit2, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-const LANG_MAP = { english: 'الإنجليزية', french: 'الفرنسية', german: 'الألمانية', spanish: 'الإسبانية' };
+const LANG_MAP = {
+  english: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
+  french:  { ar: 'الفرنسية',  en: 'French',  fr: 'Français' },
+  german:  { ar: 'الألمانية',  en: 'German',  fr: 'Allemand' },
+  spanish: { ar: 'الإسبانية',  en: 'Spanish', fr: 'Espagnol' },
+};
 const LANG_COLORS = { english: '#3b82f6', french: '#8b5cf6', german: '#f59e0b', spanish: '#ec4899' };
 
 export default function TeacherList() {
   const navigate = useNavigate();
   const { profile } = useAuth();
+  const { language, isRtl } = useLanguage();
   const isAdmin = profile?.role === 'admin';
 
   const [teachers, setTeachers] = useState([]);
@@ -56,14 +63,21 @@ export default function TeacherList() {
   }, [filterLang, filterStatus, search]);
 
   function exportCSV() {
-    const headers = ['الاسم الكامل', 'الهاتف', 'البريد الإلكتروني', 'التخصص', 'الأجر بالساعة', 'الحالة'];
+    const headers = [
+      language === 'en' ? 'Full Name' : language === 'fr' ? 'Nom Complet' : 'الاسم الكامل',
+      language === 'en' ? 'Phone' : language === 'fr' ? 'Téléphone' : 'الهاتف',
+      language === 'en' ? 'Email' : language === 'fr' ? 'Email' : 'البريد الإلكتروني',
+      language === 'en' ? 'Specialization' : language === 'fr' ? 'Spécialité' : 'التخصص',
+      language === 'en' ? 'Hourly Rate' : language === 'fr' ? 'Taux Horaire' : 'الأجر بالساعة',
+      language === 'en' ? 'Status' : language === 'fr' ? 'Statut' : 'الحالة',
+    ];
     const rows = teachers.map(t => [
       t.full_name,
       t.phone || '',
       t.email || '',
-      LANG_MAP[t.specialization] || t.specialization || '',
+      LANG_MAP[t.specialization]?.[language] || t.specialization || '',
       t.hourly_rate || 0,
-      t.status === 'active' ? 'نشط' : 'غير نشط'
+      t.status === 'active' ? (language === 'en' ? 'Active' : language === 'fr' ? 'Actif' : 'نشط') : (language === 'en' ? 'Inactive' : language === 'fr' ? 'Inactif' : 'غير نشط')
     ]);
     const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -76,15 +90,19 @@ export default function TeacherList() {
   }
 
   return (
-    <div style={{ padding: '2rem', direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
+    <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
-            إدارة الهيئة التدريسية
+            {language === 'en' ? 'Faculty & Teachers' : language === 'fr' ? 'Gestion des Enseignants' : 'إدارة الهيئة التدريسية'}
           </h1>
           <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.88rem' }}>
-            سجل المحاضرين والمعلمين المعتمدين بالمعهد ({teachers.length} معلم)
+            {language === 'en'
+              ? `Directory of accredited teachers (${teachers.length} teachers)`
+              : language === 'fr'
+              ? `Annuaire des enseignants agréés (${teachers.length} enseignants)`
+              : `سجل المحاضرين والمعلمين المعتمدين بالمعهد (${teachers.length} معلم)`}
           </p>
         </div>
 
@@ -99,7 +117,7 @@ export default function TeacherList() {
               cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'var(--shadow-sm)'
             }}
           >
-            <Download size={16} /> تصدير CSV
+            <Download size={16} /> {language === 'en' ? 'Export CSV' : language === 'fr' ? 'Exporter CSV' : 'تصدير CSV'}
           </button>
           {isAdmin && (
             <button
@@ -112,7 +130,7 @@ export default function TeacherList() {
                 cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'var(--shadow-sm)'
               }}
             >
-              <Plus size={16} /> إضافة معلم جديد
+              <Plus size={16} /> {language === 'en' ? 'Add New Teacher' : language === 'fr' ? 'Ajouter un enseignant' : 'إضافة معلم جديد'}
             </button>
           )}
         </div>
@@ -126,15 +144,26 @@ export default function TeacherList() {
         boxShadow: 'var(--shadow-sm)'
       }}>
         <div style={{ position: 'relative', flex: '1 1 260px' }}>
-          <Search size={15} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)' }} />
+          <Search size={15} style={{
+            position: 'absolute',
+            right: isRtl ? 12 : 'auto',
+            left: isRtl ? 'auto' : 12,
+            top: '50%',
+            transform: 'translateY(-50%)',
+            color: 'var(--ink-light)'
+          }} />
           <input
             type="text"
-            placeholder="البحث باسم المعلم، الهاتف، البريد..."
+            placeholder={
+              language === 'en' ? 'Search teacher name, phone, email...' :
+              language === 'fr' ? 'Rechercher par nom, téléphone, email...' :
+              'البحث باسم المعلم، الهاتف، البريد...'
+            }
             value={search}
             onChange={e => setSearch(e.target.value)}
             style={{
               width: '100%', boxSizing: 'border-box',
-              padding: '0.65rem 2.5rem 0.65rem 1rem',
+              padding: isRtl ? '0.65rem 2.5rem 0.65rem 1rem' : '0.65rem 1rem 0.65rem 2.5rem',
               background: 'var(--cream)', border: '1px solid var(--border)',
               borderRadius: 8, color: 'var(--ink)', fontSize: '0.875rem', outline: 'none',
               fontFamily: 'inherit', transition: 'border-color 0.2s'
@@ -147,11 +176,11 @@ export default function TeacherList() {
           onChange={e => setFilterLang(e.target.value)}
           style={{ padding: '0.65rem 1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, color: filterLang ? 'var(--navy)' : 'var(--ink-light)', fontSize: '0.875rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit' }}
         >
-          <option value="">كل التخصصات</option>
-          <option value="english">الإنجليزية</option>
-          <option value="french">الفرنسية</option>
-          <option value="german">الألمانية</option>
-          <option value="spanish">الإسبانية</option>
+          <option value="">{language === 'en' ? 'All Specializations' : language === 'fr' ? 'Toutes les spécialités' : 'كل التخصصات'}</option>
+          <option value="english">{LANG_MAP.english[language]}</option>
+          <option value="french">{LANG_MAP.french[language]}</option>
+          <option value="german">{LANG_MAP.german[language]}</option>
+          <option value="spanish">{LANG_MAP.spanish[language]}</option>
         </select>
 
         <select
@@ -159,24 +188,27 @@ export default function TeacherList() {
           onChange={e => setFilterStatus(e.target.value)}
           style={{ padding: '0.65rem 1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, color: filterStatus ? 'var(--navy)' : 'var(--ink-light)', fontSize: '0.875rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit' }}
         >
-          <option value="">كل الحالات</option>
-          <option value="active">نشط</option>
-          <option value="inactive">غير نشط</option>
+          <option value="">{language === 'en' ? 'All Statuses' : language === 'fr' ? 'Tous les statuts' : 'كل الحالات'}</option>
+          <option value="active">{language === 'en' ? 'Active' : language === 'fr' ? 'Actif' : 'نشط'}</option>
+          <option value="inactive">{language === 'en' ? 'Inactive' : language === 'fr' ? 'Inactif' : 'غير نشط'}</option>
         </select>
       </div>
 
       {/* Teachers Grid */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>جاري التحميل...</div>
+        <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>
+          {language === 'en' ? 'Loading teachers...' : language === 'fr' ? 'Chargement...' : 'جاري التحميل...'}
+        </div>
       ) : teachers.length === 0 ? (
         <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>
           <Users size={40} style={{ marginBottom: 12, opacity: 0.3 }} />
-          <p>لا يوجد معلمين مطبقين للفلاتر</p>
+          <p>{language === 'en' ? 'No teachers found' : language === 'fr' ? 'Aucun enseignant trouvé' : 'لا يوجد معلمين مطبقين للفلاتر'}</p>
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.25rem' }}>
           {teachers.map(t => {
             const langColor = LANG_COLORS[t.specialization] || 'var(--gold)';
+            const specLabel = LANG_MAP[t.specialization]?.[language] || t.specialization || (language === 'en' ? 'General' : language === 'fr' ? 'Général' : 'عام');
             return (
               <div
                 key={t.id}
@@ -217,7 +249,7 @@ export default function TeacherList() {
                           color: langColor, padding: '2px 8px', borderRadius: 100,
                           fontSize: '0.72rem', fontWeight: 700
                         }}>
-                          مدرس {LANG_MAP[t.specialization] || t.specialization || 'عام'}
+                          {language === 'en' ? `${specLabel} Teacher` : language === 'fr' ? `Enseignant de ${specLabel}` : `مدرس ${specLabel}`}
                         </span>
                       </div>
                     </div>
@@ -228,18 +260,20 @@ export default function TeacherList() {
                       color: t.status === 'active' ? '#16a34a' : '#64748b',
                       border: `1px solid ${t.status === 'active' ? 'rgba(22,163,74,0.2)' : 'rgba(100,116,139,0.2)'}`
                     }}>
-                      {t.status === 'active' ? 'نشط' : 'متوقف'}
+                      {t.status === 'active'
+                        ? (language === 'en' ? 'Active' : language === 'fr' ? 'Actif' : 'نشط')
+                        : (language === 'en' ? 'Inactive' : language === 'fr' ? 'Inactif' : 'متوقف')}
                     </span>
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.82rem', color: 'var(--ink-muted)', marginBottom: '1.25rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <Phone size={13} style={{ color: 'var(--gold)' }} />
-                      <span style={{ direction: 'ltr', textAlign: 'right' }}>{t.phone || '—'}</span>
+                      <span style={{ textAlign: isRtl ? 'right' : 'left' }}>{t.phone || '—'}</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <Mail size={13} style={{ color: 'var(--gold)' }} />
-                      <span style={{ direction: 'ltr', textAlign: 'right' }}>{t.email || '—'}</span>
+                      <span style={{ textAlign: isRtl ? 'right' : 'left' }}>{t.email || '—'}</span>
                     </div>
                   </div>
                 </div>
@@ -251,10 +285,15 @@ export default function TeacherList() {
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--navy)', fontWeight: 700 }}>
                     <DollarSign size={14} style={{ color: 'var(--gold)' }} />
-                    <span>{t.hourly_rate ? `${t.hourly_rate} د.ج / ساعة` : 'راتب شهري'}</span>
+                    <span>
+                      {t.hourly_rate
+                        ? `${t.hourly_rate} ${language === 'en' ? 'DZD / hr' : language === 'fr' ? 'DZD / h' : 'د.ج / ساعة'}`
+                        : (language === 'en' ? 'Monthly Salary' : language === 'fr' ? 'Salaire Mensuel' : 'راتب شهري')}
+                    </span>
                   </div>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--gold)', fontWeight: 700, fontSize: '0.8rem' }}>
-                    عرض الملف <ChevronRight size={14} />
+                    {language === 'en' ? 'View Profile' : language === 'fr' ? 'Voir Profil' : 'عرض الملف'}
+                    <ChevronRight size={14} style={{ transform: isRtl ? 'rotate(180deg)' : 'none' }} />
                   </span>
                 </div>
               </div>
@@ -265,3 +304,4 @@ export default function TeacherList() {
     </div>
   );
 }
+

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { Search, Plus, User, Phone, Mail, Globe, Filter, Eye, Trash2, CheckCircle, XCircle, Clock } from 'lucide-react';
 
 const LANG_COLORS = {
@@ -12,21 +13,22 @@ const LANG_COLORS = {
 };
 
 const LANG_LABELS = {
-  english: 'الإنجليزية',
-  french: 'الفرنسية',
-  german: 'الألمانية',
-  spanish: 'الإسبانية',
+  english: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
+  french:  { ar: 'الفرنسية',  en: 'French',  fr: 'Français' },
+  german:  { ar: 'الألمانية',  en: 'German',  fr: 'Allemand' },
+  spanish: { ar: 'الإسبانية',  en: 'Spanish', fr: 'Espagnol' },
 };
 
 const STATUS_CONFIG = {
-  active: { label: 'نشط', color: '#4ade80', bg: 'rgba(74,222,128,0.12)' },
-  inactive: { label: 'غير نشط', color: '#f87171', bg: 'rgba(248,113,113,0.12)' },
-  graduated: { label: 'متخرج', color: '#60a5fa', bg: 'rgba(96,165,250,0.12)' },
-  suspended: { label: 'موقوف', color: '#fbbf24', bg: 'rgba(251,191,36,0.12)' },
+  active:    { label: { ar: 'نشط', en: 'Active', fr: 'Actif' }, color: '#4ade80', bg: 'rgba(74,222,128,0.12)' },
+  inactive:  { label: { ar: 'غير نشط', en: 'Inactive', fr: 'Inactif' }, color: '#f87171', bg: 'rgba(248,113,113,0.12)' },
+  graduated: { label: { ar: 'متخرج', en: 'Graduated', fr: 'Diplômé' }, color: '#60a5fa', bg: 'rgba(96,165,250,0.12)' },
+  suspended: { label: { ar: 'موقوف', en: 'Suspended', fr: 'Suspendu' }, color: '#fbbf24', bg: 'rgba(251,191,36,0.12)' },
 };
 
 export default function StudentList() {
   const { isAdmin, isReceptionist } = useAuth();
+  const { language, isRtl } = useLanguage();
   const navigate = useNavigate();
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -74,19 +76,30 @@ export default function StudentList() {
   useEffect(() => { setPage(0); loadStudents(); }, [search]);
 
   async function handleDelete(id, name) {
-    if (!window.confirm(`هل أنت متأكد من حذف الطالب "${name}"؟`)) return;
+    const confirmMsg = language === 'en'
+      ? `Are you sure you want to delete student "${name}"?`
+      : language === 'fr'
+      ? `Êtes-vous sûr de vouloir supprimer l'étudiant "${name}" ?`
+      : `هل أنت متأكد من حذف الطالب "${name}"؟`;
+    if (!window.confirm(confirmMsg)) return;
     await portalClient.database.from('academy_students').delete().eq('id', id);
     loadStudents();
   }
 
   return (
-    <div style={{ padding: '2rem', direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
+    <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>إدارة الطلاب</h1>
+          <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
+            {language === 'en' ? 'Student Management' : language === 'fr' ? 'Gestion des Étudiants' : 'إدارة الطلاب'}
+          </h1>
           <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.88rem' }}>
-            {total.toLocaleString('ar-DZ')} طالب مسجل في النظام
+            {language === 'en'
+              ? `${total.toLocaleString('en-US')} enrolled students in system`
+              : language === 'fr'
+              ? `${total.toLocaleString('fr-FR')} étudiants inscrits dans le système`
+              : `${total.toLocaleString('ar-DZ')} طالب مسجل في النظام`}
           </p>
         </div>
         {(isAdmin || isReceptionist) && (
@@ -102,7 +115,7 @@ export default function StudentList() {
             }}
           >
             <Plus size={18} />
-            تسجيل طالب جديد
+            {language === 'en' ? 'Add New Student' : language === 'fr' ? 'Ajouter un étudiant' : 'تسجيل طالب جديد'}
           </button>
         )}
       </div>
@@ -116,16 +129,27 @@ export default function StudentList() {
       }}>
         {/* Search */}
         <div style={{ position: 'relative', flex: '1 1 260px' }}>
-          <Search size={15} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)' }} />
+          <Search size={15} style={{
+            position: 'absolute',
+            right: isRtl ? 12 : 'auto',
+            left: isRtl ? 'auto' : 12,
+            top: '50%',
+            transform: 'translateY(-50%)',
+            color: 'var(--ink-light)'
+          }} />
           <input
             id="student-search"
             type="text"
-            placeholder="البحث بالاسم أو الهاتف أو البريد..."
+            placeholder={
+              language === 'en' ? 'Search student name, phone, or email...' :
+              language === 'fr' ? 'Rechercher par nom, téléphone ou email...' :
+              'البحث بالاسم أو الهاتف أو البريد...'
+            }
             value={search}
             onChange={e => setSearch(e.target.value)}
             style={{
               width: '100%', boxSizing: 'border-box',
-              padding: '0.65rem 2.5rem 0.65rem 1rem',
+              padding: isRtl ? '0.65rem 2.5rem 0.65rem 1rem' : '0.65rem 1rem 0.65rem 2.5rem',
               background: 'var(--cream)', border: '1px solid var(--border)',
               borderRadius: 8, color: 'var(--ink)', fontSize: '0.875rem', outline: 'none',
               fontFamily: 'inherit', transition: 'border-color 0.2s',
@@ -146,11 +170,11 @@ export default function StudentList() {
             fontSize: '0.875rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
           }}
         >
-          <option value="">كل اللغات</option>
-          <option value="english">الإنجليزية</option>
-          <option value="french">الفرنسية</option>
-          <option value="german">الألمانية</option>
-          <option value="spanish">الإسبانية</option>
+          <option value="">{language === 'en' ? 'All Languages' : language === 'fr' ? 'Toutes les langues' : 'كل اللغات'}</option>
+          <option value="english">{LANG_LABELS.english[language]}</option>
+          <option value="french">{LANG_LABELS.french[language]}</option>
+          <option value="german">{LANG_LABELS.german[language]}</option>
+          <option value="spanish">{LANG_LABELS.spanish[language]}</option>
         </select>
 
         {/* Status filter */}
@@ -164,11 +188,11 @@ export default function StudentList() {
             fontSize: '0.875rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
           }}
         >
-          <option value="">كل الحالات</option>
-          <option value="active">نشط</option>
-          <option value="inactive">غير نشط</option>
-          <option value="graduated">متخرج</option>
-          <option value="suspended">موقوف</option>
+          <option value="">{language === 'en' ? 'All Statuses' : language === 'fr' ? 'Tous les statuts' : 'كل الحالات'}</option>
+          <option value="active">{STATUS_CONFIG.active.label[language]}</option>
+          <option value="inactive">{STATUS_CONFIG.inactive.label[language]}</option>
+          <option value="graduated">{STATUS_CONFIG.graduated.label[language]}</option>
+          <option value="suspended">{STATUS_CONFIG.suspended.label[language]}</option>
         </select>
       </div>
 
@@ -178,25 +202,37 @@ export default function StudentList() {
         borderRadius: 14, overflow: 'hidden', boxShadow: 'var(--shadow-sm)'
       }}>
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>جاري التحميل...</div>
+          <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>
+            {language === 'en' ? 'Loading students...' : language === 'fr' ? 'Chargement...' : 'جاري التحميل...'}
+          </div>
         ) : students.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>
             <User size={40} style={{ marginBottom: 12, opacity: 0.3 }} />
-            <p>لا يوجد طلاب مطابقون للبحث</p>
+            <p>{language === 'en' ? 'No students matching search' : language === 'fr' ? 'Aucun étudiant correspondant' : 'لا يوجد طلاب مطابقون للبحث'}</p>
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--cream)' }}>
-                  {['الاسم', 'الهاتف', 'البريد الإلكتروني', 'اللغة المستهدفة', 'المستوى', 'الحالة', 'تاريخ التسجيل', 'إجراءات'].map(h => (
-                    <th key={h} style={{ padding: '0.9rem 1rem', textAlign: 'right', color: 'var(--ink-muted)', fontWeight: 600, whiteSpace: 'nowrap', fontSize: '0.8rem', letterSpacing: '0.03em', fontFamily: 'var(--font-ui)' }}>{h}</th>
+                  {[
+                    language === 'en' ? 'Name' : language === 'fr' ? 'Nom' : 'الاسم',
+                    language === 'en' ? 'Phone' : language === 'fr' ? 'Téléphone' : 'الهاتف',
+                    language === 'en' ? 'Email' : language === 'fr' ? 'Email' : 'البريد الإلكتروني',
+                    language === 'en' ? 'Target Language' : language === 'fr' ? 'Langue Visée' : 'اللغة المستهدفة',
+                    language === 'en' ? 'Level' : language === 'fr' ? 'Niveau' : 'المستوى',
+                    language === 'en' ? 'Status' : language === 'fr' ? 'Statut' : 'الحالة',
+                    language === 'en' ? 'Registration Date' : language === 'fr' ? 'Date d\'inscription' : 'تاريخ التسجيل',
+                    language === 'en' ? 'Actions' : language === 'fr' ? 'Actions' : 'إجراءات',
+                  ].map(h => (
+                    <th key={h} style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 600, whiteSpace: 'nowrap', fontSize: '0.8rem', letterSpacing: '0.03em', fontFamily: 'var(--font-ui)' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {students.map(s => {
                   const st = STATUS_CONFIG[s.status] || STATUS_CONFIG.active;
+                  const stLabel = st.label[language] || st.label.ar;
                   const langColor = LANG_COLORS[s.target_language] || 'var(--gold)';
                   return (
                     <tr
@@ -219,11 +255,11 @@ export default function StudentList() {
                           <span style={{ fontWeight: 600, color: 'var(--navy)' }}>{s.student_name}</span>
                         </div>
                       </td>
-                      <td style={{ padding: '0.9rem 1rem', color: 'var(--ink-muted)', direction: 'ltr', textAlign: 'right' }}>{s.phone}</td>
-                      <td style={{ padding: '0.9rem 1rem', color: 'var(--ink-light)', direction: 'ltr', textAlign: 'right', fontSize: '0.8rem' }}>{s.email || '—'}</td>
+                      <td style={{ padding: '0.9rem 1rem', color: 'var(--ink-muted)', textAlign: isRtl ? 'right' : 'left' }}>{s.phone}</td>
+                      <td style={{ padding: '0.9rem 1rem', color: 'var(--ink-light)', textAlign: isRtl ? 'right' : 'left', fontSize: '0.8rem' }}>{s.email || '—'}</td>
                       <td style={{ padding: '0.9rem 1rem' }}>
                         <span style={{ background: `${langColor}10`, border: `1px solid ${langColor}30`, color: langColor, padding: '3px 10px', borderRadius: 100, fontSize: '0.8rem', fontWeight: 600 }}>
-                          {LANG_LABELS[s.target_language] || s.target_language || '—'}
+                          {LANG_LABELS[s.target_language]?.[language] || s.target_language || '—'}
                         </span>
                       </td>
                       <td style={{ padding: '0.9rem 1rem' }}>
@@ -233,12 +269,12 @@ export default function StudentList() {
                       </td>
                       <td style={{ padding: '0.9rem 1rem' }}>
                         <span style={{ background: st.bg, color: st.color, padding: '3px 10px', borderRadius: 100, fontSize: '0.8rem', fontWeight: 600 }}>
-                          {st.label}
+                          {stLabel}
                         </span>
                       </td>
                       <td style={{ padding: '0.9rem 1rem', color: 'var(--ink-light)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
                         {s.registration_date
-                          ? new Date(s.registration_date).toLocaleDateString('ar-DZ', { day: '2-digit', month: 'short', year: 'numeric' })
+                          ? new Date(s.registration_date).toLocaleDateString(language === 'ar' ? 'ar-DZ' : language === 'fr' ? 'fr-FR' : 'en-US', { day: '2-digit', month: 'short', year: 'numeric' })
                           : '—'}
                       </td>
                       <td style={{ padding: '0.9rem 1rem' }} onClick={e => e.stopPropagation()}>
@@ -246,7 +282,7 @@ export default function StudentList() {
                           <button
                             onClick={() => navigate(`/portal/students/${s.id}`)}
                             style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(96,165,250,0.12)', border: '1px solid rgba(96,165,250,0.25)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60a5fa' }}
-                            title="عرض الملف"
+                            title={language === 'en' ? 'View Profile' : language === 'fr' ? 'Voir profil' : 'عرض الملف'}
                           >
                             <Eye size={14} />
                           </button>
@@ -254,7 +290,7 @@ export default function StudentList() {
                             <button
                               onClick={() => handleDelete(s.id, s.student_name)}
                               style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(248,113,113,0.12)', border: '1px solid rgba(248,113,113,0.25)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f87171' }}
-                              title="حذف الطالب"
+                              title={language === 'en' ? 'Delete Student' : language === 'fr' ? 'Supprimer l\'étudiant' : 'حذف الطالب'}
                             >
                               <Trash2 size={14} />
                             </button>
@@ -278,20 +314,25 @@ export default function StudentList() {
             disabled={page === 0}
             style={{ padding: '0.5rem 1.25rem', background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, color: page === 0 ? 'var(--border)' : 'var(--navy)', cursor: page === 0 ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
           >
-            السابق
+            {language === 'en' ? 'Previous' : language === 'fr' ? 'Précédent' : 'السابق'}
           </button>
           <span style={{ color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
-            الصفحة {page + 1} من {Math.ceil(total / PAGE_SIZE)}
+            {language === 'en'
+              ? `Page ${page + 1} of ${Math.ceil(total / PAGE_SIZE)}`
+              : language === 'fr'
+              ? `Page ${page + 1} sur ${Math.ceil(total / PAGE_SIZE)}`
+              : `الصفحة ${page + 1} من ${Math.ceil(total / PAGE_SIZE)}`}
           </span>
           <button
             onClick={() => setPage(page + 1)}
             disabled={(page + 1) * PAGE_SIZE >= total}
             style={{ padding: '0.5rem 1.25rem', background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, color: (page + 1) * PAGE_SIZE >= total ? 'var(--border)' : 'var(--navy)', cursor: (page + 1) * PAGE_SIZE >= total ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
           >
-            التالي
+            {language === 'en' ? 'Next' : language === 'fr' ? 'Suivant' : 'التالي'}
           </button>
         </div>
       )}
     </div>
   );
 }
+

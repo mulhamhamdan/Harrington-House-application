@@ -528,6 +528,28 @@ export const translations = {
       success_next: 'Our admissions team will contact you within 5 working days to arrange your placement assessment.',
       btn_another: 'Register for Another Course',
       required_error: 'Please provide your name, email, and phone number.'
+    },
+    portal: {
+      portal_title: 'Harrington Admin',
+      dashboard: 'Dashboard',
+      students: 'Student Management',
+      placement: 'Placement Exams',
+      courses: 'Courses & Groups',
+      teachers: 'Teacher Management',
+      finance: 'Finance & Accounts',
+      scheduling: 'Schedule & Timetable',
+      virtual_rooms: 'Virtual Rooms',
+      quick_search: 'Quick search...',
+      public_site: 'Public Website',
+      logout: 'Logout',
+      expand_menu: 'Expand Sidebar',
+      collapse_menu: 'Collapse Sidebar',
+      roles: {
+        admin: 'System Admin',
+        teacher: 'Teacher',
+        receptionist: 'Receptionist',
+        student: 'Student'
+      }
     }
   },
   ar: {
@@ -1059,6 +1081,28 @@ export const translations = {
       success_next: 'سيتواصل معك فريق القبول لدينا خلال ٥ أيام عمل لترتيب مقابلة تحديد المستوى.',
       btn_another: 'التسجيل في دورة أخرى',
       required_error: 'يرجى تقديم الاسم والبريد الإلكتروني ورقم الهاتف بشكل صحيح.'
+    },
+    portal: {
+      portal_title: 'بوابة الإدارة',
+      dashboard: 'لوحة التحكم',
+      students: 'إدارة الطلاب',
+      placement: 'اختبارات القبول',
+      courses: 'إدارة الكورسات',
+      teachers: 'إدارة المعلمين',
+      finance: 'إدارة الماليات',
+      scheduling: 'الجدول والحصص',
+      virtual_rooms: 'الغرف الافتراضية',
+      quick_search: 'بحث سريع...',
+      public_site: 'الموقع العام',
+      logout: 'تسجيل الخروج',
+      expand_menu: 'توسيع القائمة',
+      collapse_menu: 'طي القائمة',
+      roles: {
+        admin: 'مدير النظام',
+        teacher: 'أستاذ',
+        receptionist: 'موظف الاستقبال',
+        student: 'طالب'
+      }
     }
   },
   fr: {
@@ -1605,6 +1649,28 @@ export const translations = {
       success_next: 'Notre équipe des admissions vous contactera sous 5 jours ouvrés pour fixer votre entretien d\'évaluation.',
       btn_another: 'Inscrire à un autre cours',
       required_error: 'Veuillez saisir votre nom, e-mail et numéro de téléphone.'
+    },
+    portal: {
+      portal_title: 'Portail Admin',
+      dashboard: 'Tableau de bord',
+      students: 'Gestion des étudiants',
+      placement: 'Tests de niveau',
+      courses: 'Cours & Groupes',
+      teachers: 'Gestion des enseignants',
+      finance: 'Finances & Compta',
+      scheduling: 'Planning & Séances',
+      virtual_rooms: 'Salles virtuelles',
+      quick_search: 'Recherche rapide...',
+      public_site: 'Site Public',
+      logout: 'Déconnexion',
+      expand_menu: 'Agrandir le menu',
+      collapse_menu: 'Réduire le menu',
+      roles: {
+        admin: 'Administrateur',
+        teacher: 'Enseignant',
+        receptionist: 'Réceptionniste',
+        student: 'Étudiant'
+      }
     }
   }
 };

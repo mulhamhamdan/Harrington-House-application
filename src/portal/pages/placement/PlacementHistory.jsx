@@ -1,13 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { portalClient } from '../../../lib/portalClient';
+import { useLanguage } from '../../../context/LanguageContext';
 import { ClipboardList, CheckCircle, Clock, Search, Eye, Download, Filter, UserPlus, X, Award, Phone, Calendar, User, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-const LANG_MAP = { english: 'الإنجليزية', french: 'الفرنسية', german: 'الألمانية', spanish: 'الإسبانية' };
+const LANG_MAP = {
+  english: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
+  french:  { ar: 'الفرنسية',  en: 'French',  fr: 'Français' },
+  german:  { ar: 'الألمانية',  en: 'German',  fr: 'Allemand' },
+  spanish: { ar: 'الإسبانية',  en: 'Spanish', fr: 'Espagnol' },
+};
 const LANG_COLORS = { english: '#3b82f6', french: '#8b5cf6', german: '#f59e0b', spanish: '#ec4899' };
 
 export default function PlacementHistory() {
   const navigate = useNavigate();
+  const { language, isRtl } = useLanguage();
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -56,14 +63,22 @@ export default function PlacementHistory() {
   useEffect(() => { setPage(0); load(); }, [search]);
 
   function exportCSV() {
-    const headers = ['الاسم', 'الهاتف', 'اللغة', 'المستوى', 'النتيجة', 'رمز الشهادة', 'تاريخ الاختبار'];
+    const headers = [
+      language === 'en' ? 'Name' : language === 'fr' ? 'Nom' : 'الاسم',
+      language === 'en' ? 'Phone' : language === 'fr' ? 'Téléphone' : 'الهاتف',
+      language === 'en' ? 'Language' : language === 'fr' ? 'Langue' : 'اللغة',
+      language === 'en' ? 'Level' : language === 'fr' ? 'Niveau' : 'المستوى',
+      language === 'en' ? 'Score' : language === 'fr' ? 'Score' : 'النتيجة',
+      language === 'en' ? 'Cert Code' : language === 'fr' ? 'Code Cert' : 'رمز الشهادة',
+      language === 'en' ? 'Date' : language === 'fr' ? 'Date' : 'تاريخ الاختبار',
+    ];
     const rows = exams.map(e => [
       e.student_name, e.student_phone,
-      LANG_MAP[e.subject_language] || e.subject_language,
+      LANG_MAP[e.subject_language]?.[language] || e.subject_language,
       e.final_level || e.current_level,
       `${e.score || 0}/${e.total_questions || 50}`,
       e.certificate_code || '',
-      new Date(e.created_at).toLocaleString('ar-DZ'),
+      new Date(e.created_at).toLocaleString(language === 'ar' ? 'ar-DZ' : language === 'fr' ? 'fr-FR' : 'en-US'),
     ]);
     const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -94,13 +109,19 @@ export default function PlacementHistory() {
   const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
   return (
-    <div style={{ padding: '2rem', direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
+    <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>سجل اختبارات القبول</h1>
+          <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
+            {language === 'en' ? 'Placement Exam History' : language === 'fr' ? 'Historique des Tests de Niveau' : 'سجل اختبارات القبول'}
+          </h1>
           <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.88rem' }}>
-            {total.toLocaleString('ar-DZ')} اختبار مسجل في قاعدة البيانات
+            {language === 'en'
+              ? `${total.toLocaleString('en-US')} exams recorded in database`
+              : language === 'fr'
+              ? `${total.toLocaleString('fr-FR')} examens enregistrés en base`
+              : `${total.toLocaleString('ar-DZ')} اختبار مسجل في قاعدة البيانات`}
           </p>
         </div>
         <button
@@ -114,7 +135,7 @@ export default function PlacementHistory() {
           }}
         >
           <Download size={16} />
-          تصدير CSV
+          {language === 'en' ? 'Export CSV' : language === 'fr' ? 'Exporter CSV' : 'تصدير CSV'}
         </button>
       </div>
 
@@ -126,15 +147,26 @@ export default function PlacementHistory() {
         boxShadow: 'var(--shadow-sm)'
       }}>
         <div style={{ position: 'relative', flex: '1 1 260px' }}>
-          <Search size={15} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)' }} />
+          <Search size={15} style={{
+            position: 'absolute',
+            right: isRtl ? 12 : 'auto',
+            left: isRtl ? 'auto' : 12,
+            top: '50%',
+            transform: 'translateY(-50%)',
+            color: 'var(--ink-light)'
+          }} />
           <input
             type="text"
-            placeholder="البحث بالاسم أو الهاتف أو رمز الشهادة..."
+            placeholder={
+              language === 'en' ? 'Search student name, phone, or cert code...' :
+              language === 'fr' ? 'Rechercher par nom, téléphone ou code...' :
+              'البحث بالاسم أو الهاتف أو رمز الشهادة...'
+            }
             value={search}
             onChange={e => setSearch(e.target.value)}
             style={{
                width: '100%', boxSizing: 'border-box',
-               padding: '0.65rem 2.5rem 0.65rem 1rem',
+               padding: isRtl ? '0.65rem 2.5rem 0.65rem 1rem' : '0.65rem 1rem 0.65rem 2.5rem',
                background: 'var(--cream)', border: '1px solid var(--border)',
                borderRadius: 8, color: 'var(--ink)', fontSize: '0.875rem', outline: 'none',
                fontFamily: 'inherit', transition: 'border-color 0.2s'
@@ -149,11 +181,11 @@ export default function PlacementHistory() {
           onChange={e => { setFilterLang(e.target.value); setPage(0); }}
           style={{ padding: '0.65rem 1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, color: filterLang ? 'var(--navy)' : 'var(--ink-light)', fontSize: '0.875rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit' }}
         >
-          <option value="">كل اللغات</option>
-          <option value="english">الإنجليزية</option>
-          <option value="french">الفرنسية</option>
-          <option value="german">الألمانية</option>
-          <option value="spanish">الإسبانية</option>
+          <option value="">{language === 'en' ? 'All Languages' : language === 'fr' ? 'Toutes les langues' : 'كل اللغات'}</option>
+          <option value="english">{LANG_MAP.english[language]}</option>
+          <option value="french">{LANG_MAP.french[language]}</option>
+          <option value="german">{LANG_MAP.german[language]}</option>
+          <option value="spanish">{LANG_MAP.spanish[language]}</option>
         </select>
 
         <select
@@ -161,7 +193,7 @@ export default function PlacementHistory() {
           onChange={e => { setFilterLevel(e.target.value); setPage(0); }}
           style={{ padding: '0.65rem 1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, color: filterLevel ? 'var(--navy)' : 'var(--ink-light)', fontSize: '0.875rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit' }}
         >
-          <option value="">كل المستويات</option>
+          <option value="">{language === 'en' ? 'All Levels' : language === 'fr' ? 'Tous les niveaux' : 'كل المستويات'}</option>
           {CEFR_LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
         </select>
       </div>
@@ -169,19 +201,32 @@ export default function PlacementHistory() {
       {/* Table */}
       <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden', boxShadow: 'var(--shadow-sm)' }}>
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>جاري التحميل...</div>
+          <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>
+            {language === 'en' ? 'Loading placement exams...' : language === 'fr' ? 'Chargement des examens...' : 'جاري التحميل...'}
+          </div>
         ) : exams.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>
             <ClipboardList size={40} style={{ marginBottom: 12, opacity: 0.3 }} />
-            <p>لا توجد اختبارات مطابقة</p>
+            <p>{language === 'en' ? 'No matching exams' : language === 'fr' ? 'Aucun examen trouvé' : 'لا توجد اختبارات مطابقة'}</p>
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--cream)' }}>
-                  {['اسم الطالب', 'الهاتف', 'اللغة', 'المستوى النهائي', 'النتيجة', 'المشرف', 'رمز الشهادة', 'الحالة', 'وقت الاختبار', 'الإجراءات'].map(h => (
-                    <th key={h} style={{ padding: '0.9rem 1rem', textAlign: 'right', color: 'var(--ink-muted)', fontWeight: 600, whiteSpace: 'nowrap', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontFamily: 'var(--font-ui)' }}>{h}</th>
+                  {[
+                    language === 'en' ? 'Student Name' : language === 'fr' ? 'Nom Étudiant' : 'اسم الطالب',
+                    language === 'en' ? 'Phone' : language === 'fr' ? 'Téléphone' : 'الهاتف',
+                    language === 'en' ? 'Language' : language === 'fr' ? 'Langue' : 'اللغة',
+                    language === 'en' ? 'Final Level' : language === 'fr' ? 'Niveau Final' : 'المستوى النهائي',
+                    language === 'en' ? 'Score' : language === 'fr' ? 'Score' : 'النتيجة',
+                    language === 'en' ? 'Supervisor' : language === 'fr' ? 'Superviseur' : 'المشرف',
+                    language === 'en' ? 'Cert Code' : language === 'fr' ? 'Code Cert' : 'رمز الشهادة',
+                    language === 'en' ? 'Status' : language === 'fr' ? 'Statut' : 'الحالة',
+                    language === 'en' ? 'Exam Time' : language === 'fr' ? 'Heure d\'Examen' : 'وقت الاختبار',
+                    language === 'en' ? 'Actions' : language === 'fr' ? 'Actions' : 'الإجراءات',
+                  ].map(h => (
+                    <th key={h} style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 600, whiteSpace: 'nowrap', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontFamily: 'var(--font-ui)' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -204,10 +249,10 @@ export default function PlacementHistory() {
                           {exam.student_name}
                         </div>
                       </td>
-                      <td style={{ padding: '0.9rem 1rem', color: 'var(--ink-muted)', direction: 'ltr', textAlign: 'right' }}>{exam.student_phone || '—'}</td>
+                      <td style={{ padding: '0.9rem 1rem', color: 'var(--ink-muted)', textAlign: isRtl ? 'right' : 'left' }}>{exam.student_phone || '—'}</td>
                       <td style={{ padding: '0.9rem 1rem' }}>
                         <span style={{ background: `${langColor}10`, border: `1px solid ${langColor}30`, color: langColor, padding: '3px 10px', borderRadius: 100, fontSize: '0.78rem', fontWeight: 600 }}>
-                          {LANG_MAP[exam.subject_language] || exam.subject_language}
+                          {LANG_MAP[exam.subject_language]?.[language] || exam.subject_language}
                         </span>
                       </td>
                       <td style={{ padding: '0.9rem 1rem' }}>
@@ -226,17 +271,17 @@ export default function PlacementHistory() {
                       </td>
                       <td style={{ padding: '0.9rem 1rem' }}>
                         {exam.is_completed
-                          ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#16a34a', fontSize: '0.8rem' }}><CheckCircle size={13} /> مكتمل</span>
-                          : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#d97706', fontSize: '0.8rem' }}><Clock size={13} /> جارٍ</span>
+                          ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#16a34a', fontSize: '0.8rem' }}><CheckCircle size={13} /> {language === 'en' ? 'Completed' : language === 'fr' ? 'Terminé' : 'مكتمل'}</span>
+                          : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#d97706', fontSize: '0.8rem' }}><Clock size={13} /> {language === 'en' ? 'In Progress' : language === 'fr' ? 'En cours' : 'جارٍ'}</span>
                         }
                       </td>
                       <td style={{ padding: '0.9rem 1rem', color: 'var(--ink-light)', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
-                        {new Date(exam.created_at).toLocaleString('ar-DZ', { dateStyle: 'short', timeStyle: 'short' })}
+                        {new Date(exam.created_at).toLocaleDateString(language === 'ar' ? 'ar-DZ' : language === 'fr' ? 'fr-FR' : 'en-US', { day: '2-digit', month: 'short', year: 'numeric' })}
                       </td>
                       <td style={{ padding: '0.9rem 1rem', whiteSpace: 'nowrap' }} onClick={e => e.stopPropagation()}>
                         <button
                           onClick={() => handleRegisterStudent(exam)}
-                          title="تسجيل كطالب في المعهد"
+                          title={language === 'en' ? 'Register as student' : language === 'fr' ? 'Inscrire étudiant' : 'تسجيل كطالب في المعهد'}
                           style={{
                             display: 'inline-flex', alignItems: 'center', gap: 5,
                             padding: '0.45rem 0.85rem', background: 'var(--gold)',
@@ -246,7 +291,7 @@ export default function PlacementHistory() {
                           }}
                         >
                           <UserPlus size={13} />
-                          تسجيل كطالب
+                          {language === 'en' ? 'Register Student' : language === 'fr' ? 'Inscrire étudiant' : 'تسجيل كطالب'}
                         </button>
                       </td>
                     </tr>
@@ -262,24 +307,28 @@ export default function PlacementHistory() {
       {total > PAGE_SIZE && (
         <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: '1.5rem', alignItems: 'center' }}>
           <button onClick={() => setPage(Math.max(0, page - 1))} disabled={page === 0} style={{ padding: '0.5rem 1.25rem', background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, color: page === 0 ? 'var(--border)' : 'var(--navy)', cursor: page === 0 ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
-            السابق
+            {language === 'en' ? 'Previous' : language === 'fr' ? 'Précédent' : 'السابق'}
           </button>
           <span style={{ color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
-            الصفحة {page + 1} من {Math.ceil(total / PAGE_SIZE)}
+            {language === 'en'
+              ? `Page ${page + 1} of ${Math.ceil(total / PAGE_SIZE)}`
+              : language === 'fr'
+              ? `Page ${page + 1} sur ${Math.ceil(total / PAGE_SIZE)}`
+              : `الصفحة ${page + 1} من ${Math.ceil(total / PAGE_SIZE)}`}
           </span>
           <button onClick={() => setPage(page + 1)} disabled={(page + 1) * PAGE_SIZE >= total} style={{ padding: '0.5rem 1.25rem', background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, color: (page + 1) * PAGE_SIZE >= total ? 'var(--border)' : 'var(--navy)', cursor: (page + 1) * PAGE_SIZE >= total ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
-            التالي
+            {language === 'en' ? 'Next' : language === 'fr' ? 'Suivant' : 'التالي'}
           </button>
         </div>
       )}
 
-      {/* EXAM DETAILS MODAL (واجهة مصغرة) */}
+      {/* EXAM DETAILS MODAL */}
       {selectedExam && (
         <div style={{
           position: 'fixed', inset: 0, zIndex: 1000,
           background: 'rgba(0, 19, 38, 0.45)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem',
-          direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif"
+          direction: isRtl ? 'rtl' : 'ltr', fontFamily: "'Cairo','Segoe UI',sans-serif", textAlign: isRtl ? 'right' : 'left'
         }}>
           <div style={{
             background: 'var(--white)', border: '1px solid var(--border)',
@@ -308,7 +357,7 @@ export default function PlacementHistory() {
                     {selectedExam.student_name}
                   </h3>
                   <div style={{ fontSize: '0.8rem', color: 'var(--gold)', fontFamily: 'monospace', marginTop: 2 }}>
-                    {selectedExam.certificate_code || 'بدون رمز شهادة'}
+                    {selectedExam.certificate_code || (language === 'en' ? 'No Cert Code' : language === 'fr' ? 'Sans Code' : 'بدون رمز شهادة')}
                   </div>
                 </div>
               </div>
@@ -328,32 +377,40 @@ export default function PlacementHistory() {
             <div style={{ padding: '1.5rem' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
                 <div style={{ background: 'var(--cream)', padding: '0.85rem 1rem', borderRadius: 10, border: '1px solid var(--border)' }}>
-                  <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: 3, fontWeight: 600 }}>رقم الهاتف</span>
-                  <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--navy)', direction: 'ltr', display: 'inline-block' }}>{selectedExam.student_phone || 'غير مسجل'}</span>
+                  <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: 3, fontWeight: 600 }}>
+                    {language === 'en' ? 'Phone Number' : language === 'fr' ? 'Téléphone' : 'رقم الهاتف'}
+                  </span>
+                  <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--navy)', display: 'inline-block' }}>{selectedExam.student_phone || '—'}</span>
                 </div>
 
                 <div style={{ background: 'var(--cream)', padding: '0.85rem 1rem', borderRadius: 10, border: '1px solid var(--border)' }}>
-                  <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: 3, fontWeight: 600 }}>اللغة المحددة</span>
+                  <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: 3, fontWeight: 600 }}>
+                    {language === 'en' ? 'Selected Language' : language === 'fr' ? 'Langue Sélectionnée' : 'اللغة المحددة'}
+                  </span>
                   <span style={{
                     color: LANG_COLORS[selectedExam.subject_language] || 'var(--gold)',
                     fontWeight: 700, fontSize: '0.9rem'
                   }}>
-                    {LANG_MAP[selectedExam.subject_language] || selectedExam.subject_language}
+                    {LANG_MAP[selectedExam.subject_language]?.[language] || selectedExam.subject_language}
                   </span>
                 </div>
 
                 <div style={{ background: 'var(--cream)', padding: '0.85rem 1rem', borderRadius: 10, border: '1px solid var(--border)' }}>
-                  <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: 3, fontWeight: 600 }}>المستوى المقيم (CEFR)</span>
+                  <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: 3, fontWeight: 600 }}>
+                    {language === 'en' ? 'Assessed Level' : language === 'fr' ? 'Niveau Évalué' : 'المستوى المقيم'}
+                  </span>
                   <span style={{
                     display: 'inline-block', background: 'var(--gold)', color: 'var(--white)',
                     padding: '2px 10px', borderRadius: 100, fontWeight: 800, fontSize: '0.85rem'
                   }}>
-                    {selectedExam.final_level || selectedExam.current_level || 'غير محدد'}
+                    {selectedExam.final_level || selectedExam.current_level || '—'}
                   </span>
                 </div>
 
                 <div style={{ background: 'var(--cream)', padding: '0.85rem 1rem', borderRadius: 10, border: '1px solid var(--border)' }}>
-                  <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: 3, fontWeight: 600 }}>النتيجة المباشرة</span>
+                  <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: 3, fontWeight: 600 }}>
+                    {language === 'en' ? 'Direct Score' : language === 'fr' ? 'Score Direct' : 'النتيجة المباشرة'}
+                  </span>
                   <span style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'monospace' }}>
                     {selectedExam.score != null ? `${selectedExam.score} / ${selectedExam.total_questions || 50}` : '—'}
                   </span>
@@ -362,22 +419,22 @@ export default function PlacementHistory() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', borderTop: '1px solid var(--border)', paddingTop: '1rem', fontSize: '0.85rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--ink)' }}>
-                  <span style={{ color: 'var(--ink-muted)' }}>المشرف على الجلسة:</span>
-                  <span style={{ fontWeight: 600 }}>{selectedExam.invigilator_name || 'تلقائي (بدون مشرف)'}</span>
+                  <span style={{ color: 'var(--ink-muted)' }}>{language === 'en' ? 'Supervisor:' : language === 'fr' ? 'Superviseur:' : 'المشرف على الجلسة:'}</span>
+                  <span style={{ fontWeight: 600 }}>{selectedExam.invigilator_name || (language === 'en' ? 'Automatic' : language === 'fr' ? 'Automatique' : 'تلقائي (بدون مشرف)')}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--ink)' }}>
-                  <span style={{ color: 'var(--ink-muted)' }}>حالة الاختبار:</span>
+                  <span style={{ color: 'var(--ink-muted)' }}>{language === 'en' ? 'Exam Status:' : language === 'fr' ? 'Statut d\'examen:' : 'حالة الاختبار:'}</span>
                   <span>
                     {selectedExam.is_completed
-                      ? <span style={{ color: '#16a34a', fontWeight: 700 }}><CheckCircle size={13} style={{ verticalAlign: 'middle', marginLeft: 4 }} /> مكتمل</span>
-                      : <span style={{ color: '#d97706', fontWeight: 700 }}><Clock size={13} style={{ verticalAlign: 'middle', marginLeft: 4 }} /> غير مكتمل</span>
+                      ? <span style={{ color: '#16a34a', fontWeight: 700 }}><CheckCircle size={13} style={{ verticalAlign: 'middle', margin: '0 4px' }} /> {language === 'en' ? 'Completed' : language === 'fr' ? 'Terminé' : 'مكتمل'}</span>
+                      : <span style={{ color: '#d97706', fontWeight: 700 }}><Clock size={13} style={{ verticalAlign: 'middle', margin: '0 4px' }} /> {language === 'en' ? 'In Progress' : language === 'fr' ? 'En cours' : 'غير مكتمل'}</span>
                     }
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--ink)' }}>
-                  <span style={{ color: 'var(--ink-muted)' }}>تاريخ وتوقيت الاختبار:</span>
+                  <span style={{ color: 'var(--ink-muted)' }}>{language === 'en' ? 'Date & Time:' : language === 'fr' ? 'Date et Heure:' : 'تاريخ وتوقيت الاختبار:'}</span>
                   <span style={{ color: 'var(--ink-light)' }}>
-                    {new Date(selectedExam.created_at).toLocaleString('ar-DZ', { dateStyle: 'full', timeStyle: 'short' })}
+                    {new Date(selectedExam.created_at).toLocaleString(language === 'ar' ? 'ar-DZ' : language === 'fr' ? 'fr-FR' : 'en-US', { dateStyle: 'full', timeStyle: 'short' })}
                   </span>
                 </div>
               </div>
@@ -402,7 +459,7 @@ export default function PlacementHistory() {
                 }}
               >
                 <UserPlus size={16} />
-                تسجيل كطالب في المعهد
+                {language === 'en' ? 'Register as Student' : language === 'fr' ? 'Inscrire comme étudiant' : 'تسجيل كطالب في المعهد'}
               </button>
               <button
                 onClick={() => setSelectedExam(null)}
@@ -412,7 +469,7 @@ export default function PlacementHistory() {
                   color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem'
                 }}
               >
-                إغلاق
+                {language === 'en' ? 'Close' : language === 'fr' ? 'Fermer' : 'إغلاق'}
               </button>
             </div>
           </div>

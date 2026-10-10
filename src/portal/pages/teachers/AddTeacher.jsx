@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { portalClient } from '../../../lib/portalClient';
-import { ArrowRight, Save, User, Loader2, DollarSign, Award, CheckCircle2 } from 'lucide-react';
+import { useLanguage } from '../../../context/LanguageContext';
+import { ArrowRight, ArrowLeft, Save, User, Loader2, CheckCircle2 } from 'lucide-react';
 
 function Field({ label, children }) {
   return (
@@ -22,8 +23,41 @@ const INPUT_STYLE = {
   fontFamily: 'inherit', transition: 'border-color 0.2s'
 };
 
+const TEXT = {
+  pageTitle: { ar: 'إضافة معلم جديد', en: 'Add New Teacher', fr: 'Ajouter un nouvel enseignant' },
+  pageSubtitle: { ar: 'إدخال بيانات المحاضر الأكاديمية والشخصية في النظام', en: 'Enter academic and personal details for the instructor', fr: "Saisir les détails académiques et personnels de l'enseignant" },
+  sectionPersonal: { ar: 'البيانات الشخصية والأكاديمية', en: 'Personal & Academic Info', fr: 'Informations personnelles et académiques' },
+  fullName: { ar: 'الاسم الكامل *', en: 'Full Name *', fr: 'Nom complet *' },
+  fullNamePlaceholder: { ar: 'أدخل اسم المعلم الثلاثي', en: 'Enter instructor full name', fr: "Saisir le nom complet de l'enseignant" },
+  phone: { ar: 'رقم الهاتف *', en: 'Phone Number *', fr: 'Numéro de téléphone *' },
+  email: { ar: 'البريد الإلكتروني', en: 'Email Address', fr: 'Adresse e-mail' },
+  specialization: { ar: 'التخصص / اللغة المدرّسة', en: 'Specialization / Taught Subject', fr: 'Spécialité / Langue enseignée' },
+  hourlyRate: { ar: 'الأجر بالساعة (د.ج)', en: 'Hourly Rate (DZD)', fr: 'Taux horaire (DZD)' },
+  teacherStatus: { ar: 'حالة المعلم', en: 'Teacher Status', fr: "Statut de l'enseignant" },
+  
+  langEnglish: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
+  langFrench: { ar: 'الفرنسية', en: 'French', fr: 'Français' },
+  langGerman: { ar: 'الألمانية', en: 'German', fr: 'Allemand' },
+  langSpanish: { ar: 'الإسبانية', en: 'Spanish', fr: 'Espagnol' },
+
+  statusActive: { ar: 'نشط', en: 'Active', fr: 'Actif' },
+  statusInactive: { ar: 'غير نشط', en: 'Inactive', fr: 'Inactif' },
+
+  valRequired: { ar: 'الاسم الكامل ورقم الهاتف مطلوبان.', en: 'Full name and phone number are required.', fr: 'Le nom complet et le numéro de téléphone sont obligatoires.' },
+  saveSuccess: { ar: 'تم إضافة المعلم بنجاح! جاري التوجيه...', en: 'Teacher added successfully! Redirecting...', fr: 'Enseignant ajouté avec succès ! Redirection...' },
+  saveError: { ar: 'حدث خطأ أثناء حفظ بيانات المعلم.', en: 'An error occurred while saving teacher data.', fr: "Une erreur est survenue lors de l'enregistrement de l'enseignant." },
+  
+  save: { ar: 'حفظ بيانات المعلم', en: 'Save Teacher', fr: "Enregistrer l'enseignant" },
+  saving: { ar: 'جاري الحفظ...', en: 'Saving...', fr: 'Enregistrement...' },
+  cancel: { ar: 'إلغاء', en: 'Cancel', fr: 'Annuler' },
+};
+
 export default function AddTeacher() {
   const navigate = useNavigate();
+  const { language, isRtl } = useLanguage();
+  const lang = language || 'ar';
+  const t = (k) => TEXT[k]?.[lang] || TEXT[k]?.ar || '';
+
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -44,7 +78,7 @@ export default function AddTeacher() {
   async function handleSubmit(e) {
     e.preventDefault();
     if (!form.full_name.trim() || !form.phone.trim()) {
-      setError('الاسم الكامل ورقم الهاتف مطلوبان.');
+      setError(t('valRequired'));
       return;
     }
 
@@ -71,7 +105,7 @@ export default function AddTeacher() {
       setSuccess(true);
       setTimeout(() => navigate('/portal/teachers'), 1200);
     } catch (e) {
-      setError(e.message || 'حدث خطأ أثناء حفظ بيانات المعلم.');
+      setError(e.message || t('saveError'));
     } finally {
       setSaving(false);
     }
@@ -82,58 +116,60 @@ export default function AddTeacher() {
     borderRadius: 14, padding: '1.75rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-sm)'
   };
 
+  const BackIcon = isRtl ? ArrowRight : ArrowLeft;
+
   return (
-    <div style={{ padding: '2rem', direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)', maxWidth: 800, margin: '0 auto' }}>
+    <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)', maxWidth: 800, margin: '0 auto' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: '2rem' }}>
         <button
           onClick={() => navigate('/portal/teachers')}
           style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--navy)', flexShrink: 0 }}
         >
-          <ArrowRight size={16} />
+          <BackIcon size={16} />
         </button>
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>إضافة معلم جديد</h1>
-          <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.85rem' }}>إدخال بيانات المحاضر الأكاديمية والشخصية في النظام</p>
+          <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>{t('pageTitle')}</h1>
+          <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.85rem' }}>{t('pageSubtitle')}</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit}>
         <div style={sectionStyle}>
           <h3 style={{ margin: '0 0 1.5rem', color: 'var(--gold)', fontSize: '0.9rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-ui)' }}>
-            <User size={16} /> البيانات الشخصية والأكاديمية
+            <User size={16} /> {t('sectionPersonal')}
           </h3>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: '0 1.5rem' }}>
-            <Field label="الاسم الكامل *">
-              <input type="text" value={form.full_name} onChange={e => set('full_name', e.target.value)} required style={INPUT_STYLE} placeholder="أدخل اسم المعلم الثلاثي" />
+            <Field label={t('fullName')}>
+              <input type="text" value={form.full_name} onChange={e => set('full_name', e.target.value)} required style={INPUT_STYLE} placeholder={t('fullNamePlaceholder')} />
             </Field>
 
-            <Field label="رقم الهاتف *">
-              <input type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} required style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: 'right' }} placeholder="+213 xxx xxx xxx" />
+            <Field label={t('phone')}>
+              <input type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} required style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} placeholder="+213 xxx xxx xxx" />
             </Field>
 
-            <Field label="البريد الإلكتروني">
-              <input type="email" value={form.email} onChange={e => set('email', e.target.value)} style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: 'right' }} placeholder="teacher@harrington.edu" />
+            <Field label={t('email')}>
+              <input type="email" value={form.email} onChange={e => set('email', e.target.value)} style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} placeholder="teacher@harrington.edu" />
             </Field>
 
-            <Field label="التخصص / اللغة المدرّسة">
+            <Field label={t('specialization')}>
               <select value={form.specialization} onChange={e => set('specialization', e.target.value)} style={{ ...INPUT_STYLE, cursor: 'pointer', colorScheme: 'light' }}>
-                <option value="english">الإنجليزية</option>
-                <option value="french">الفرنسية</option>
-                <option value="german">الألمانية</option>
-                <option value="spanish">الإسبانية</option>
+                <option value="english">{t('langEnglish')}</option>
+                <option value="french">{t('langFrench')}</option>
+                <option value="german">{t('langGerman')}</option>
+                <option value="spanish">{t('langSpanish')}</option>
               </select>
             </Field>
 
-            <Field label="الأجر بالساعة (د.ج)">
-              <input type="number" value={form.hourly_rate} onChange={e => set('hourly_rate', e.target.value)} style={INPUT_STYLE} placeholder="مثال: 1500" min="0" />
+            <Field label={t('hourlyRate')}>
+              <input type="number" value={form.hourly_rate} onChange={e => set('hourly_rate', e.target.value)} style={INPUT_STYLE} placeholder="1500" min="0" />
             </Field>
 
-            <Field label="حالة المعلم">
+            <Field label={t('teacherStatus')}>
               <select value={form.status} onChange={e => set('status', e.target.value)} style={{ ...INPUT_STYLE, cursor: 'pointer', colorScheme: 'light' }}>
-                <option value="active">نشط</option>
-                <option value="inactive">غير نشط</option>
+                <option value="active">{t('statusActive')}</option>
+                <option value="inactive">{t('statusInactive')}</option>
               </select>
             </Field>
           </div>
@@ -147,11 +183,11 @@ export default function AddTeacher() {
 
         {success && (
           <div style={{ background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)', color: '#16a34a', borderRadius: 8, padding: '0.85rem 1rem', marginBottom: '1.5rem', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <CheckCircle2 size={16} /> تم إضافة المعلم بنجاح! جاري التوجيه...
+            <CheckCircle2 size={16} /> {t('saveSuccess')}
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-start' }}>
+        <div style={{ display: 'flex', gap: 12, justifyContent: isRtl ? 'flex-start' : 'flex-end' }}>
           <button
             type="submit"
             disabled={saving}
@@ -164,7 +200,7 @@ export default function AddTeacher() {
             }}
           >
             {saving ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Save size={16} />}
-            {saving ? 'جاري الحفظ...' : 'حفظ بيانات المعلم'}
+            {saving ? t('saving') : t('save')}
           </button>
 
           <button
@@ -176,7 +212,7 @@ export default function AddTeacher() {
               color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem'
             }}
           >
-            إلغاء
+            {t('cancel')}
           </button>
         </div>
       </form>

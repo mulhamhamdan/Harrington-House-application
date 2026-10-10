@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
-import { ArrowRight, Save, User, Loader2, Award, CheckCircle2 } from 'lucide-react';
+import { useLanguage } from '../../../context/LanguageContext';
+import { ArrowRight, ArrowLeft, Save, User, Loader2, Award } from 'lucide-react';
 
 function Field({ label, children }) {
   return (
@@ -24,10 +25,61 @@ const INPUT_STYLE = {
   transition: 'border-color 0.2s',
 };
 
+const TEXT = {
+  title: { ar: 'تسجيل طالب جديد', en: 'Register New Student', fr: 'Inscrire un Nouvel Étudiant' },
+  subtitle: { ar: 'إدخال معلومات الطالب كاملةً في سجل المعهد', en: 'Enter full student details into the institute registry', fr: "Entrez les détails complets de l'étudiant dans le registre" },
+  importedData: { ar: 'تم استيراد البيانات من اختبار تحديد المستوى', en: 'Data imported from placement exam', fr: 'Données importées du test de niveau' },
+  certCode: { ar: 'رمز الشهادة:', en: 'Certificate Code:', fr: 'Code du certificat:' },
+  assessedLevel: { ar: 'المستوى المقيم:', en: 'Assessed Level:', fr: 'Niveau évalué:' },
+  
+  personalInfo: { ar: 'المعلومات الشخصية', en: 'Personal Information', fr: 'Informations Personnelles' },
+  fullName: { ar: 'الاسم الكامل *', en: 'Full Name *', fr: 'Nom Complet *' },
+  fullNamePlaceholder: { ar: 'أدخل الاسم الكامل للطالب', en: "Enter student's full name", fr: 'Entrez le nom complet' },
+  phone: { ar: 'رقم الهاتف *', en: 'Phone Number *', fr: 'Numéro de Téléphone *' },
+  email: { ar: 'البريد الإلكتروني', en: 'Email Address', fr: 'Adresse Électronique' },
+  dob: { ar: 'تاريخ الميلاد', en: 'Date of Birth', fr: 'Date de Naissance' },
+  nationality: { ar: 'الجنسية', en: 'Nationality', fr: 'Nationalité' },
+  nationalityPlaceholder: { ar: 'الجزائرية', en: 'Algerian', fr: 'Algérienne' },
+  address: { ar: 'العنوان', en: 'Address', fr: 'Adresse' },
+  addressPlaceholder: { ar: 'المدينة، الحي', en: 'City, Neighborhood', fr: 'Ville, Quartier' },
+
+  emergencyInfo: { ar: 'معلومات جهة الاتصال للطوارئ (اختياري)', en: 'Emergency Contact Information (Optional)', fr: "Contact d'Urgence (Optionnel)" },
+  guardianName: { ar: 'اسم جهة الاتصال للطوارئ', en: 'Emergency Contact Name', fr: "Nom du Contact d'Urgence" },
+  guardianNamePlaceholder: { ar: 'اسم جهة الاتصال للطوارئ / ولي الأمر', en: 'Emergency Contact / Guardian Name', fr: "Contact d'urgence / Tuteur" },
+  guardianPhone: { ar: 'رقم هاتف الطوارئ', en: 'Emergency Phone Number', fr: "Téléphone d'Urgence" },
+
+  academicInfo: { ar: 'المعلومات الأكاديمية', en: 'Academic Information', fr: 'Informations Académiques' },
+  targetLanguage: { ar: 'اللغة المستهدفة', en: 'Target Language', fr: 'Langue Ciblée' },
+  currentLevel: { ar: 'المستوى الحالي', en: 'Current Level', fr: 'Niveau Actuel' },
+  enrollmentDate: { ar: 'تاريخ الالتحاق', en: 'Enrollment Date', fr: "Date d'Inscription" },
+  studentStatus: { ar: 'حالة الطالب', en: 'Student Status', fr: "Statut de l'Étudiant" },
+  notes: { ar: 'ملاحظات إضافية', en: 'Additional Notes', fr: 'Notes Complémentaires' },
+  notesPlaceholder: { ar: 'أي معلومات إضافية تتعلق بالطالب...', en: 'Any additional information regarding the student...', fr: 'Toute information complémentaire...' },
+
+  langEnglish: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
+  langFrench: { ar: 'الفرنسية', en: 'French', fr: 'Français' },
+  langGerman: { ar: 'الألمانية', en: 'German', fr: 'Allemand' },
+  langSpanish: { ar: 'الإسبانية', en: 'Spanish', fr: 'Espagnol' },
+
+  statusActive: { ar: 'نشط', en: 'Active', fr: 'Actif' },
+  statusInactive: { ar: 'غير نشط', en: 'Inactive', fr: 'Inactif' },
+  statusGraduated: { ar: 'متخرج', en: 'Graduated', fr: 'Diplômé' },
+  statusSuspended: { ar: 'موقوف', en: 'Suspended', fr: 'Suspendu' },
+
+  save: { ar: 'حفظ بيانات الطالب', en: 'Save Student Data', fr: "Enregistrer l'Étudiant" },
+  saving: { ar: 'جاري الحفظ...', en: 'Saving...', fr: 'Enregistrement...' },
+  cancel: { ar: 'إلغاء', en: 'Cancel', fr: 'Annuler' },
+  reqError: { ar: 'الاسم الكامل ورقم الهاتف مطلوبان.', en: 'Full name and phone number are required.', fr: 'Le nom complet et le téléphone sont requis.' },
+  saveError: { ar: 'حدث خطأ أثناء الحفظ: ', en: 'Error saving student data: ', fr: "Erreur lors de l'enregistrement: " },
+  unexpectedError: { ar: 'خطأ غير متوقع: ', en: 'Unexpected error: ', fr: 'Erreur inattendue: ' },
+};
+
 export default function AddStudent() {
   const navigate = useNavigate();
   const location = useLocation();
   const { profile } = useAuth();
+  const { language, isRtl } = useLanguage();
+  const lang = language || 'ar';
   const prefill = location.state?.prefill;
 
   const [saving, setSaving] = useState(false);
@@ -70,10 +122,12 @@ export default function AddStudent() {
     setForm(prev => ({ ...prev, [key]: val }));
   }
 
+  const t = (key) => TEXT[key]?.[lang] || TEXT[key]?.ar || '';
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (!form.student_name.trim() || !form.phone.trim()) {
-      setError('الاسم الكامل ورقم الهاتف مطلوبان.');
+      setError(t('reqError'));
       return;
     }
     setError('');
@@ -103,12 +157,12 @@ export default function AddStudent() {
         .single();
 
       if (insertErr) {
-        setError('حدث خطأ أثناء الحفظ: ' + insertErr.message);
+        setError(t('saveError') + insertErr.message);
       } else {
         navigate(`/portal/students/${data.id}`);
       }
     } catch (e) {
-      setError('خطأ غير متوقع: ' + e.message);
+      setError(t('unexpectedError') + e.message);
     } finally {
       setSaving(false);
     }
@@ -119,19 +173,21 @@ export default function AddStudent() {
     borderRadius: 14, padding: '1.75rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-sm)'
   };
 
+  const BackIcon = isRtl ? ArrowRight : ArrowLeft;
+
   return (
-    <div style={{ padding: '2rem', direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)', maxWidth: 900, margin: '0 auto' }}>
+    <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)', maxWidth: 900, margin: '0 auto' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: '2rem' }}>
         <button
           onClick={() => navigate('/portal/students')}
           style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--navy)', flexShrink: 0 }}
         >
-          <ArrowRight size={16} />
+          <BackIcon size={16} />
         </button>
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>تسجيل طالب جديد</h1>
-          <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.85rem' }}>إدخال معلومات الطالب كاملةً في سجل المعهد</p>
+          <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>{t('title')}</h1>
+          <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.85rem' }}>{t('subtitle')}</p>
         </div>
       </div>
 
@@ -143,9 +199,9 @@ export default function AddStudent() {
         }}>
           <Award size={24} style={{ color: 'var(--gold)', flexShrink: 0 }} />
           <div>
-            <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>تم استيراد البيانات من اختبار تحديد المستوى</div>
+            <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{t('importedData')}</div>
             <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: 2 }}>
-              رمز الشهادة: <strong>{prefill.certificate_code || '—'}</strong> | المستوى المقيم: <span style={{ color: 'var(--gold)', fontWeight: 700 }}>{prefill.level}</span>
+              {t('certCode')} <strong>{prefill.certificate_code || '—'}</strong> | {t('assessedLevel')} <span style={{ color: 'var(--gold)', fontWeight: 700 }}>{prefill.level}</span>
             </div>
           </div>
         </div>
@@ -155,26 +211,26 @@ export default function AddStudent() {
         {/* Section 1: Personal Info */}
         <div style={sectionStyle}>
           <h3 style={{ margin: '0 0 1.5rem', color: 'var(--gold)', fontSize: '0.9rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-ui)' }}>
-            <User size={16} /> المعلومات الشخصية
+            <User size={16} /> {t('personalInfo')}
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: '0 1.5rem' }}>
-            <Field label="الاسم الكامل *">
-              <input id="s-name" type="text" value={form.student_name} onChange={e => set('student_name', e.target.value)} required style={INPUT_STYLE} placeholder="أدخل الاسم الكامل للطالب" />
+            <Field label={t('fullName')}>
+              <input id="s-name" type="text" value={form.student_name} onChange={e => set('student_name', e.target.value)} required style={INPUT_STYLE} placeholder={t('fullNamePlaceholder')} />
             </Field>
-            <Field label="رقم الهاتف *">
-              <input id="s-phone" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} required style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: 'right' }} placeholder="+213 xxx xxx xxx" />
+            <Field label={t('phone')}>
+              <input id="s-phone" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} required style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} placeholder="+213 xxx xxx xxx" />
             </Field>
-            <Field label="البريد الإلكتروني">
-              <input id="s-email" type="email" value={form.email} onChange={e => set('email', e.target.value)} style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: 'right' }} placeholder="example@email.com" />
+            <Field label={t('email')}>
+              <input id="s-email" type="email" value={form.email} onChange={e => set('email', e.target.value)} style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} placeholder="example@email.com" />
             </Field>
-            <Field label="تاريخ الميلاد">
+            <Field label={t('dob')}>
               <input id="s-dob" type="date" value={form.date_of_birth} onChange={e => set('date_of_birth', e.target.value)} style={{ ...INPUT_STYLE, colorScheme: 'light' }} />
             </Field>
-            <Field label="الجنسية">
-              <input id="s-nationality" type="text" value={form.nationality} onChange={e => set('nationality', e.target.value)} style={INPUT_STYLE} placeholder="الجزائرية" />
+            <Field label={t('nationality')}>
+              <input id="s-nationality" type="text" value={form.nationality} onChange={e => set('nationality', e.target.value)} style={INPUT_STYLE} placeholder={t('nationalityPlaceholder')} />
             </Field>
-            <Field label="العنوان">
-              <input id="s-address" type="text" value={form.address} onChange={e => set('address', e.target.value)} style={INPUT_STYLE} placeholder="المدينة، الحي" />
+            <Field label={t('address')}>
+              <input id="s-address" type="text" value={form.address} onChange={e => set('address', e.target.value)} style={INPUT_STYLE} placeholder={t('addressPlaceholder')} />
             </Field>
           </div>
         </div>
@@ -182,14 +238,14 @@ export default function AddStudent() {
         {/* Section 2: Emergency Contact */}
         <div style={sectionStyle}>
           <h3 style={{ margin: '0 0 1.5rem', color: 'var(--navy)', fontSize: '0.9rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-ui)' }}>
-            معلومات جهة الاتصال للطوارئ (اختياري)
+            {t('emergencyInfo')}
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: '0 1.5rem' }}>
-            <Field label="اسم جهة الاتصال للطوارئ">
-              <input id="s-guardian-name" type="text" value={form.guardian_name} onChange={e => set('guardian_name', e.target.value)} style={INPUT_STYLE} placeholder="اسم جهة الاتصال للطوارئ / ولي الأمر" />
+            <Field label={t('guardianName')}>
+              <input id="s-guardian-name" type="text" value={form.guardian_name} onChange={e => set('guardian_name', e.target.value)} style={INPUT_STYLE} placeholder={t('guardianNamePlaceholder')} />
             </Field>
-            <Field label="رقم هاتف الطوارئ">
-              <input id="s-guardian-phone" type="tel" value={form.guardian_phone} onChange={e => set('guardian_phone', e.target.value)} style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: 'right' }} placeholder="+213 xxx xxx xxx" />
+            <Field label={t('guardianPhone')}>
+              <input id="s-guardian-phone" type="tel" value={form.guardian_phone} onChange={e => set('guardian_phone', e.target.value)} style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} placeholder="+213 xxx xxx xxx" />
             </Field>
           </div>
         </div>
@@ -197,36 +253,36 @@ export default function AddStudent() {
         {/* Section 3: Academic Info */}
         <div style={sectionStyle}>
           <h3 style={{ margin: '0 0 1.5rem', color: '#4ade80', fontSize: '0.9rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-ui)' }}>
-            المعلومات الأكاديمية
+            {t('academicInfo')}
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: '0 1.5rem' }}>
-            <Field label="اللغة المستهدفة">
+            <Field label={t('targetLanguage')}>
               <select id="s-lang" value={form.target_language} onChange={e => set('target_language', e.target.value)} style={{ ...INPUT_STYLE, cursor: 'pointer', colorScheme: 'light' }}>
-                <option value="english">الإنجليزية</option>
-                <option value="french">الفرنسية</option>
-                <option value="german">الألمانية</option>
-                <option value="spanish">الإسبانية</option>
+                <option value="english">{t('langEnglish')}</option>
+                <option value="french">{t('langFrench')}</option>
+                <option value="german">{t('langGerman')}</option>
+                <option value="spanish">{t('langSpanish')}</option>
               </select>
             </Field>
-            <Field label="المستوى الحالي">
+            <Field label={t('currentLevel')}>
               <select id="s-level" value={form.level} onChange={e => set('level', e.target.value)} style={{ ...INPUT_STYLE, cursor: 'pointer', colorScheme: 'light' }}>
                 {['A1','A2','B1','B2','C1','C2'].map(l => <option key={l} value={l}>{l}</option>)}
               </select>
             </Field>
-            <Field label="تاريخ الالتحاق">
+            <Field label={t('enrollmentDate')}>
               <input id="s-enroll-date" type="date" value={form.enrollment_date} onChange={e => set('enrollment_date', e.target.value)} style={{ ...INPUT_STYLE, colorScheme: 'light' }} />
             </Field>
-            <Field label="حالة الطالب">
+            <Field label={t('studentStatus')}>
               <select id="s-status" value={form.status} onChange={e => set('status', e.target.value)} style={{ ...INPUT_STYLE, cursor: 'pointer', colorScheme: 'light' }}>
-                <option value="active">نشط</option>
-                <option value="inactive">غير نشط</option>
-                <option value="graduated">متخرج</option>
-                <option value="suspended">موقوف</option>
+                <option value="active">{t('statusActive')}</option>
+                <option value="inactive">{t('statusInactive')}</option>
+                <option value="graduated">{t('statusGraduated')}</option>
+                <option value="suspended">{t('statusSuspended')}</option>
               </select>
             </Field>
           </div>
-          <Field label="ملاحظات إضافية">
-            <textarea id="s-notes" value={form.notes} onChange={e => set('notes', e.target.value)} rows={3} style={{ ...INPUT_STYLE, resize: 'vertical', lineHeight: 1.6 }} placeholder="أي معلومات إضافية تتعلق بالطالب..." />
+          <Field label={t('notes')}>
+            <textarea id="s-notes" value={form.notes} onChange={e => set('notes', e.target.value)} rows={3} style={{ ...INPUT_STYLE, resize: 'vertical', lineHeight: 1.6 }} placeholder={t('notesPlaceholder')} />
           </Field>
         </div>
 
@@ -238,7 +294,7 @@ export default function AddStudent() {
         )}
 
         {/* Actions */}
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-start' }}>
+        <div style={{ display: 'flex', gap: 12, justifyContent: isRtl ? 'flex-start' : 'flex-end' }}>
           <button
             id="save-student-btn"
             type="submit"
@@ -252,10 +308,10 @@ export default function AddStudent() {
             }}
           >
             {saving ? <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} /> : <Save size={18} />}
-            {saving ? 'جاري الحفظ...' : 'حفظ الطالب'}
+            {saving ? t('saving') : t('save')}
           </button>
           <button type="button" onClick={() => navigate('/portal/students')} style={{ padding: '0.8rem 1.5rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 10, color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.9rem' }}>
-            إلغاء
+            {t('cancel')}
           </button>
         </div>
       </form>

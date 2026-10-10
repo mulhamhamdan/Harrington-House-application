@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   LayoutDashboard, Users, GraduationCap, DollarSign,
   Calendar, BookOpen, LogOut, Menu, X, ChevronRight,
@@ -8,18 +9,19 @@ import {
 } from 'lucide-react';
 
 const NAV_ITEMS = [
-  { to: '/portal/dashboard', icon: LayoutDashboard, label: 'لوحة التحكم', labelEn: 'Dashboard', roles: ['admin', 'teacher', 'receptionist'] },
-  { to: '/portal/students', icon: Users, label: 'إدارة الطلاب', labelEn: 'Students', roles: ['admin', 'teacher', 'receptionist'] },
-  { to: '/portal/placement', icon: ClipboardList, label: 'اختبارات القبول', labelEn: 'Placement Exams', roles: ['admin', 'teacher', 'receptionist'] },
-  { to: '/portal/courses', icon: BookMarked, label: 'إدارة الكورسات', labelEn: 'Courses', roles: ['admin', 'teacher', 'receptionist'] },
-  { to: '/portal/teachers', icon: GraduationCap, label: 'إدارة المعلمين', labelEn: 'Teachers', roles: ['admin', 'receptionist'] },
-  { to: '/portal/finance', icon: DollarSign, label: 'إدارة الماليات', labelEn: 'Finance', roles: ['admin', 'receptionist'] },
-  { to: '/portal/scheduling', icon: Calendar, label: 'الجدول والحصص', labelEn: 'Scheduling', roles: ['admin', 'teacher'] },
-  { to: '/portal/virtual-rooms', icon: BookOpen, label: 'الغرف الافتراضية', labelEn: 'Virtual Rooms', roles: ['admin', 'teacher', 'student'] },
+  { to: '/portal/dashboard', icon: LayoutDashboard, key: 'dashboard', label: 'لوحة التحكم', labelEn: 'Dashboard', labelFr: 'Tableau de bord', roles: ['admin', 'teacher', 'receptionist'] },
+  { to: '/portal/students', icon: Users, key: 'students', label: 'إدارة الطلاب', labelEn: 'Students', labelFr: 'Gestion des étudiants', roles: ['admin', 'teacher', 'receptionist'] },
+  { to: '/portal/placement', icon: ClipboardList, key: 'placement', label: 'اختبارات القبول', labelEn: 'Placement Exams', labelFr: 'Tests de niveau', roles: ['admin', 'teacher', 'receptionist'] },
+  { to: '/portal/courses', icon: BookMarked, key: 'courses', label: 'إدارة الكورسات', labelEn: 'Courses & Groups', labelFr: 'Cours & Groupes', roles: ['admin', 'teacher', 'receptionist'] },
+  { to: '/portal/teachers', icon: GraduationCap, key: 'teachers', label: 'إدارة المعلمين', labelEn: 'Teachers', labelFr: 'Enseignants', roles: ['admin', 'receptionist'] },
+  { to: '/portal/finance', icon: DollarSign, key: 'finance', label: 'إدارة الماليات', labelEn: 'Finance', labelFr: 'Finances', roles: ['admin', 'receptionist'] },
+  { to: '/portal/scheduling', icon: Calendar, key: 'scheduling', label: 'الجدول والحصص', labelEn: 'Scheduling', labelFr: 'Planning', roles: ['admin', 'teacher'] },
+  { to: '/portal/virtual-rooms', icon: BookOpen, key: 'virtual_rooms', label: 'الغرف الافتراضية', labelEn: 'Virtual Rooms', labelFr: 'Salles virtuelles', roles: ['admin', 'teacher', 'student'] },
 ];
 
 export default function Sidebar() {
   const { profile, role, signOut } = useAuth();
+  const { language, t, isRtl } = useLanguage();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
 
@@ -28,6 +30,19 @@ export default function Sidebar() {
   async function handleLogout() {
     await signOut();
     navigate('/portal/login');
+  }
+
+  function getItemLabel(item) {
+    if (language === 'fr') return item.labelFr || t(`portal.${item.key}`);
+    if (language === 'en') return item.labelEn || t(`portal.${item.key}`);
+    return item.label || t(`portal.${item.key}`);
+  }
+
+  function getRoleLabel() {
+    if (role === 'admin') return t('portal.roles.admin');
+    if (role === 'teacher') return t('portal.roles.teacher');
+    if (role === 'receptionist') return t('portal.roles.receptionist');
+    return t('portal.roles.student');
   }
 
   const sidebarWidth = collapsed ? 72 : 256;
@@ -53,12 +68,12 @@ export default function Sidebar() {
         minHeight: 72,
       }}>
         {!collapsed && (
-          <div style={{ direction: 'rtl' }}>
+          <div style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
             <div style={{ color: 'var(--gold)', fontWeight: 800, fontSize: '1.1rem', letterSpacing: '-0.01em', lineHeight: 1.2, fontFamily: 'var(--font-display)' }}>
               Harrington House
             </div>
             <div style={{ color: 'rgba(255,255,255,0.65)', fontSize: '0.75rem', marginTop: 2, fontFamily: 'var(--font-ui)' }}>
-              بوابة الإدارة
+              {t('portal.portal_title')}
             </div>
           </div>
         )}
@@ -70,7 +85,7 @@ export default function Sidebar() {
             cursor: 'pointer', color: 'rgba(255,255,255,0.6)', flexShrink: 0,
             transition: 'all 0.2s',
           }}
-          title={collapsed ? 'توسيع القائمة' : 'طي القائمة'}
+          title={collapsed ? t('portal.expand_menu') : t('portal.collapse_menu')}
         >
           {collapsed ? <Menu size={16} /> : <X size={16} />}
         </button>
@@ -83,7 +98,7 @@ export default function Sidebar() {
           padding: '0.75rem 1rem',
           background: 'var(--navy-light)',
           border: '1px solid var(--border-navy)',
-          borderRadius: 8, direction: 'rtl',
+          borderRadius: 8, direction: isRtl ? 'rtl' : 'ltr',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{
@@ -96,7 +111,9 @@ export default function Sidebar() {
             </div>
             <div style={{ minWidth: 0 }}>
               <div style={{ color: 'var(--white)', fontWeight: 600, fontSize: '0.85rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {profile.full_name}
+                {(profile.full_name === 'مدير النظام الرئيسي' || profile.full_name === 'مدير النظام')
+                  ? (language === 'en' ? 'Super Admin' : language === 'fr' ? 'Administrateur Principal' : profile.full_name)
+                  : profile.full_name}
               </div>
               <div style={{
                 display: 'inline-block', marginTop: 2,
@@ -105,7 +122,7 @@ export default function Sidebar() {
                 fontSize: '0.65rem', fontWeight: 600, padding: '2px 8px', borderRadius: 100,
                 border: '1px solid rgba(196,149,42,0.3)',
               }}>
-                {role === 'admin' ? 'مدير النظام' : role === 'teacher' ? 'أستاذ' : role === 'receptionist' ? 'موظف الاستقبال' : 'طالب'}
+                {getRoleLabel()}
               </div>
             </div>
           </div>
@@ -115,41 +132,52 @@ export default function Sidebar() {
       {/* Navigation Items */}
       <nav style={{ flex: 1, overflowY: 'auto', padding: '0.5rem 0.75rem', marginTop: '0.5rem' }}>
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {allowedItems.map(item => (
-            <li key={item.to}>
-              <NavLink
-                to={item.to}
-                style={({ isActive }) => ({
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: collapsed ? '0.7rem 0' : '0.7rem 0.9rem',
-                  borderRadius: 10,
-                  textDecoration: 'none',
-                  color: isActive ? 'var(--gold)' : 'rgba(255,255,255,0.75)',
-                  background: isActive ? 'rgba(255,255,255,0.06)' : 'transparent',
-                  border: '1px solid transparent',
-                  fontWeight: isActive ? 600 : 400,
-                  fontSize: '0.875rem',
-                  transition: 'all 0.18s ease',
-                  direction: 'rtl',
-                  justifyContent: collapsed ? 'center' : 'flex-start',
-                  position: 'relative',
-                })}
-                title={collapsed ? item.label : undefined}
-              >
-                {({ isActive }) => (
-                  <>
-                    <item.icon size={18} style={{ flexShrink: 0, color: isActive ? 'var(--gold)' : 'rgba(255,255,255,0.6)' }} />
-                    {!collapsed && <span style={{ whiteSpace: 'nowrap' }}>{item.label}</span>}
-                    {!collapsed && isActive && (
-                      <ChevronRight size={14} style={{ marginRight: 'auto', color: 'var(--gold)', transform: 'rotate(180deg)' }} />
-                    )}
-                  </>
-                )}
-              </NavLink>
-            </li>
-          ))}
+          {allowedItems.map(item => {
+            const itemLabel = getItemLabel(item);
+            return (
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  style={({ isActive }) => ({
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: collapsed ? '0.7rem 0' : '0.7rem 0.9rem',
+                    borderRadius: 10,
+                    textDecoration: 'none',
+                    color: isActive ? 'var(--gold)' : 'rgba(255,255,255,0.75)',
+                    background: isActive ? 'rgba(255,255,255,0.06)' : 'transparent',
+                    border: '1px solid transparent',
+                    fontWeight: isActive ? 600 : 400,
+                    fontSize: '0.875rem',
+                    transition: 'all 0.18s ease',
+                    direction: isRtl ? 'rtl' : 'ltr',
+                    justifyContent: collapsed ? 'center' : 'flex-start',
+                    position: 'relative',
+                  })}
+                  title={collapsed ? itemLabel : undefined}
+                >
+                  {({ isActive }) => (
+                    <>
+                      <item.icon size={18} style={{ flexShrink: 0, color: isActive ? 'var(--gold)' : 'rgba(255,255,255,0.6)' }} />
+                      {!collapsed && <span style={{ whiteSpace: 'nowrap' }}>{itemLabel}</span>}
+                      {!collapsed && isActive && (
+                        <ChevronRight
+                          size={14}
+                          style={{
+                            marginRight: isRtl ? 'auto' : undefined,
+                            marginLeft: isRtl ? undefined : 'auto',
+                            color: 'var(--gold)',
+                            transform: isRtl ? 'rotate(180deg)' : 'none'
+                          }}
+                        />
+                      )}
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            );
+          })}
         </ul>
       </nav>
 
@@ -161,12 +189,12 @@ export default function Sidebar() {
             style={{
               display: 'flex', alignItems: 'center', gap: 10, padding: '0.6rem 0.9rem',
               color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: '0.8rem',
-              borderRadius: 8, marginBottom: 4, direction: 'rtl', transition: 'color 0.2s',
+              borderRadius: 8, marginBottom: 4, direction: isRtl ? 'rtl' : 'ltr', transition: 'color 0.2s',
             }}
-            title="الموقع العام"
+            title={t('portal.public_site')}
           >
             <Shield size={14} />
-            <span>الموقع العام</span>
+            <span>{t('portal.public_site')}</span>
           </a>
         )}
         <button
@@ -177,15 +205,16 @@ export default function Sidebar() {
             justifyContent: collapsed ? 'center' : 'flex-start',
             background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.2)',
             borderRadius: 10, color: '#f87171', cursor: 'pointer',
-            fontSize: '0.875rem', fontWeight: 500, direction: 'rtl',
+            fontSize: '0.875rem', fontWeight: 500, direction: isRtl ? 'rtl' : 'ltr',
             transition: 'all 0.2s', fontFamily: 'inherit',
           }}
-          title="تسجيل الخروج"
+          title={t('portal.logout')}
         >
           <LogOut size={16} style={{ flexShrink: 0 }} />
-          {!collapsed && <span>تسجيل الخروج</span>}
+          {!collapsed && <span>{t('portal.logout')}</span>}
         </button>
       </div>
     </aside>
   );
 }
+

@@ -24,14 +24,17 @@ import CourseProfile from './pages/courses/CourseProfile';
 import CourseGroupDetail from './pages/courses/CourseGroupDetail';
 import ComingSoon from './pages/ComingSoon';
 
+import { LanguageProvider, useLanguage } from '../context/LanguageContext';
+
 /** Main dashboard shell — sidebar + topbar + page content */
 function DashboardShell() {
+  const { isRtl } = useLanguage();
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--cream)', color: 'var(--ink)', fontFamily: 'var(--font-body)' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--cream)', color: 'var(--ink)', fontFamily: 'var(--font-body)', direction: 'ltr' }}>
       <Sidebar />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflowX: 'hidden' }}>
         <Topbar />
-        <main style={{ flex: 1, overflowY: 'auto' }}>
+        <main style={{ flex: 1, overflowY: 'auto', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
           <Outlet />
         </main>
       </div>
@@ -41,8 +44,9 @@ function DashboardShell() {
 
 export default function PortalApp() {
   return (
-    <AuthProvider>
-      <Routes>
+    <LanguageProvider>
+      <AuthProvider>
+        <Routes>
         {/* Public: Login */}
         <Route path="login" element={<Login />} />
 
@@ -114,5 +118,6 @@ export default function PortalApp() {
         </Route>
       </Routes>
     </AuthProvider>
+  </LanguageProvider>
   );
 }

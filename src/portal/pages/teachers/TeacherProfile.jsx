@@ -2,15 +2,22 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { ArrowRight, User, Phone, Mail, Award, DollarSign, Calendar, Clock, Edit2, Save, X, Loader2, MapPin } from 'lucide-react';
 
-const LANG_MAP = { english: 'الإنجليزية', french: 'الفرنسية', german: 'الألمانية', spanish: 'الإسبانية' };
+const LANG_MAP = {
+  english: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
+  french:  { ar: 'الفرنسية',  en: 'French',  fr: 'Français' },
+  german:  { ar: 'الألمانية',  en: 'German',  fr: 'Allemand' },
+  spanish: { ar: 'الإسبانية',  en: 'Spanish', fr: 'Espagnol' },
+};
 const LANG_COLORS = { english: '#3b82f6', french: '#8b5cf6', german: '#f59e0b', spanish: '#ec4899' };
 
 export default function TeacherProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { profile } = useAuth();
+  const { language, isRtl } = useLanguage();
   const isAdmin = profile?.role === 'admin';
 
   const [teacher, setTeacher] = useState(null);
@@ -73,21 +80,27 @@ export default function TeacherProfile() {
       setTeacher({ ...teacher, ...payload });
       setEditing(false);
     } catch (e) {
-      alert(e.message || 'خطأ أثناء تحديث بيانات المعلم');
+      alert(e.message || (language === 'en' ? 'Error updating teacher details' : language === 'fr' ? 'Erreur lors de la mise à jour' : 'خطأ أثناء تحديث بيانات المعلم'));
     } finally {
       setSaving(false);
     }
   }
 
   if (loading) {
-    return <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)', direction: 'rtl' }}>جاري تحميل ملف المعلم...</div>;
+    return (
+      <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)', direction: isRtl ? 'rtl' : 'ltr' }}>
+        {language === 'en' ? 'Loading teacher profile...' : language === 'fr' ? 'Chargement du profil...' : 'جاري تحميل ملف المعلم...'}
+      </div>
+    );
   }
 
   if (!teacher) {
     return (
-      <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)', direction: 'rtl' }}>
-        <p>المعلم غير موجود في القاعدة</p>
-        <button onClick={() => navigate('/portal/teachers')} style={{ padding: '0.5rem 1rem', background: 'var(--gold)', border: 'none', color: '#fff', borderRadius: 8, cursor: 'pointer' }}>العودة للقائمة</button>
+      <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)', direction: isRtl ? 'rtl' : 'ltr' }}>
+        <p>{language === 'en' ? 'Teacher not found' : language === 'fr' ? 'Enseignant non trouvé' : 'المعلم غير موجود في القاعدة'}</p>
+        <button onClick={() => navigate('/portal/teachers')} style={{ padding: '0.5rem 1rem', background: 'var(--gold)', border: 'none', color: '#fff', borderRadius: 8, cursor: 'pointer' }}>
+          {language === 'en' ? 'Back to List' : language === 'fr' ? 'Retour à la liste' : 'العودة للقائمة'}
+        </button>
       </div>
     );
   }
@@ -95,20 +108,22 @@ export default function TeacherProfile() {
   const langColor = LANG_COLORS[teacher.specialization] || 'var(--gold)';
 
   return (
-    <div style={{ padding: '2rem', direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
+    <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: '2rem' }}>
         <button
           onClick={() => navigate('/portal/teachers')}
           style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--navy)', flexShrink: 0 }}
         >
-          <ArrowRight size={16} />
+          <ArrowRight size={16} style={{ transform: isRtl ? 'none' : 'rotate(180deg)' }} />
         </button>
         <div>
           <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
-            ملف المعلم: {teacher.full_name}
+            {language === 'en' ? `Teacher Profile: ${teacher.full_name}` : language === 'fr' ? `Profil Enseignant: ${teacher.full_name}` : `ملف المعلم: ${teacher.full_name}`}
           </h1>
-          <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.85rem' }}>المعلومات الأكاديمية وجداول الحصص المنسوبة</p>
+          <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.85rem' }}>
+            {language === 'en' ? 'Academic details and assigned class schedules' : language === 'fr' ? 'Détails académiques et plannings attribués' : 'المعلومات الأكاديمية وجداول الحصص المنسوبة'}
+          </p>
         </div>
       </div>
 
@@ -131,10 +146,10 @@ export default function TeacherProfile() {
 
             <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 8 }}>
               <span style={{ background: `${langColor}10`, border: `1px solid ${langColor}30`, color: langColor, padding: '3px 12px', borderRadius: 100, fontSize: '0.8rem', fontWeight: 700 }}>
-                {LANG_MAP[teacher.specialization] || teacher.specialization}
+                {LANG_MAP[teacher.specialization]?.[language] || teacher.specialization}
               </span>
               <span style={{ background: teacher.status === 'active' ? 'rgba(22,163,74,0.1)' : 'rgba(100,116,139,0.1)', color: teacher.status === 'active' ? '#16a34a' : '#64748b', padding: '3px 12px', borderRadius: 100, fontSize: '0.8rem', fontWeight: 700 }}>
-                {teacher.status === 'active' ? 'نشط' : 'متوقف'}
+                {teacher.status === 'active' ? (language === 'en' ? 'Active' : language === 'fr' ? 'Actif' : 'نشط') : (language === 'en' ? 'Inactive' : language === 'fr' ? 'Inactif' : 'متوقف')}
               </span>
             </div>
           </div>
@@ -144,42 +159,48 @@ export default function TeacherProfile() {
               onClick={() => setEditing(true)}
               style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '0 auto 1.5rem', padding: '0.55rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--gold)', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', fontFamily: 'inherit' }}
             >
-              <Edit2 size={14} /> تعديل بيانات المعلم
+              <Edit2 size={14} /> {language === 'en' ? 'Edit Details' : language === 'fr' ? 'Modifier' : 'تعديل بيانات المعلم'}
             </button>
           )}
 
           {editing ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>الاسم الكامل</label>
-                <input type="text" value={editForm.full_name} onChange={e => setEditForm({ ...editForm, full_name: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--border)' }} />
+                <label style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>{language === 'en' ? 'Full Name' : language === 'fr' ? 'Nom Complet' : 'الاسم الكامل'}</label>
+                <input type="text" value={editForm.full_name} onChange={e => setEditForm({ ...editForm, full_name: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--border)', boxSizing: 'border-box' }} />
               </div>
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>الهاتف</label>
-                <input type="text" value={editForm.phone} onChange={e => setEditForm({ ...editForm, phone: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--border)' }} />
+                <label style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>{language === 'en' ? 'Phone' : language === 'fr' ? 'Téléphone' : 'الهاتف'}</label>
+                <input type="text" value={editForm.phone} onChange={e => setEditForm({ ...editForm, phone: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--border)', boxSizing: 'border-box' }} />
               </div>
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>الأجر بالساعة (د.ج)</label>
-                <input type="number" value={editForm.hourly_rate} onChange={e => setEditForm({ ...editForm, hourly_rate: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--border)' }} />
+                <label style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>{language === 'en' ? 'Hourly Rate (DZD)' : language === 'fr' ? 'Taux Horaire (DZD)' : 'الأجر بالساعة (د.ج)'}</label>
+                <input type="number" value={editForm.hourly_rate} onChange={e => setEditForm({ ...editForm, hourly_rate: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--border)', boxSizing: 'border-box' }} />
               </div>
               <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                <button onClick={handleSave} disabled={saving} style={{ flex: 1, padding: '0.5rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>حفظ</button>
-                <button onClick={() => setEditing(false)} style={{ padding: '0.5rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 6, cursor: 'pointer' }}>إلغاء</button>
+                <button onClick={handleSave} disabled={saving} style={{ flex: 1, padding: '0.5rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>
+                  {language === 'en' ? 'Save' : language === 'fr' ? 'Enregistrer' : 'حفظ'}
+                </button>
+                <button onClick={() => setEditing(false)} style={{ padding: '0.5rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 6, cursor: 'pointer' }}>
+                  {language === 'en' ? 'Cancel' : language === 'fr' ? 'Annuler' : 'إلغاء'}
+                </button>
               </div>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', borderTop: '1px solid var(--border)', paddingTop: '1rem', fontSize: '0.88rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--ink-muted)' }}>رقم الهاتف:</span>
-                <span style={{ fontWeight: 700, color: 'var(--navy)', direction: 'ltr' }}>{teacher.phone || '—'}</span>
+                <span style={{ color: 'var(--ink-muted)' }}>{language === 'en' ? 'Phone Number:' : language === 'fr' ? 'Téléphone:' : 'رقم الهاتف:'}</span>
+                <span style={{ fontWeight: 700, color: 'var(--navy)' }}>{teacher.phone || '—'}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--ink-muted)' }}>البريد الإلكتروني:</span>
-                <span style={{ fontWeight: 600, color: 'var(--navy)', direction: 'ltr' }}>{teacher.email || '—'}</span>
+                <span style={{ color: 'var(--ink-muted)' }}>{language === 'en' ? 'Email:' : language === 'fr' ? 'Email:' : 'البريد الإلكتروني:'}</span>
+                <span style={{ fontWeight: 600, color: 'var(--navy)' }}>{teacher.email || '—'}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--ink-muted)' }}>معدل الأجر بالساعة:</span>
-                <span style={{ fontWeight: 800, color: 'var(--gold)' }}>{teacher.hourly_rate ? `${teacher.hourly_rate} د.ج` : '—'}</span>
+                <span style={{ color: 'var(--ink-muted)' }}>{language === 'en' ? 'Hourly Rate:' : language === 'fr' ? 'Taux Horaire:' : 'معدل الأجر بالساعة:'}</span>
+                <span style={{ fontWeight: 800, color: 'var(--gold)' }}>
+                  {teacher.hourly_rate ? `${teacher.hourly_rate} ${language === 'en' ? 'DZD' : language === 'fr' ? 'DZD' : 'د.ج'}` : '—'}
+                </span>
               </div>
             </div>
           )}
@@ -188,13 +209,15 @@ export default function TeacherProfile() {
         {/* Right Column: Assigned Classes */}
         <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
           <h3 style={{ margin: '0 0 1.25rem', color: 'var(--navy)', fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-display)' }}>
-            جداول الحصص المنسوبة للمعلم ({schedules.length})
+            {language === 'en' ? `Assigned Schedules (${schedules.length})` : language === 'fr' ? `Plannings Attribués (${schedules.length})` : `جداول الحصص المنسوبة للمعلم (${schedules.length})`}
           </h3>
 
           {schedules.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--ink-light)', background: 'var(--cream)', borderRadius: 10, border: '1px border var(--border)' }}>
+            <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--ink-light)', background: 'var(--cream)', borderRadius: 10, border: '1px solid var(--border)' }}>
               <Calendar size={36} style={{ marginBottom: 8, opacity: 0.3 }} />
-              <p style={{ margin: 0 }}>لا توجد حصص جدولية منسوبة لهذا المعلم حالياً</p>
+              <p style={{ margin: 0 }}>
+                {language === 'en' ? 'No schedules currently assigned to this teacher' : language === 'fr' ? 'Aucun cours attribué à cet enseignant actuellement' : 'لا توجد حصص جدولية منسوبة لهذا المعلم حالياً'}
+              </p>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -207,12 +230,12 @@ export default function TeacherProfile() {
                     <div style={{ display: 'flex', gap: 12, marginTop: 4, fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Calendar size={12} /> {s.day_of_week}</span>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={12} /> {s.time_start} - {s.time_end}</span>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><MapPin size={12} /> {s.academy_classrooms?.room_name || 'قاعة غير حددة'}</span>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><MapPin size={12} /> {s.academy_classrooms?.room_name || (language === 'en' ? 'Unassigned Room' : language === 'fr' ? 'Salle non définie' : 'قاعة غير حددة')}</span>
                     </div>
                   </div>
 
                   <span style={{ background: 'var(--gold)', color: '#fff', padding: '3px 10px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700 }}>
-                    {LANG_MAP[s.language] || s.language}
+                    {LANG_MAP[s.language]?.[language] || s.language}
                   </span>
                 </div>
               ))}
@@ -223,3 +246,4 @@ export default function TeacherProfile() {
     </div>
   );
 }
+

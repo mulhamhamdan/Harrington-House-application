@@ -1,24 +1,41 @@
 import React, { useEffect, useState } from 'react';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { BookMarked, Plus, Search, Users, Clock, ChevronRight, Filter } from 'lucide-react';
 
-const AUDIENCE_LABELS = { children: 'أطفال', teens: 'مراهقون', adults: 'بالغون', corporate: 'شركات' };
-const AUDIENCE_COLORS = { children: '#f59e0b', teens: '#8b5cf6', adults: '#3b82f6', corporate: '#0d9488' };
-const STATUS_CONFIG = {
-  draft:  { label: 'مسودة',    bg: '#f1f5f9', color: '#64748b', border: '#cbd5e1' },
-  open:   { label: 'مفتوح',    bg: '#f0fdf4', color: '#16a34a', border: '#bbf7d0' },
-  full:   { label: 'ممتلئ',    bg: '#fff7ed', color: '#ea580c', border: '#fed7aa' },
-  closed: { label: 'مغلق',     bg: '#fef2f2', color: '#dc2626', border: '#fecaca' },
+const AUDIENCE_LABELS = {
+  ar: { children: 'أطفال', teens: 'مراهقون', adults: 'بالغون', corporate: 'شركات' },
+  en: { children: 'Children', teens: 'Teens', adults: 'Adults', corporate: 'Corporate' },
+  fr: { children: 'Enfants', teens: 'Adolescents', adults: 'Adultes', corporate: 'Entreprises' },
 };
-const MODE_LABELS = { in_person: 'حضوري', online: 'أونلاين', blended: 'مدمج' };
-const FORMAT_LABELS = { group: 'جماعي', individual: 'فردي', intensive: 'مكثف' };
+
+const AUDIENCE_COLORS = { children: '#f59e0b', teens: '#8b5cf6', adults: '#3b82f6', corporate: '#0d9488' };
+
+const STATUS_CONFIG = {
+  draft:  { label: { ar: 'مسودة', en: 'Draft', fr: 'Brouillon' }, bg: '#f1f5f9', color: '#64748b', border: '#cbd5e1' },
+  open:   { label: { ar: 'مفتوح', en: 'Open', fr: 'Ouvert' },     bg: '#f0fdf4', color: '#16a34a', border: '#bbf7d0' },
+  full:   { label: { ar: 'ممتلئ', en: 'Full', fr: 'Complet' },     bg: '#fff7ed', color: '#ea580c', border: '#fed7aa' },
+  closed: { label: { ar: 'مغلق', en: 'Closed', fr: 'Fermé' },     bg: '#fef2f2', color: '#dc2626', border: '#fecaca' },
+};
+
+const MODE_LABELS = {
+  ar: { in_person: 'حضوري', online: 'أونلاين', blended: 'مدمج' },
+  en: { in_person: 'In-person', online: 'Online', blended: 'Blended' },
+  fr: { in_person: 'Présentiel', online: 'En ligne', blended: 'Hybride' },
+};
+
+const FORMAT_LABELS = {
+  ar: { group: 'جماعي', individual: 'فردي', intensive: 'مكثف' },
+  en: { group: 'Group', individual: 'Individual', intensive: 'Intensive' },
+  fr: { group: 'Groupe', individual: 'Individuel', intensive: 'Intensif' },
+};
 
 export default function CourseList() {
   const navigate = useNavigate();
   const { profile } = useAuth();
-  const isAdmin = profile?.role === 'admin';
+  const { language, isRtl } = useLanguage();
   const canManage = ['admin', 'receptionist'].includes(profile?.role);
 
   const [courses, setCourses] = useState([]);
@@ -62,17 +79,24 @@ export default function CourseList() {
 
   useEffect(() => { loadData(); }, [filterCat, filterStatus, filterAudience, search]);
 
+  const langAudience = AUDIENCE_LABELS[language] || AUDIENCE_LABELS.ar;
+  const langFormat = FORMAT_LABELS[language] || FORMAT_LABELS.ar;
+
   return (
-    <div style={{ padding: '2rem', direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
+    <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
 
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
-            إدارة الكورسات
+            {language === 'en' ? 'Course & Group Management' : language === 'fr' ? 'Gestion des cours & groupes' : 'إدارة الكورسات'}
           </h1>
           <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.88rem' }}>
-            كتالوج الدورات التعليمية ومجموعاتها ({courses.length} كورس)
+            {language === 'en'
+              ? `Course catalog and groups (${courses.length} courses)`
+              : language === 'fr'
+              ? `Catalogue des cours et groupes (${courses.length} cours)`
+              : `كتالوج الدورات التعليمية ومجموعاتها (${courses.length} كورس)`}
           </p>
         </div>
         {canManage && (
@@ -85,7 +109,7 @@ export default function CourseList() {
               padding: '0.65rem 1.25rem', cursor: 'pointer', fontFamily: 'inherit',
             }}
           >
-            <Plus size={16} /> إنشاء كورس جديد
+            <Plus size={16} /> {language === 'en' ? 'Create New Course' : language === 'fr' ? 'Créer un nouveau cours' : 'إنشاء كورس جديد'}
           </button>
         )}
       </div>
@@ -97,53 +121,71 @@ export default function CourseList() {
         display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center',
       }}>
         <div style={{ position: 'relative', flex: '1 1 240px' }}>
-          <Search size={15} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)' }} />
+          <Search size={15} style={{
+            position: 'absolute',
+            right: isRtl ? 12 : 'auto',
+            left: isRtl ? 'auto' : 12,
+            top: '50%',
+            transform: 'translateY(-50%)',
+            color: 'var(--ink-light)'
+          }} />
           <input
             type="text"
-            placeholder="ابحث بعنوان الكورس أو المستوى..."
+            placeholder={
+              language === 'en' ? 'Search by course title or level...' :
+              language === 'fr' ? 'Rechercher par titre ou niveau...' :
+              'ابحث بعنوان الكورس أو المستوى...'
+            }
             value={search}
             onChange={e => setSearch(e.target.value)}
             style={{
               width: '100%', boxSizing: 'border-box',
-              padding: '0.65rem 2.5rem 0.65rem 1rem',
+              padding: isRtl ? '0.65rem 2.5rem 0.65rem 1rem' : '0.65rem 1rem 0.65rem 2.5rem',
               background: 'var(--cream)', border: '1px solid var(--border)',
               borderRadius: 8, fontSize: '0.875rem', outline: 'none', fontFamily: 'inherit',
             }}
           />
         </div>
+
         <select value={filterCat} onChange={e => setFilterCat(e.target.value)}
           style={{ padding: '0.65rem 1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, fontSize: '0.875rem', cursor: 'pointer', fontFamily: 'inherit' }}>
-          <option value="">كل التصنيفات</option>
-          {categories.map(c => <option key={c.id} value={c.id}>{c.name_ar}</option>)}
+          <option value="">{language === 'en' ? 'All Categories' : language === 'fr' ? 'Toutes les catégories' : 'كل التصنيفات'}</option>
+          {categories.map(c => <option key={c.id} value={c.id}>{c['name_' + language] || c.name_ar}</option>)}
         </select>
+
         <select value={filterAudience} onChange={e => setFilterAudience(e.target.value)}
           style={{ padding: '0.65rem 1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, fontSize: '0.875rem', cursor: 'pointer', fontFamily: 'inherit' }}>
-          <option value="">كل الفئات</option>
-          <option value="children">أطفال</option>
-          <option value="teens">مراهقون</option>
-          <option value="adults">بالغون</option>
-          <option value="corporate">شركات</option>
+          <option value="">{language === 'en' ? 'All Audiences' : language === 'fr' ? 'Tous les publics' : 'كل الفئات'}</option>
+          <option value="children">{langAudience.children}</option>
+          <option value="teens">{langAudience.teens}</option>
+          <option value="adults">{langAudience.adults}</option>
+          <option value="corporate">{langAudience.corporate}</option>
         </select>
+
         <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
           style={{ padding: '0.65rem 1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, fontSize: '0.875rem', cursor: 'pointer', fontFamily: 'inherit' }}>
-          <option value="">كل الحالات</option>
-          <option value="draft">مسودة</option>
-          <option value="open">مفتوح</option>
-          <option value="closed">مغلق</option>
+          <option value="">{language === 'en' ? 'All Statuses' : language === 'fr' ? 'Tous les statuts' : 'كل الحالات'}</option>
+          <option value="draft">{STATUS_CONFIG.draft.label[language] || STATUS_CONFIG.draft.label.ar}</option>
+          <option value="open">{STATUS_CONFIG.open.label[language] || STATUS_CONFIG.open.label.ar}</option>
+          <option value="closed">{STATUS_CONFIG.closed.label[language] || STATUS_CONFIG.closed.label.ar}</option>
         </select>
       </div>
 
       {/* Grid */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>جاري التحميل...</div>
+        <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>
+          {language === 'en' ? 'Loading courses...' : language === 'fr' ? 'Chargement en cours...' : 'جاري التحميل...'}
+        </div>
       ) : courses.length === 0 ? (
         <div style={{ background: 'var(--white)', border: '1px dashed var(--border)', borderRadius: 14, textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>
           <BookMarked size={42} style={{ marginBottom: 12, opacity: 0.3 }} />
-          <p style={{ margin: 0 }}>لا توجد كورسات بعد</p>
+          <p style={{ margin: 0 }}>
+            {language === 'en' ? 'No courses found' : language === 'fr' ? 'Aucun cours trouvé' : 'لا توجد كورسات بعد'}
+          </p>
           {canManage && (
             <button onClick={() => navigate('/portal/courses/create')}
               style={{ marginTop: 16, padding: '0.6rem 1.5rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
-              إنشاء أول كورس
+              {language === 'en' ? 'Create First Course' : language === 'fr' ? 'Créer le premier cours' : 'إنشاء أول كورس'}
             </button>
           )}
         </div>
@@ -151,10 +193,15 @@ export default function CourseList() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' }}>
           {courses.map(course => {
             const statusCfg = STATUS_CONFIG[course.status] || STATUS_CONFIG.draft;
+            const statusLabel = statusCfg.label[language] || statusCfg.label.ar;
             const audienceColor = AUDIENCE_COLORS[course.target_audience] || '#6b7280';
             const groups = course.course_groups || [];
             const openGroups = groups.filter(g => g.status === 'open').length;
             const totalEnrolled = groups.reduce((a, g) => a + (g.enrolled_count || 0), 0);
+
+            const primaryTitle = course[`title_${language}`] || course.title_en || course.title_ar;
+            const subTitle = language === 'ar' ? course.title_en : course.title_ar;
+
             return (
               <div
                 key={course.id}
@@ -173,11 +220,11 @@ export default function CourseList() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <h3 style={{ margin: '0 0 4px', fontSize: '1rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)', lineHeight: 1.3 }}>
-                      {course.title_ar}
+                      {primaryTitle}
                     </h3>
-                    {course.title_en && (
-                      <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--ink-light)', direction: 'ltr', textAlign: 'right' }}>
-                        {course.title_en}
+                    {subTitle && subTitle !== primaryTitle && (
+                      <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--ink-light)', textAlign: isRtl ? 'left' : 'right' }}>
+                        {subTitle}
                       </p>
                     )}
                   </div>
@@ -185,15 +232,15 @@ export default function CourseList() {
                     flexShrink: 0, padding: '3px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700,
                     background: statusCfg.bg, color: statusCfg.color, border: `1px solid ${statusCfg.border}`,
                   }}>
-                    {statusCfg.label}
+                    {statusLabel}
                   </span>
                 </div>
 
                 {/* Tags */}
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {course.course_categories?.name_ar && (
+                  {course.course_categories && (
                     <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'var(--cream)', color: 'var(--navy)', border: '1px solid var(--border)' }}>
-                      {course.course_categories.name_ar}
+                      {course.course_categories[`name_${language}`] || course.course_categories.name_ar}
                     </span>
                   )}
                   {course.level && (
@@ -203,12 +250,12 @@ export default function CourseList() {
                   )}
                   {course.target_audience && (
                     <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${audienceColor}12`, color: audienceColor, border: `1px solid ${audienceColor}25` }}>
-                      {AUDIENCE_LABELS[course.target_audience] || course.target_audience}
+                      {langAudience[course.target_audience] || course.target_audience}
                     </span>
                   )}
                   {course.class_format && (
                     <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 600, background: 'var(--cream)', color: 'var(--ink-muted)', border: '1px solid var(--border)' }}>
-                      {FORMAT_LABELS[course.class_format] || course.class_format}
+                      {langFormat[course.class_format] || course.class_format}
                     </span>
                   )}
                 </div>
@@ -225,20 +272,21 @@ export default function CourseList() {
                   <div style={{ display: 'flex', gap: 14 }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                       <BookMarked size={13} style={{ color: 'var(--gold)' }} />
-                      {groups.length} مجموعة
+                      {groups.length} {language === 'en' ? 'groups' : language === 'fr' ? 'groupes' : 'مجموعة'}
                     </span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                       <Users size={13} style={{ color: 'var(--gold)' }} />
-                      {totalEnrolled} مسجّل
+                      {totalEnrolled} {language === 'en' ? 'enrolled' : language === 'fr' ? 'inscrits' : 'مسجّل'}
                     </span>
                     {openGroups > 0 && (
                       <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#16a34a', fontWeight: 600 }}>
-                        {openGroups} مفتوحة
+                        {openGroups} {language === 'en' ? 'open' : language === 'fr' ? 'ouverts' : 'مفتوحة'}
                       </span>
                     )}
                   </div>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--gold)', fontWeight: 700 }}>
-                    التفاصيل <ChevronRight size={14} />
+                    {language === 'en' ? 'Details' : language === 'fr' ? 'Détails' : 'التفاصيل'}
+                    <ChevronRight size={14} style={{ transform: isRtl ? 'rotate(180deg)' : 'none' }} />
                   </span>
                 </div>
               </div>
@@ -249,3 +297,4 @@ export default function CourseList() {
     </div>
   );
 }
+
