@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
+import EmptyState from '../../components/EmptyState';
 import { Search, Plus, User, Phone, Mail, Globe, Filter, Eye, Trash2, CheckCircle, XCircle, Clock } from 'lucide-react';
 
 const LANG_COLORS = {
@@ -206,10 +207,13 @@ export default function StudentList() {
             {language === 'en' ? 'Loading students...' : language === 'fr' ? 'Chargement...' : 'جاري التحميل...'}
           </div>
         ) : students.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>
-            <User size={40} style={{ marginBottom: 12, opacity: 0.3 }} />
-            <p>{language === 'en' ? 'No students matching search' : language === 'fr' ? 'Aucun étudiant correspondant' : 'لا يوجد طلاب مطابقون للبحث'}</p>
-          </div>
+          <EmptyState
+            title={language === 'en' ? 'No students found' : language === 'fr' ? 'Aucun étudiant trouvé' : 'لم يتم العثور على أي طالب'}
+            description={search ? (language === 'en' ? `No results match "${search}". Try another keyword or clear filters.` : language === 'fr' ? `Aucun résultat pour "${search}". Essayez un autre terme.` : `لا توجد نتائج مطابقة لـ "${search}". جرب كلمة أخرى أو أفرغ الفلاتر.`) : (language === 'en' ? 'There are no registered students yet in the academy.' : language === 'fr' ? "Aucun étudiant enregistré pour le moment." : 'لا يوجد طلاب مسجلون حالياً في الأكاديمية.')}
+            icon={User}
+            actionLabel={language === 'en' ? 'Register New Student' : language === 'fr' ? 'Inscrire un étudiant' : 'تسجيل طالب جديد'}
+            onAction={() => navigate('/portal/students/add')}
+          />
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>

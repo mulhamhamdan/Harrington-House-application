@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { portalClient } from '../../../lib/portalClient';
 import { useLanguage } from '../../../context/LanguageContext';
+import EmptyState from '../../components/EmptyState';
 import { ClipboardList, CheckCircle, Clock, Search, Eye, Download, Filter, UserPlus, X, Award, Phone, Calendar, User, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -205,10 +206,11 @@ export default function PlacementHistory() {
             {language === 'en' ? 'Loading placement exams...' : language === 'fr' ? 'Chargement des examens...' : 'جاري التحميل...'}
           </div>
         ) : exams.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>
-            <ClipboardList size={40} style={{ marginBottom: 12, opacity: 0.3 }} />
-            <p>{language === 'en' ? 'No matching exams' : language === 'fr' ? 'Aucun examen trouvé' : 'لا توجد اختبارات مطابقة'}</p>
-          </div>
+          <EmptyState
+            title={language === 'en' ? 'No placement exams found' : language === 'fr' ? 'Aucun examen trouvé' : 'لم يتم العثور على أي اختبارات'}
+            description={search ? (language === 'en' ? `No results match "${search}".` : language === 'fr' ? `Aucun résultat pour "${search}".` : `لا توجد نتائج مطابقة لـ "${search}".`) : (language === 'en' ? 'Completed placement assessments will appear here automatically.' : language === 'fr' ? 'Les évaluations terminées apparaîtront ici automatiquement.' : 'ستظهر هنا نتائج اختبارات تحديد المستوى المكتملة تلقائياً.')}
+            icon={ClipboardList}
+          />
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>

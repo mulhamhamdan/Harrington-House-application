@@ -25,19 +25,35 @@ import CourseGroupDetail from './pages/courses/CourseGroupDetail';
 import ComingSoon from './pages/ComingSoon';
 
 import { LanguageProvider, useLanguage } from '../context/LanguageContext';
+import { ToastProvider } from '../context/ToastContext';
+import GlobalSearchModal from './components/GlobalSearchModal';
 
 /** Main dashboard shell — sidebar + topbar + page content */
 function DashboardShell() {
   const { isRtl } = useLanguage();
+  const [searchOpen, setSearchOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    function handleKeyDown(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen(prev => !prev);
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--cream)', color: 'var(--ink)', fontFamily: 'var(--font-body)', direction: 'ltr' }}>
       <Sidebar />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflowX: 'hidden' }}>
-        <Topbar />
+        <Topbar onOpenSearch={() => setSearchOpen(true)} />
         <main style={{ flex: 1, overflowY: 'auto', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
           <Outlet />
         </main>
       </div>
+      <GlobalSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
 }
@@ -45,8 +61,9 @@ function DashboardShell() {
 export default function PortalApp() {
   return (
     <LanguageProvider>
-      <AuthProvider>
-        <Routes>
+      <ToastProvider>
+        <AuthProvider>
+          <Routes>
         {/* Public: Login */}
         <Route path="login" element={<Login />} />
 
@@ -116,8 +133,9 @@ export default function PortalApp() {
           {/* Catch-all */}
           <Route path="*" element={<Navigate to="dashboard" replace />} />
         </Route>
-      </Routes>
-    </AuthProvider>
+        </Routes>
+      </AuthProvider>
+    </ToastProvider>
   </LanguageProvider>
   );
 }

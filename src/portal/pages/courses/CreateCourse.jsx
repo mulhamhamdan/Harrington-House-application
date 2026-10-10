@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
+import { useToast } from '../../../context/ToastContext';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, ChevronLeft, Check, BookMarked } from 'lucide-react';
 
@@ -262,14 +263,27 @@ export default function CreateCourse() {
 
   const selectedCategory = categories.find(c => c.id === form.category_id);
 
+  const { showToast } = useToast();
+
   // ── Submit ──────────────────────────────────────────────────────
   async function handleSubmit() {
-    if (!form.title_ar || !form.category_id) { alert('يرجى إدخال عنوان الكورس والتصنيف على الأقل'); return; }
+    if (!form.title_ar || !form.category_id) {
+      showToast(
+        language === 'en' ? 'Please provide at least a course title and category.' :
+        language === 'fr' ? 'Veuillez saisir au moins le titre et la catégorie du cours.' :
+        'يرجى إدخال عنوان الكورس والتصنيف على الأقل',
+        'warning'
+      );
+      return;
+    }
     setSaving(true);
     try {
       // 1. Insert course
+      // Fallback: if English/French titles are empty, use Arabic title to satisfy NOT NULL constraints
       const coursePayload = {
-        title_ar: form.title_ar, title_en: form.title_en, title_fr: form.title_fr,
+        title_ar: form.title_ar,
+        title_en: form.title_en?.trim() || form.title_ar,
+        title_fr: form.title_fr?.trim() || form.title_ar,
         description_short: form.description_short, description_long: form.description_long,
         category_id: form.category_id, subject_id: form.subject_id || null,
         target_audience: form.target_audience,
@@ -315,9 +329,15 @@ export default function CreateCourse() {
         await portalClient.database.from('course_groups').insert([groupPayload]);
       }
 
+      showToast(
+        language === 'en' ? 'Course created successfully!' :
+        language === 'fr' ? 'Cours créé avec succès !' :
+        'تم إنشاء الكورس بنجاح!',
+        'success'
+      );
       navigate(`/portal/courses/${course.id}`);
     } catch (err) {
-      alert(err.message || 'خطأ أثناء الحفظ');
+      showToast(err.message || (language === 'en' ? 'Error saving course' : language === 'fr' ? "Erreur lors de l'enregistrement" : 'خطأ أثناء الحفظ'), 'error');
     } finally {
       setSaving(false);
     }

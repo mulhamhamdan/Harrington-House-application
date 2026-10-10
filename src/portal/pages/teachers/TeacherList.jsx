@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
+import EmptyState from '../../components/EmptyState';
 import { Users, Search, Plus, Phone, Mail, Award, DollarSign, Download, ChevronRight, Edit2, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -200,10 +201,13 @@ export default function TeacherList() {
           {language === 'en' ? 'Loading teachers...' : language === 'fr' ? 'Chargement...' : 'جاري التحميل...'}
         </div>
       ) : teachers.length === 0 ? (
-        <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>
-          <Users size={40} style={{ marginBottom: 12, opacity: 0.3 }} />
-          <p>{language === 'en' ? 'No teachers found' : language === 'fr' ? 'Aucun enseignant trouvé' : 'لا يوجد معلمين مطبقين للفلاتر'}</p>
-        </div>
+        <EmptyState
+          title={language === 'en' ? 'No teachers found' : language === 'fr' ? 'Aucun enseignant trouvé' : 'لم يتم العثور على أي معلمين'}
+          description={search ? (language === 'en' ? `No teachers match "${search}". Try another name or phone number.` : language === 'fr' ? `Aucun enseignant ne correspond à "${search}".` : `لا توجد نتائج مطابقة لـ "${search}". جرب اسماً أو رقماً آخر.`) : (language === 'en' ? 'Add the first instructor to manage their schedule and courses.' : language === 'fr' ? 'Ajoutez le premier enseignant pour gérer son planning.' : 'أضف أول معلم في الأكاديمية لربطه بالكورسات والجداول.')}
+          icon={Users}
+          actionLabel={isAdmin ? (language === 'en' ? 'Add New Teacher' : language === 'fr' ? 'Ajouter un enseignant' : 'إضافة معلم جديد') : null}
+          onAction={isAdmin ? () => navigate('/portal/teachers/add') : null}
+        />
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.25rem' }}>
           {teachers.map(t => {

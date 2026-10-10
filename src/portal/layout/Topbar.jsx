@@ -25,7 +25,7 @@ function getNow(lang) {
   });
 }
 
-export default function Topbar() {
+export default function Topbar({ onOpenSearch }) {
   const { profile } = useAuth();
   const { language, setLanguage, t, isRtl } = useLanguage();
   const location = useLocation();
@@ -85,15 +85,34 @@ export default function Topbar() {
       {/* Right side: search + language switcher + notifications + profile */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
         {/* Quick search pill */}
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 8,
-          background: 'var(--cream)', border: '1px solid var(--border)',
-          borderRadius: 100, padding: '0.4rem 1rem', cursor: 'text',
-        }}>
+        <div
+          onClick={onOpenSearch}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 8,
+            background: 'var(--cream)', border: '1px solid var(--border)',
+            borderRadius: 100, padding: '0.4rem 0.9rem', cursor: 'pointer',
+            transition: 'all 0.2s',
+          }}
+          onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--navy)'}
+          onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border)'}
+        >
           <Search size={14} color="var(--ink-light)" />
           <span style={{ color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
-            {t('portal.quick_search')}
+            {t('portal.quick_search') || 'بحث سريع...'}
           </span>
+          <kbd style={{
+            background: 'var(--white)',
+            border: '1px solid var(--border)',
+            borderRadius: 4,
+            padding: '1px 6px',
+            fontSize: '0.7rem',
+            fontWeight: 700,
+            color: 'var(--ink-muted)',
+            fontFamily: 'monospace',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+          }}>
+            Ctrl K
+          </kbd>
         </div>
 
         {/* Language Switcher Dropdown */}

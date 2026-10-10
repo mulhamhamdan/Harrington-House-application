@@ -3,6 +3,7 @@ import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
+import EmptyState from '../../components/EmptyState';
 import { BookMarked, Plus, Search, Users, Clock, ChevronRight, Filter } from 'lucide-react';
 
 const AUDIENCE_LABELS = {
@@ -177,18 +178,13 @@ export default function CourseList() {
           {language === 'en' ? 'Loading courses...' : language === 'fr' ? 'Chargement en cours...' : 'جاري التحميل...'}
         </div>
       ) : courses.length === 0 ? (
-        <div style={{ background: 'var(--white)', border: '1px dashed var(--border)', borderRadius: 14, textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>
-          <BookMarked size={42} style={{ marginBottom: 12, opacity: 0.3 }} />
-          <p style={{ margin: 0 }}>
-            {language === 'en' ? 'No courses found' : language === 'fr' ? 'Aucun cours trouvé' : 'لا توجد كورسات بعد'}
-          </p>
-          {canManage && (
-            <button onClick={() => navigate('/portal/courses/create')}
-              style={{ marginTop: 16, padding: '0.6rem 1.5rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
-              {language === 'en' ? 'Create First Course' : language === 'fr' ? 'Créer le premier cours' : 'إنشاء أول كورس'}
-            </button>
-          )}
-        </div>
+        <EmptyState
+          title={language === 'en' ? 'No courses found' : language === 'fr' ? 'Aucun cours trouvé' : 'لم يتم العثور على أي كورسات'}
+          description={search ? (language === 'en' ? `No courses match "${search}". Try adjusting your filters.` : language === 'fr' ? `Aucun cours ne correspond à "${search}".` : `لا توجد نتائج مطابقة لـ "${search}". جرب تعديل البحث.`) : (language === 'en' ? 'Start your academic curriculum by creating your first course.' : language === 'fr' ? 'Commencez par créer votre premier cours.' : 'ابدأ المنهج الأكاديمي بإنشاء أول كورس في الأكاديمية.')}
+          icon={BookMarked}
+          actionLabel={canManage ? (language === 'en' ? 'Create First Course' : language === 'fr' ? 'Créer le premier cours' : 'إنشاء أول كورس') : null}
+          onAction={canManage ? () => navigate('/portal/courses/create') : null}
+        />
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' }}>
           {courses.map(course => {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { portalClient } from '../../../lib/portalClient';
 import { useLanguage } from '../../../context/LanguageContext';
+import { useToast } from '../../../context/ToastContext';
 import { ArrowRight, ArrowLeft, Save, User, Loader2, CheckCircle2 } from 'lucide-react';
 
 function Field({ label, children }) {
@@ -75,10 +76,13 @@ export default function AddTeacher() {
     setForm(prev => ({ ...prev, [key]: val }));
   }
 
+  const { showToast } = useToast();
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (!form.full_name.trim() || !form.phone.trim()) {
       setError(t('valRequired'));
+      showToast(t('valRequired'), 'warning');
       return;
     }
 
@@ -102,10 +106,17 @@ export default function AddTeacher() {
 
       if (err) throw err;
 
+      showToast(
+        language === 'en' ? 'Teacher added successfully!' :
+        language === 'fr' ? 'Enseignant ajouté avec succès !' :
+        'تم إضافة المعلم بنجاح!',
+        'success'
+      );
       setSuccess(true);
       setTimeout(() => navigate('/portal/teachers'), 1200);
     } catch (e) {
       setError(e.message || t('saveError'));
+      showToast(e.message || t('saveError'), 'error');
     } finally {
       setSaving(false);
     }

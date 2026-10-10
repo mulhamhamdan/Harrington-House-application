@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
+import { useToast } from '../../../context/ToastContext';
 import { ArrowRight, ArrowLeft, Save, User, Loader2, Award } from 'lucide-react';
 
 function Field({ label, children }) {
@@ -124,10 +125,13 @@ export default function AddStudent() {
 
   const t = (key) => TEXT[key]?.[lang] || TEXT[key]?.ar || '';
 
+  const { showToast } = useToast();
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (!form.student_name.trim() || !form.phone.trim()) {
       setError(t('reqError'));
+      showToast(t('reqError'), 'warning');
       return;
     }
     setError('');
@@ -158,11 +162,19 @@ export default function AddStudent() {
 
       if (insertErr) {
         setError(t('saveError') + insertErr.message);
+        showToast(insertErr.message, 'error');
       } else {
+        showToast(
+          lang === 'en' ? 'Student registered successfully!' :
+          lang === 'fr' ? 'Étudiant inscrit avec succès !' :
+          'تم تسجيل الطالب بنجاح!',
+          'success'
+        );
         navigate(`/portal/students/${data.id}`);
       }
     } catch (e) {
       setError(t('unexpectedError') + e.message);
+      showToast(e.message, 'error');
     } finally {
       setSaving(false);
     }

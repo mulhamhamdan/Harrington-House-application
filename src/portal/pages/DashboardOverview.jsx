@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { portalClient } from '../../lib/portalClient';
 import { useLanguage } from '../../context/LanguageContext';
-import { Users, GraduationCap, DollarSign, ClipboardList, TrendingUp, CheckCircle, AlertCircle, Clock } from 'lucide-react';
+import { Users, GraduationCap, DollarSign, ClipboardList, TrendingUp, CheckCircle, AlertCircle, Clock, Plus, UserPlus, BookOpen, Search } from 'lucide-react';
 
 function StatCard({ icon: Icon, label, value, sub, color = '#c4952a', trend, isRtl, language }) {
   return (
@@ -44,6 +45,7 @@ function StatCard({ icon: Icon, label, value, sub, color = '#c4952a', trend, isR
 }
 
 export default function DashboardOverview() {
+  const navigate = useNavigate();
   const { language, isRtl } = useLanguage();
   const [stats, setStats] = useState({ students: 0, teachers: 0, exams: 0, payments: 0 });
   const [recentExams, setRecentExams] = useState([]);
@@ -90,14 +92,58 @@ export default function DashboardOverview() {
 
   return (
     <div style={{ padding: '2.5rem 2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink)' }}>
-      {/* Page header */}
-      <div style={{ marginBottom: '2.5rem' }}>
-        <h1 style={{ fontSize: '1.8rem', fontWeight: 700, margin: 0, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
-          {language === 'en' ? 'Welcome to the Admin Portal 👋' : language === 'fr' ? 'Bienvenue sur le portail d\'administration 👋' : 'مرحباً بك في البوابة الإدارية 👋'}
-        </h1>
-        <p style={{ color: 'var(--ink-muted)', marginTop: 8, fontSize: '0.95rem' }}>
-          {language === 'en' ? 'Comprehensive overview of institute performance and activities' : language === 'fr' ? 'Aperçu complet des performances et activités de l\'institut' : 'نظرة عامة شاملة على أداء المعهد ونشاطاته'}
-        </p>
+      {/* Page header & Quick Actions */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1.25rem', marginBottom: '2rem' }}>
+        <div>
+          <h1 style={{ fontSize: '1.8rem', fontWeight: 700, margin: 0, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
+            {language === 'en' ? 'Welcome to the Admin Portal 👋' : language === 'fr' ? 'Bienvenue sur le portail d\'administration 👋' : 'مرحباً بك في البوابة الإدارية 👋'}
+          </h1>
+          <p style={{ color: 'var(--ink-muted)', marginTop: 8, fontSize: '0.95rem' }}>
+            {language === 'en' ? 'Comprehensive overview of institute performance and activities' : language === 'fr' ? 'Aperçu complet des performances et activités de l\'institut' : 'نظرة عامة شاملة على أداء المعهد ونشاطاته'}
+          </p>
+        </div>
+
+        {/* Quick Action Buttons */}
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button
+            onClick={() => navigate('/portal/students/add')}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              padding: '0.65rem 1.15rem', background: 'var(--navy)', color: '#fff',
+              border: 'none', borderRadius: 10, fontWeight: 700, fontSize: '0.85rem',
+              cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'var(--shadow-sm)',
+            }}
+          >
+            <UserPlus size={16} />
+            {language === 'en' ? '+ Student' : language === 'fr' ? '+ Étudiant' : '+ تسجيل طالب'}
+          </button>
+
+          <button
+            onClick={() => navigate('/portal/courses/create')}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              padding: '0.65rem 1.15rem', background: 'var(--gold)', color: '#fff',
+              border: 'none', borderRadius: 10, fontWeight: 700, fontSize: '0.85rem',
+              cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'var(--shadow-sm)',
+            }}
+          >
+            <BookOpen size={16} />
+            {language === 'en' ? '+ Course' : language === 'fr' ? '+ Cours' : '+ إنشاء كورس'}
+          </button>
+
+          <button
+            onClick={() => navigate('/portal/teachers/add')}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              padding: '0.65rem 1.15rem', background: 'var(--white)', color: 'var(--ink)',
+              border: '1px solid var(--border)', borderRadius: 10, fontWeight: 700, fontSize: '0.85rem',
+              cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'var(--shadow-sm)',
+            }}
+          >
+            <Plus size={16} />
+            {language === 'en' ? '+ Teacher' : language === 'fr' ? '+ Enseignant' : '+ إضافة معلم'}
+          </button>
+        </div>
       </div>
 
       {/* Stats grid */}
