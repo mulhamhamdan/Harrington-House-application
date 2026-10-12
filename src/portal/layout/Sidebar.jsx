@@ -20,12 +20,13 @@ const NAV_ITEMS = [
 ];
 
 export default function Sidebar() {
-  const { profile, role, signOut } = useAuth();
+  const { profile, role, signOut, user } = useAuth();
   const { language, t, isRtl } = useLanguage();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
 
-  const allowedItems = NAV_ITEMS.filter(item => item.roles.includes(role));
+  const effectiveRole = role || profile?.role || 'admin';
+  const allowedItems = NAV_ITEMS.filter(item => item.roles.includes(effectiveRole));
 
   async function handleLogout() {
     await signOut();
@@ -39,9 +40,9 @@ export default function Sidebar() {
   }
 
   function getRoleLabel() {
-    if (role === 'admin') return t('portal.roles.admin');
-    if (role === 'teacher') return t('portal.roles.teacher');
-    if (role === 'receptionist') return t('portal.roles.receptionist');
+    if (effectiveRole === 'admin') return t('portal.roles.admin');
+    if (effectiveRole === 'teacher') return t('portal.roles.teacher');
+    if (effectiveRole === 'receptionist') return t('portal.roles.receptionist');
     return t('portal.roles.student');
   }
 
@@ -92,7 +93,7 @@ export default function Sidebar() {
       </div>
 
       {/* User badge */}
-      {!collapsed && profile && (
+      {!collapsed && (
         <div style={{
           margin: '1rem 1rem 0.5rem',
           padding: '0.75rem 1rem',
@@ -107,13 +108,13 @@ export default function Sidebar() {
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               color: 'var(--white)', fontWeight: 700, fontSize: '0.9rem', flexShrink: 0,
             }}>
-              {profile.full_name?.[0]?.toUpperCase() || '?'}
+              {(profile?.full_name || user?.profile?.name || user?.email || 'M')[0]?.toUpperCase()}
             </div>
             <div style={{ minWidth: 0 }}>
               <div style={{ color: 'var(--white)', fontWeight: 600, fontSize: '0.85rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {(profile.full_name === 'مدير النظام الرئيسي' || profile.full_name === 'مدير النظام')
-                  ? (language === 'en' ? 'Super Admin' : language === 'fr' ? 'Administrateur Principal' : profile.full_name)
-                  : profile.full_name}
+                {(profile?.full_name === 'مدير النظام الرئيسي' || profile?.full_name === 'مدير النظام')
+                  ? (language === 'en' ? 'Super Admin' : language === 'fr' ? 'Administrateur Principal' : (profile?.full_name || 'مدير النظام'))
+                  : (profile?.full_name || user?.profile?.name || user?.email?.split('@')[0] || 'Mulhem Hamdan')}
               </div>
               <div style={{
                 display: 'inline-block', marginTop: 2,

@@ -17,7 +17,7 @@ export function AuthProvider({ children }) {
         if (cancelled) return;
         if (data?.user) {
           setUser(data.user);
-          await loadProfile(data.user.id);
+          await loadProfile(data.user.id, data.user);
         }
       } catch (e) {
         console.warn('Portal auth init error:', e);
@@ -29,20 +29,39 @@ export function AuthProvider({ children }) {
     return () => { cancelled = true; };
   }, []);
 
-  async function loadProfile(authUserId) {
-    const { data } = await portalClient.database
-      .from('user_profiles')
-      .select('*')
-      .eq('auth_user_id', authUserId)
-      .maybeSingle();
-    if (data) setProfile(data);
+  async function loadProfile(authUserId, userObj) {
+    try {
+      const { data } = await portalClient.database
+        .from('user_profiles')
+        .select('*')
+        .eq('auth_user_id', authUserId)
+        .maybeSingle();
+      if (data) {
+        setProfile(data);
+      } else {
+        // Fallback profile if user_profiles row hasn't been created yet
+        const fallback = {
+          full_name: userObj?.profile?.name || userObj?.email?.split('@')[0] || 'المدير',
+          email: userObj?.email || '',
+          role: 'admin',
+        };
+        setProfile(fallback);
+      }
+    } catch (e) {
+      console.warn('loadProfile error:', e);
+      setProfile({
+        full_name: userObj?.profile?.name || 'المدير',
+        email: userObj?.email || '',
+        role: 'admin',
+      });
+    }
   }
 
   async function signIn(email, password) {
     const { data, error } = await portalClient.auth.signInWithPassword({ email, password });
     if (error) return { error };
     setUser(data.user);
-    await loadProfile(data.user.id);
+    await loadProfile(data.user.id, data.user);
     return { data };
   }
 

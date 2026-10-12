@@ -1,10 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../../context/ToastContext';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, ChevronLeft, Check, BookMarked } from 'lucide-react';
+
+// ── Global in-memory cache to eliminate network delay ─────────────
+const memoryCache = {
+  categories: null,
+  allSubjects: null,
+  teachers: null,
+};
+
+const getLocalCache = (key) => {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
 
 // ── Shared field style ────────────────────────────────────────────
 const IS = {
@@ -57,9 +73,8 @@ const TEXT = {
   
   // Step 0
   secTitle: { ar: 'العنوان', en: 'Title', fr: 'Titre' },
-  titleAr: { ar: 'عنوان الكورس بالعربية *', en: 'Course Title in Arabic *', fr: 'Titre du cours en arabe *' },
-  titleEn: { ar: 'العنوان بالإنجليزية', en: 'Course Title in English', fr: 'Titre du cours en anglais' },
-  titleFr: { ar: 'العنوان بالفرنسية', en: 'Course Title in French', fr: 'Titre du cours en français' },
+  titleCourse: { ar: 'اسم الكورس', en: 'Course Name', fr: 'Nom du cours' },
+  titlePlaceholder: { ar: 'مثال: الإنجليزية العامة – المستوى الأول', en: 'e.g. General English – Level 1', fr: 'ex. Anglais Général – Niveau 1' },
   
   secDesc: { ar: 'الوصف', en: 'Description', fr: 'Description' },
   descShort: { ar: 'وصف مختصر (يظهر في الكتالوج)', en: 'Short Description (Catalog)', fr: 'Description courte (Catalogue)' },
@@ -186,9 +201,9 @@ const TEXT = {
   btnSaving: { ar: 'جاري الحفظ...', en: 'Saving...', fr: 'Enregistrement...' },
   
   // Alert
-  valErrorTitle: { ar: 'يرجى إدخال عنوان الكورس بالعربية', en: 'Please enter course title in Arabic', fr: 'Veuillez saisir le titre en arabe' },
+  valErrorTitle: { ar: 'يرجى إدخال اسم الكورس', en: 'Please enter course name', fr: 'Veuillez saisir le nom du cours' },
   valErrorCat: { ar: 'يرجى اختيار التصنيف الرئيسي', en: 'Please select main category', fr: 'Veuillez sélectionner la catégorie principale' },
-  valErrorSubmit: { ar: 'يرجى إدخال عنوان الكورس والتصنيف على الأقل', en: 'Please enter course title and category at minimum', fr: 'Veuillez au moins saisir le titre et la catégorie' },
+  valErrorSubmit: { ar: 'يرجى إدخال اسم الكورس والتصنيف على الأقل', en: 'Please enter course name and category at minimum', fr: 'Veuillez au moins saisir le nom et la catégorie' },
 };
 
 // ── Main Component ────────────────────────────────────────────────
@@ -201,9 +216,10 @@ export default function CreateCourse() {
 
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [categories, setCategories] = useState([]);
-  const [subjects, setSubjects] = useState([]);
-  const [teachers, setTeachers] = useState([]);
+  const [categories, setCategories] = useState(() => memoryCache.categories || getLocalCache('hh_categories') || []);
+  const [allSubjects, setAllSubjects] = useState(() => memoryCache.allSubjects || getLocalCache('hh_all_subjects') || []);
+  const [teachers, setTeachers] = useState(() => memoryCache.teachers || []);
+  const [refLoading, setRefLoading] = useState(!categories.length || !allSubjects.length);
 
   // ── Form state ─────────────────────────────────────────────────
   const [form, setForm] = useState({
@@ -234,25 +250,50 @@ export default function CreateCourse() {
     extra: {},
   });
 
-  // load reference data
+  // Pre-load all reference data in a single parallel batch and persist to cache
   useEffect(() => {
     async function load() {
-      const [{ data: cats }, { data: tchrs }] = await Promise.all([
-        portalClient.database.from('course_categories').select('*').order('name_ar'),
-        portalClient.database.from('academy_teachers').select('id,full_name,specialization').eq('status','active').order('full_name'),
-      ]);
-      setCategories(cats || []);
-      setTeachers(tchrs || []);
+      try {
+        const [{ data: cats }, { data: tchrs }, { data: subjs }] = await Promise.all([
+          portalClient.database.from('course_categories').select('*'),
+          portalClient.database.from('academy_teachers').select('id,full_name,specialization').eq('status','active').order('full_name'),
+          portalClient.database.from('course_subjects').select('*'),
+        ]);
+
+        const orderMap = { school_support: 1, languages: 2, it: 3, other: 4 };
+        const sortedCats = (cats || []).sort((a, b) => (orderMap[a.slug] || 99) - (orderMap[b.slug] || 99));
+
+        memoryCache.categories = sortedCats;
+        memoryCache.teachers = tchrs || [];
+        memoryCache.allSubjects = subjs || [];
+
+        try {
+          localStorage.setItem('hh_categories', JSON.stringify(sortedCats));
+          localStorage.setItem('hh_all_subjects', JSON.stringify(subjs || []));
+        } catch {
+          // ignore quota issues
+        }
+
+        setCategories(sortedCats);
+        setTeachers(tchrs || []);
+        setAllSubjects(subjs || []);
+      } finally {
+        setRefLoading(false);
+      }
     }
     load();
   }, []);
 
-  // when category changes, load subjects
-  useEffect(() => {
-    if (!form.category_id) { setSubjects([]); return; }
-    portalClient.database.from('course_subjects').select('*').eq('category_id', form.category_id).order('name_ar')
-      .then(({ data }) => setSubjects(data || []));
-  }, [form.category_id]);
+  // Filter subjects INSTANTLY in memory (0ms network delay)
+  const subjects = useMemo(() => {
+    if (!form.category_id) return [];
+    const list = allSubjects.filter(s => s.category_id === form.category_id);
+    return list.sort((a, b) => {
+      const nameA = (lang === 'en' && a.name_en) ? a.name_en : (lang === 'fr' && a.name_fr) ? a.name_fr : a.name_ar;
+      const nameB = (lang === 'en' && b.name_en) ? b.name_en : (lang === 'fr' && b.name_fr) ? b.name_fr : b.name_ar;
+      return (nameA || '').localeCompare(nameB || '', lang === 'ar' ? 'ar' : 'en');
+    });
+  }, [allSubjects, form.category_id, lang]);
 
   const setF = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
   const setExtra = (k, v) => setForm(prev => ({ ...prev, extra: { ...prev.extra, [k]: v } }));
@@ -365,12 +406,18 @@ export default function CreateCourse() {
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
-            onClick={() => i < step ? setStep(i) : null}
+            onClick={() => {
+              if (i > 0 && (!form.title_ar || !form.category_id)) {
+                showToast(t('valErrorSubmit'), 'warning');
+                return;
+              }
+              setStep(i);
+            }}
             style={{
               flex: 1, padding: '0.85rem 0.5rem', textAlign: 'center', fontSize: '0.8rem', fontWeight: 700,
               background: i === step ? 'var(--navy)' : i < step ? 'rgba(196,149,42,0.08)' : 'var(--white)',
               color: i === step ? '#fff' : i < step ? 'var(--gold)' : 'var(--ink-light)',
-              cursor: i < step ? 'pointer' : 'default',
+              cursor: 'pointer',
               borderLeft: i > 0 ? '1px solid var(--border)' : 'none',
               transition: 'all 0.2s',
             }}
@@ -389,19 +436,19 @@ export default function CreateCourse() {
           <>
             <Section title={t('secTitle')}>
               <Field>
-                <Label required>{t('titleAr')}</Label>
-                <input style={{ ...IS, direction: 'rtl', textAlign: 'right' }} value={form.title_ar} onChange={e => setF('title_ar', e.target.value)} placeholder="مثال: الإنجليزية العامة – المستوى الأول" />
+                <Label required>{t('titleCourse')}</Label>
+                <input
+                  style={IS}
+                  value={form.title_ar}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setF('title_ar', val);
+                    setF('title_en', val);
+                    setF('title_fr', val);
+                  }}
+                  placeholder={t('titlePlaceholder')}
+                />
               </Field>
-              <Row>
-                <Field half>
-                  <Label>{t('titleEn')}</Label>
-                  <input style={{ ...IS, direction: 'ltr', textAlign: 'left' }} value={form.title_en} onChange={e => setF('title_en', e.target.value)} placeholder="General English – Level 1" />
-                </Field>
-                <Field half>
-                  <Label>{t('titleFr')}</Label>
-                  <input style={{ ...IS, direction: 'ltr', textAlign: 'left' }} value={form.title_fr} onChange={e => setF('title_fr', e.target.value)} placeholder="Anglais Général – Niveau 1" />
-                </Field>
-              </Row>
             </Section>
 
             <Section title={t('secDesc')}>
@@ -426,9 +473,24 @@ export default function CreateCourse() {
                 </Field>
                 <Field half>
                   <Label>{t('subjectLabel')}</Label>
-                  <select style={IS} value={form.subject_id} onChange={e => setF('subject_id', e.target.value)} disabled={!subjects.length}>
-                    <option value="">{t('subjectSelect')}</option>
-                    {subjects.map(s => <option key={s.id} value={s.id}>{lang === 'en' && s.name_en ? s.name_en : lang === 'fr' && s.name_fr ? s.name_fr : s.name_ar}</option>)}
+                  <select
+                    style={IS}
+                    value={form.subject_id}
+                    onChange={e => setF('subject_id', e.target.value)}
+                    disabled={!form.category_id}
+                  >
+                    <option value="">
+                      {!form.category_id
+                        ? (lang === 'en' ? 'Select category first...' : lang === 'fr' ? "Sélectionnez d'abord la catégorie..." : 'اختر التصنيف أولاً...')
+                        : (subjects.length === 0 && refLoading
+                            ? (lang === 'en' ? 'Loading subjects...' : lang === 'fr' ? 'Chargement...' : 'جاري التحميل...')
+                            : t('subjectSelect'))}
+                    </option>
+                    {subjects.map(s => (
+                      <option key={s.id} value={s.id}>
+                        {lang === 'en' && s.name_en ? s.name_en : lang === 'fr' && s.name_fr ? s.name_fr : s.name_ar}
+                      </option>
+                    ))}
                   </select>
                 </Field>
               </Row>
@@ -563,40 +625,40 @@ export default function CreateCourse() {
                         borderColor: form.days_of_week.includes(key) ? 'var(--navy)' : 'var(--border)',
                       }}
                     >
-                      {d.label}
+                      {DAYS_MAP[key]?.[lang] || DAYS_MAP[key]?.ar}
                     </button>
                   ))}
                 </div>
               </Field>
               <Row>
                 <Field half>
-                  <Label>توقيت الحصة</Label>
+                  <Label>{t('sessionTime')}</Label>
                   <input style={{ ...IS, direction: 'ltr' }} type="time" value={form.session_time} onChange={e => setF('session_time', e.target.value)} />
                 </Field>
                 <Field half>
-                  <Label>مدة الحصة (بالساعات)</Label>
+                  <Label>{t('sessionDuration')}</Label>
                   <input style={IS} type="number" step="0.5" min="0.5" value={form.session_duration_hours} onChange={e => setF('session_duration_hours', e.target.value)} />
                 </Field>
               </Row>
               <Row>
                 <Field half>
-                  <Label>عدد الحصص الإجمالي</Label>
+                  <Label>{t('totalSessions')}</Label>
                   <input style={IS} type="number" min={1} value={form.total_sessions} onChange={e => setF('total_sessions', e.target.value)} placeholder="مثال: 24 حصة" />
                 </Field>
                 <Field half>
-                  <Label>{form.teaching_mode === 'online' ? 'رابط الحصة' : 'القاعة / المكان'}</Label>
+                  <Label>{form.teaching_mode === 'online' ? t('onlineLink') : t('locationLabel')}</Label>
                   <input style={{ ...IS, direction: form.teaching_mode === 'online' ? 'ltr' : 'rtl' }} value={form.location} onChange={e => setF('location', e.target.value)} placeholder={form.teaching_mode === 'online' ? 'https://meet.google.com/...' : 'القاعة رقم 3'} />
                 </Field>
               </Row>
             </Section>
 
-            <Section title="المحتوى والمتطلبات">
+            <Section title={t('secObjectives')}>
               <Field>
-                <Label>أهداف الكورس</Label>
+                <Label>{t('objectivesLabel')}</Label>
                 <textarea style={{ ...IS, minHeight: 72, resize: 'vertical' }} value={form.objectives} onChange={e => setF('objectives', e.target.value)} placeholder="ما الذي سيتمكن الطالب من فعله بعد إتمام الكورس..." />
               </Field>
               <Field>
-                <Label>المتطلبات المسبقة</Label>
+                <Label>{t('prereqLabel')}</Label>
                 <input style={IS} value={form.prerequisites} onChange={e => setF('prerequisites', e.target.value)} placeholder="لا يوجد / إتمام مستوى A1 / اجتياز اختبار تحديد المستوى..." />
               </Field>
             </Section>
@@ -662,7 +724,15 @@ export default function CreateCourse() {
         {/* ── STEP 3: Type-specific fields ─── */}
         {step === 3 && (
           <>
-            {(!selectedCategory || selectedCategory.slug === 'languages') && (
+            {!selectedCategory && (
+              <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--ink-light)', fontSize: '0.9rem' }}>
+                {lang === 'en' ? 'Please select a main category in Step 1 to configure category details.' :
+                 lang === 'fr' ? "Veuillez sélectionner une catégorie à l'étape 1 pour configurer les détails." :
+                 'يرجى اختيار التصنيف الرئيسي في الخطوة الأولى لتخصيص الحقول.'}
+              </div>
+            )}
+
+            {selectedCategory?.slug === 'languages' && (
               <Section title={t('secLangDetails')}>
                 <Row>
                   <Field half>
@@ -708,6 +778,45 @@ export default function CreateCourse() {
                       );
                     })}
                   </div>
+                </Field>
+              </Section>
+            )}
+
+            {selectedCategory?.slug === 'it' && (
+              <Section title={lang === 'en' ? 'IT Course Specifics' : lang === 'fr' ? 'Détails du cours IT' : 'بيانات خاصة بكورسات تكنولوجيا المعلومات (IT)'}>
+                <Row>
+                  <Field half>
+                    <Label>{lang === 'en' ? 'Primary Tool / Technology' : lang === 'fr' ? 'Outil / Technologie' : 'الأداة / لغة البرمجة أو التطبيق'}</Label>
+                    <input style={IS} value={form.extra.primary_tool || ''} onChange={e => setExtra('primary_tool', e.target.value)} placeholder="Python, React, Excel, Photoshop..." />
+                  </Field>
+                  <Field half>
+                    <Label>{lang === 'en' ? 'Technical Level' : lang === 'fr' ? 'Niveau technique' : 'المستوى التقني'}</Label>
+                    <select style={IS} value={form.extra.technical_level || ''} onChange={e => setExtra('technical_level', e.target.value)}>
+                      <option value="">{lang === 'en' ? 'Select level...' : lang === 'fr' ? 'Sélectionner le niveau...' : 'اختر المستوى...'}</option>
+                      <option value="beginner">{lang === 'en' ? 'Beginner (No prerequisites)' : lang === 'fr' ? 'Débutant (Sans prérequis)' : 'مبتدئ (بدون متطلبات مسبقة)'}</option>
+                      <option value="intermediate">{lang === 'en' ? 'Intermediate' : lang === 'fr' ? 'Intermédiaire' : 'متوسط'}</option>
+                      <option value="advanced">{lang === 'en' ? 'Advanced' : lang === 'fr' ? 'Avancé' : 'متقدم'}</option>
+                    </select>
+                  </Field>
+                </Row>
+                <Row>
+                  <Field half>
+                    <Label>{lang === 'en' ? 'Practical Projects' : lang === 'fr' ? 'Projets pratiques' : 'مشاريع تطبيقية'}</Label>
+                    <input style={IS} value={form.extra.practical_projects || ''} onChange={e => setExtra('practical_projects', e.target.value)} placeholder="مثال: بناء موقع كامل أو مشاريع عملية" />
+                  </Field>
+                  <Field half>
+                    <Label>{lang === 'en' ? 'Equipment Required' : lang === 'fr' ? 'Matériel requis' : 'المعدات المطلوبة'}</Label>
+                    <input style={IS} value={form.extra.equipment_required || ''} onChange={e => setExtra('equipment_required', e.target.value)} placeholder="مثال: إحضار لابتوب شخصي" />
+                  </Field>
+                </Row>
+              </Section>
+            )}
+
+            {selectedCategory?.slug === 'other' && (
+              <Section title={lang === 'en' ? 'Additional Details' : lang === 'fr' ? 'Détails complémentaires' : 'معلومات إضافية للكورس'}>
+                <Field>
+                  <Label>{lang === 'en' ? 'Special Requirements / Notes' : lang === 'fr' ? 'Exigences ou remarques' : 'متطلبات خاصة أو ملاحظات'}</Label>
+                  <textarea style={{ ...IS, minHeight: 90 }} value={form.extra.special_requirements || ''} onChange={e => setExtra('special_requirements', e.target.value)} placeholder="أي ملاحظات أو متطلبات خاصة بهذا الكورس..." />
                 </Field>
               </Section>
             )}
@@ -786,8 +895,14 @@ export default function CreateCourse() {
           {step < 3 ? (
             <button
               onClick={() => {
-                if (step === 0 && !form.title_ar) { alert(t('valErrorTitle')); return; }
-                if (step === 0 && !form.category_id) { alert(t('valErrorCat')); return; }
+                if (step === 0 && !form.title_ar) {
+                  showToast(t('valErrorTitle'), 'warning');
+                  return;
+                }
+                if (step === 0 && !form.category_id) {
+                  showToast(t('valErrorCat'), 'warning');
+                  return;
+                }
                 setStep(step + 1);
               }}
               style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.7rem 1.75rem', background: 'var(--navy)', border: 'none', borderRadius: 9, color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700 }}>

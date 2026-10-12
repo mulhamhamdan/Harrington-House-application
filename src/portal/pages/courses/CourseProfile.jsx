@@ -465,18 +465,18 @@ export default function CourseProfile() {
             </div>
             <form onSubmit={handleSaveCourse} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>عنوان الكورس (عربي) *</label>
-                <input required style={IS} value={editCourseForm.title_ar} onChange={e => setEditCourseForm(p => ({ ...p, title_ar: e.target.value }))} />
-              </div>
-              <div style={{ display: 'flex', gap: 12 }}>
-                <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>العنوان بالإنجليزية</label>
-                  <input style={{ ...IS, direction: 'ltr' }} value={editCourseForm.title_en} onChange={e => setEditCourseForm(p => ({ ...p, title_en: e.target.value }))} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>العنوان بالفرنسية</label>
-                  <input style={{ ...IS, direction: 'ltr' }} value={editCourseForm.title_fr} onChange={e => setEditCourseForm(p => ({ ...p, title_fr: e.target.value }))} />
-                </div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>اسم الكورس *</label>
+                <input
+                  required
+                  style={IS}
+                  value={editCourseForm.title_ar}
+                  onChange={e => setEditCourseForm(p => ({
+                    ...p,
+                    title_ar: e.target.value,
+                    title_en: e.target.value,
+                    title_fr: e.target.value
+                  }))}
+                />
               </div>
               <div style={{ display: 'flex', gap: 12 }}>
                 <div style={{ flex: 1 }}>

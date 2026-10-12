@@ -20,10 +20,14 @@ export default function Login() {
   }, [user, navigate]);
 
   async function handleSubmit(e) {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+    if (!email.trim() || !password) {
+      setError('يرجى إدخال البريد الإلكتروني وكلمة المرور');
+      return;
+    }
     setError('');
     setLoading(true);
-    const { error: err } = await signIn(email, password);
+    const { error: err } = await signIn(email.trim(), password);
     setLoading(false);
     if (err) {
       setError('بيانات الدخول غير صحيحة. تحقق من البريد الإلكتروني وكلمة المرور.');
@@ -60,8 +64,17 @@ export default function Login() {
       }}>
         {/* Logo / Brand Header */}
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <div style={{ width: 120, height: 'auto', margin: '0 auto 1.5rem', background: 'var(--navy)', padding: '1rem', borderRadius: 4 }}>
-            <img src="/logo.png" alt="Harrington House Logo" style={{ width: '100%', display: 'block', objectFit: 'contain' }} />
+          <div style={{
+            width: 110, height: 110,
+            margin: '0 auto 1.25rem',
+            overflow: 'hidden',
+            background: 'transparent',
+          }}>
+            <img
+              src="/dr-kateb.jpeg"
+              alt="Dr. Kateb"
+              style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block' }}
+            />
           </div>
           <h1 style={{ color: 'var(--navy)', fontSize: '1.4rem', fontWeight: 700, margin: '0 0 0.4rem', fontFamily: 'var(--font-display)', letterSpacing: '-0.02em' }}>
             بوابة المعهد الإدارية
@@ -74,8 +87,15 @@ export default function Login() {
         {/* Gold divider */}
         <div style={{ height: 2, background: 'var(--gold)', width: 40, margin: '0 auto 2.5rem' }} />
 
-        {/* Login Form */}
-        <form onSubmit={handleSubmit}>
+        {/* Login Form Container - Using div instead of form to prevent Windows/Edge WAM account intercept popups */}
+        <div
+          onKeyDown={e => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleSubmit();
+            }
+          }}
+        >
           {/* Email */}
           <div style={{ marginBottom: '1.25rem' }}>
             <label style={{ display: 'block', color: 'var(--ink)', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem', textTransform: 'uppercase' }}>
@@ -85,10 +105,13 @@ export default function Login() {
               <Mail size={16} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)', pointerEvents: 'none' }} />
               <input
                 id="portal-email"
-                type="email"
+                type="text"
+                name="portal_user_identity"
+                autoComplete="off"
+                spellCheck="false"
+                data-lpignore="true"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                required
                 placeholder="example@harrington.org"
                 style={{
                   width: '100%', boxSizing: 'border-box',
@@ -117,9 +140,11 @@ export default function Login() {
               <input
                 id="portal-password"
                 type={showPassword ? 'text' : 'password'}
+                name="portal_user_key"
+                autoComplete="new-password"
+                data-lpignore="true"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                required
                 placeholder="••••••••"
                 style={{
                   width: '100%', boxSizing: 'border-box',
@@ -159,7 +184,8 @@ export default function Login() {
           {/* Submit */}
           <button
             id="portal-login-btn"
-            type="submit"
+            type="button"
+            onClick={() => handleSubmit()}
             disabled={loading}
             style={{
               width: '100%', padding: '1rem',
@@ -179,7 +205,7 @@ export default function Login() {
               'تسجيل الدخول إلى البوابة'
             )}
           </button>
-        </form>
+        </div>
 
         <p style={{ textAlign: 'center', marginTop: '1.75rem', color: 'var(--ink-light)', fontSize: '0.8rem', fontFamily: 'var(--font-body)' }}>
           للحصول على حساب، تواصل مع مسؤول النظام

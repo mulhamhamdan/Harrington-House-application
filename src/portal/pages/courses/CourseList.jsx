@@ -51,13 +51,15 @@ export default function CourseList() {
     setLoading(true);
     try {
       const [{ data: cats }, { data: crs }] = await Promise.all([
-        portalClient.database.from('course_categories').select('*').order('name_ar'),
+        portalClient.database.from('course_categories').select('*'),
         portalClient.database
           .from('courses')
           .select('*, course_categories(name_ar, slug), course_subjects(name_ar), course_groups(id, status, enrolled_count, max_students)')
           .order('created_at', { ascending: false }),
       ]);
-      setCategories(cats || []);
+      const orderMap = { school_support: 1, languages: 2, it: 3, other: 4 };
+      const sortedCats = (cats || []).sort((a, b) => (orderMap[a.slug] || 99) - (orderMap[b.slug] || 99));
+      setCategories(sortedCats);
       let rows = crs || [];
       if (filterCat) rows = rows.filter(c => c.category_id === filterCat);
       if (filterStatus) rows = rows.filter(c => c.status === filterStatus);
