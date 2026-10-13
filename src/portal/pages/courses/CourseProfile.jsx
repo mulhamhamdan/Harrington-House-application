@@ -6,6 +6,8 @@ import {
   ChevronLeft, Plus, Users, Calendar, DollarSign, Clock,
   Edit2, BookMarked, X, Check, AlertCircle, Layers
 } from 'lucide-react';
+import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
+import { DAYS_KEY_MAP } from '../../utils/scheduleConflictEngine';
 
 const DAYS_AR = { sunday:'الأحد', monday:'الاثنين', tuesday:'الثلاثاء', wednesday:'الأربعاء', thursday:'الخميس', friday:'الجمعة', saturday:'السبت' };
 const STATUS_CFG = {
@@ -58,10 +60,14 @@ export default function CourseProfile() {
   });
   const [selectedGroup, setSelectedGroup] = useState(null);  // for enrollment modal
   const [savingGroup, setSavingGroup] = useState(false);
+  const [classrooms, setClassrooms] = useState([]);
+  const [groupHasConflict, setGroupHasConflict] = useState(false);
+  const [groupConflicts, setGroupConflicts] = useState([]);
   const [groupForm, setGroupForm] = useState({
     group_name: '', teacher_id: '',
     start_date: '', end_date: '',
     days_of_week: [], session_time: '', session_duration_hours: 1.5,
+    schedule_slots: [],
     total_sessions: '', location: '',
     min_students: 3, max_students: 15,
     enrollment_deadline: '',
@@ -73,7 +79,7 @@ export default function CourseProfile() {
   async function load() {
     setLoading(true);
     try {
-      const [{ data: c }, { data: g }, { data: t }] = await Promise.all([
+      const [{ data: c }, { data: g }, { data: t }, { data: cls }] = await Promise.all([
         portalClient.database.from('courses')
           .select('*, course_categories(name_ar,slug), course_subjects(name_ar)')
           .eq('id', id).single(),
@@ -81,10 +87,12 @@ export default function CourseProfile() {
           .select('*, academy_teachers(full_name, specialization)')
           .eq('course_id', id).order('start_date'),
         portalClient.database.from('academy_teachers').select('id,full_name').eq('status','active').order('full_name'),
+        portalClient.database.from('academy_classrooms').select('*').order('room_name'),
       ]);
       setCourse(c);
       setGroups(g || []);
       setTeachers(t || []);
+      setClassrooms(cls || []);
 
       // load all enrollments for this course's groups
       const gIds = (g || []).map(x => x.id);
@@ -155,17 +163,27 @@ export default function CourseProfile() {
 
   async function handleSaveGroup(e) {
     e.preventDefault();
+    if (groupHasConflict) {
+      alert('لا يمكن حفظ المجموعة لوجود تعارض في جدول المعلم أو القاعة المختارة! يرجى مراجعة الأوقات.');
+      return;
+    }
     setSavingGroup(true);
     try {
+      const effectiveSlots = groupForm.schedule_slots || [];
+      const effectiveDays = effectiveSlots.length > 0 ? effectiveSlots.map(s => s.day) : groupForm.days_of_week;
+      const effectiveTime = effectiveSlots[0]?.start_time || groupForm.session_time || null;
+      const effectiveDuration = parseFloat(effectiveSlots[0]?.duration_hours || groupForm.session_duration_hours) || 1.5;
+
       const payload = {
         course_id: id,
         teacher_id: groupForm.teacher_id || null,
         group_name: groupForm.group_name || `مجموعة جديدة`,
         start_date: groupForm.start_date || null,
         end_date: groupForm.end_date || null,
-        days_of_week: groupForm.days_of_week,
-        session_time: groupForm.session_time || null,
-        session_duration_hours: parseFloat(groupForm.session_duration_hours) || 1.5,
+        days_of_week: effectiveDays,
+        session_time: effectiveTime,
+        session_duration_hours: effectiveDuration,
+        schedule_slots: effectiveSlots,
         total_sessions: parseInt(groupForm.total_sessions) || 0,
         location: groupForm.location,
         min_students: parseInt(groupForm.min_students) || 3,
@@ -180,7 +198,7 @@ export default function CourseProfile() {
       const { error } = await portalClient.database.from('course_groups').insert([payload]);
       if (error) throw error;
       setShowAddGroup(false);
-      setGroupForm({ group_name:'',teacher_id:'',start_date:'',end_date:'',days_of_week:[],session_time:'',session_duration_hours:1.5,total_sessions:'',location:'',min_students:3,max_students:15,enrollment_deadline:'',price:'',currency:'DZD',installment_available:false,registration_fee:'',status:'open' });
+      setGroupForm({ group_name:'',teacher_id:'',start_date:'',end_date:'',days_of_week:[],session_time:'',session_duration_hours:1.5,schedule_slots:[],total_sessions:'',location:'',min_students:3,max_students:15,enrollment_deadline:'',price:'',currency:'DZD',installment_available:false,registration_fee:'',status:'open' });
       load();
     } catch (err) { alert(err.message); }
     finally { setSavingGroup(false); }
@@ -297,11 +315,19 @@ export default function CourseProfile() {
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))', gap: '0.6rem', fontSize: '0.82rem', color: 'var(--ink-muted)', marginBottom: '1rem' }}>
-                    {g.days_of_week?.length > 0 && (
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                    {((g.schedule_slots && g.schedule_slots.length > 0) || (g.days_of_week?.length > 0)) && (
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 5, gridColumn: '1 / -1' }}>
                         <Calendar size={13} style={{ color: 'var(--gold)', flexShrink: 0 }} />
-                        {g.days_of_week.map(d => DAYS_AR[d] || d).join(' — ')}
-                        {g.session_time && ` ${g.session_time.slice(0,5)}`}
+                        {g.schedule_slots && g.schedule_slots.length > 0 ? (
+                          <span>
+                            {g.schedule_slots.map(s => `${DAYS_AR[s.day] || s.day_ar || s.day} (${s.start_time?.slice(0,5)})`).join(' • ')}
+                          </span>
+                        ) : (
+                          <span>
+                            {g.days_of_week.map(d => DAYS_AR[d] || d).join(' — ')}
+                            {g.session_time && ` ${g.session_time.slice(0,5)}`}
+                          </span>
+                        )}
                       </span>
                     )}
                     {g.start_date && <span><strong>البدء:</strong> {new Date(g.start_date).toLocaleDateString('ar-DZ')}</span>}
@@ -403,36 +429,53 @@ export default function CourseProfile() {
                   <input type="date" style={{ ...IS, direction: 'ltr' }} value={groupForm.end_date} onChange={e => setGF('end_date', e.target.value)} />
                 </div>
               </div>
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 6 }}>أيام الأسبوع</label>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {DAYS_ALL.map(d => (
-                    <button key={d} type="button" onClick={() => toggleDay(d)}
-                      style={{ padding: '4px 12px', borderRadius: 100, fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', border: '1px solid', background: groupForm.days_of_week.includes(d) ? 'var(--navy)' : 'var(--cream)', color: groupForm.days_of_week.includes(d) ? '#fff' : 'var(--ink-muted)', borderColor: groupForm.days_of_week.includes(d) ? 'var(--navy)' : 'var(--border)' }}>
-                      {DAYS_AR[d]}
-                    </button>
-                  ))}
-                </div>
-              </div>
               <div style={{ display: 'flex', gap: 12 }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>التوقيت</label>
-                  <input type="time" style={{ ...IS, direction: 'ltr' }} value={groupForm.session_time} onChange={e => setGF('session_time', e.target.value)} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>مدة الحصة (ساعة)</label>
-                  <input type="number" step="0.5" min="0.5" style={IS} value={groupForm.session_duration_hours} onChange={e => setGF('session_duration_hours', e.target.value)} />
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: 12 }}>
-                <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المكان / رابط</label>
-                  <input style={IS} value={groupForm.location} onChange={e => setGF('location', e.target.value)} placeholder="القاعة أ أو meet.google.com/..." />
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المكان / القاعة / الرابط</label>
+                  <input
+                    style={IS}
+                    value={groupForm.location}
+                    onChange={e => setGF('location', e.target.value)}
+                    placeholder="اختر القاعة أو اكتب اسماً..."
+                    list="course-profile-classrooms-list"
+                  />
+                  <datalist id="course-profile-classrooms-list">
+                    {classrooms.map(c => (
+                      <option key={c.id} value={c.room_name} label={`${c.room_name} (${c.building_floor || ''} - سعة ${c.capacity})`} />
+                    ))}
+                  </datalist>
                 </div>
                 <div style={{ flex: 1 }}>
                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>عدد الحصص</label>
                   <input type="number" min={1} style={IS} value={groupForm.total_sessions} onChange={e => setGF('total_sessions', e.target.value)} />
                 </div>
+              </div>
+
+              <div>
+                <ScheduleSlotsEditor
+                  slots={groupForm.schedule_slots}
+                  onChange={(newSlots) => {
+                    setGroupForm(prev => ({
+                      ...prev,
+                      schedule_slots: newSlots,
+                      days_of_week: newSlots.map(s => s.day),
+                      session_time: newSlots[0]?.start_time || prev.session_time,
+                      session_duration_hours: newSlots[0]?.duration_hours || prev.session_duration_hours,
+                    }));
+                  }}
+                  teacherId={groupForm.teacher_id}
+                  teacherName={teachers.find(t => t.id === groupForm.teacher_id)?.full_name || ''}
+                  location={groupForm.location}
+                  startDate={groupForm.start_date}
+                  endDate={groupForm.end_date}
+                  onConflictChange={(hasConflict, conflicts) => {
+                    setGroupHasConflict(hasConflict);
+                    setGroupConflicts(conflicts);
+                  }}
+                  isRtl={true}
+                  lang="ar"
+                  defaultDuration={parseFloat(groupForm.session_duration_hours) || 1.5}
+                />
               </div>
               <div style={{ display: 'flex', gap: 12 }}>
                 <div style={{ flex: 1 }}>

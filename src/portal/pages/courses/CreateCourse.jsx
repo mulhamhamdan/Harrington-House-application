@@ -1,10 +1,18 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../../context/ToastContext';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, ChevronLeft, Check, BookMarked } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Check, BookMarked, Save, RotateCcw, X } from 'lucide-react';
+import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
+import {
+  saveCourseDraft,
+  loadCourseDraft,
+  clearCourseDraft,
+  hasSignificantDraft,
+  formatDraftTimestamp,
+} from '../../utils/courseDraftStorage';
 
 // ── Global in-memory cache to eliminate network delay ─────────────
 const memoryCache = {
@@ -219,7 +227,27 @@ export default function CreateCourse() {
   const [categories, setCategories] = useState(() => memoryCache.categories || getLocalCache('hh_categories') || []);
   const [allSubjects, setAllSubjects] = useState(() => memoryCache.allSubjects || getLocalCache('hh_all_subjects') || []);
   const [teachers, setTeachers] = useState(() => memoryCache.teachers || []);
+  const [classrooms, setClassrooms] = useState([]);
+  const [scheduleHasConflict, setScheduleHasConflict] = useState(false);
+  const [scheduleConflicts, setScheduleConflicts] = useState([]);
   const [refLoading, setRefLoading] = useState(!categories.length || !allSubjects.length);
+
+  // ── Draft persistence state ────────────────────────────────────────
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftTimestamp, setDraftTimestamp] = useState(null);
+  const [lastSavedAt, setLastSavedAt] = useState(null);
+  const autoSaveTimerRef = useRef(null);
+  const isMountedRef = useRef(true);
+
+  // ── On unmount: clean up ───────────────────────────────────────────
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    };
+  }, []);
+
 
   // ── Form state ─────────────────────────────────────────────────
   const [form, setForm] = useState({
@@ -239,6 +267,7 @@ export default function CreateCourse() {
     start_date: '', end_date: '',
     days_of_week: [],
     session_time: '', session_duration_hours: 1.5,
+    schedule_slots: [],
     total_sessions: '', location: '',
     // Step 3 – Capacity & Price
     min_students: 3, max_students: 15,
@@ -250,14 +279,56 @@ export default function CreateCourse() {
     extra: {},
   });
 
+  // ── Restore draft on first render ─────────────────────────────────
+  useEffect(() => {
+    const draft = loadCourseDraft();
+    if (draft && (draft.form?.title_ar || draft.form?.category_id)) {
+      setForm(draft.form);
+      setStep(draft.step ?? 0);
+      setDraftRestored(true);
+      setDraftTimestamp(draft.updatedAt ?? null);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // intentionally runs once on mount only
+
+  // ── Auto-save form + step whenever either changes (debounced 800ms) ─
+  useEffect(() => {
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = setTimeout(() => {
+      saveCourseDraft({ form, step });
+      if (isMountedRef.current) setLastSavedAt(new Date().toISOString());
+    }, 800);
+    return () => clearTimeout(autoSaveTimerRef.current);
+  }, [form, step]);
+
+  // ── Save immediately when the user hides / closes the tab ─────────
+  useEffect(() => {
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') {
+        saveCourseDraft({ form, step });
+      }
+    }
+    function handleBeforeUnload() {
+      saveCourseDraft({ form, step });
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [form, step]); // re-bind any time form or step updates so closures stay fresh
+
+
   // Pre-load all reference data in a single parallel batch and persist to cache
   useEffect(() => {
     async function load() {
       try {
-        const [{ data: cats }, { data: tchrs }, { data: subjs }] = await Promise.all([
+        const [{ data: cats }, { data: tchrs }, { data: subjs }, { data: cls }] = await Promise.all([
           portalClient.database.from('course_categories').select('*'),
           portalClient.database.from('academy_teachers').select('id,full_name,specialization').eq('status','active').order('full_name'),
           portalClient.database.from('course_subjects').select('*'),
+          portalClient.database.from('academy_classrooms').select('*').order('room_name'),
         ]);
 
         const orderMap = { school_support: 1, languages: 2, it: 3, other: 4 };
@@ -277,6 +348,7 @@ export default function CreateCourse() {
         setCategories(sortedCats);
         setTeachers(tchrs || []);
         setAllSubjects(subjs || []);
+        setClassrooms(cls || []);
       } finally {
         setRefLoading(false);
       }
@@ -346,15 +418,33 @@ export default function CreateCourse() {
 
       // 2. Insert initial group if teacher & dates provided
       if (form.teacher_id && form.start_date) {
+        if (scheduleHasConflict) {
+          showToast(
+            language === 'en' ? 'Cannot save course due to schedule conflict for teacher or classroom!' :
+            language === 'fr' ? 'Impossible d’enregistrer le cours en raison d’un conflit d’horaire pour l’enseignant ou la salle !' :
+            'لا يمكن حفظ الكورس لوجود تعارض في جدول المعلم أو القاعة المختارة! يرجى مراجعة الأوقات.',
+            'error'
+          );
+          setSaving(false);
+          setStep(1); // switch back to step 1 so user can see and fix the conflict
+          return;
+        }
+
+        const effectiveSlots = form.schedule_slots || [];
+        const effectiveDays = effectiveSlots.length > 0 ? effectiveSlots.map(s => s.day) : form.days_of_week;
+        const effectiveTime = effectiveSlots[0]?.start_time || form.session_time || null;
+        const effectiveDuration = parseFloat(effectiveSlots[0]?.duration_hours || form.session_duration_hours) || 1.5;
+
         const groupPayload = {
           course_id: course.id,
           teacher_id: form.teacher_id,
           group_name: form.group_name || `مجموعة ${new Date(form.start_date).toLocaleDateString('ar-DZ')}`,
           start_date: form.start_date || null,
           end_date: form.end_date || null,
-          days_of_week: form.days_of_week,
-          session_time: form.session_time || null,
-          session_duration_hours: parseFloat(form.session_duration_hours) || 1.5,
+          days_of_week: effectiveDays,
+          session_time: effectiveTime,
+          session_duration_hours: effectiveDuration,
+          schedule_slots: effectiveSlots,
           total_sessions: parseInt(form.total_sessions) || 0,
           location: form.location,
           min_students: parseInt(form.min_students) || 3,
@@ -376,6 +466,7 @@ export default function CreateCourse() {
         'تم إنشاء الكورس بنجاح!',
         'success'
       );
+      clearCourseDraft(); // ← clean up draft once saved to DB
       navigate(`/portal/courses/${course.id}`);
     } catch (err) {
       showToast(err.message || (language === 'en' ? 'Error saving course' : language === 'fr' ? "Erreur lors de l'enregistrement" : 'خطأ أثناء الحفظ'), 'error');
@@ -390,16 +481,118 @@ export default function CreateCourse() {
   return (
     <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)', maxWidth: 860, margin: '0 auto' }}>
 
+      {/* ── Restored Draft Banner ─────────────────────────────────── */}
+      {draftRestored && (
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.75rem',
+          flexWrap: 'wrap',
+          background: 'rgba(196,149,42,0.08)',
+          border: '1px solid rgba(196,149,42,0.35)',
+          borderRight: '4px solid var(--gold)',
+          borderRadius: 10,
+          padding: '0.75rem 1rem',
+          marginBottom: '1.25rem',
+          fontSize: '0.82rem',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--navy)', fontWeight: 700 }}>
+            <Save size={15} color="var(--gold)" />
+            <span>
+              تم استرجاع مسودة الكورس غير المحفوظة تلقائياً
+              {draftTimestamp && (
+                <span style={{ fontWeight: 400, color: 'var(--ink-muted)', marginRight: 6 }}>
+                  ({formatDraftTimestamp(draftTimestamp)})
+                </span>
+              )}
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)' }}>يمكنك متابعة من حيث توقفت</span>
+            <button
+              type="button"
+              title="مسح المسودة والبدء من جديد"
+              onClick={() => {
+                clearCourseDraft();
+                setForm({
+                  title_ar: '', title_en: '', title_fr: '',
+                  description_short: '', description_long: '',
+                  category_id: '', subject_id: '',
+                  target_audience: 'adults', min_age: '', max_age: '',
+                  level: '', status: 'draft',
+                  teaching_mode: 'in_person', class_format: 'group',
+                  teaching_language: 'arabic',
+                  certificate_granted: false, book_included: false, book_title: '',
+                  objectives: '', prerequisites: '', placement_test_required: false,
+                  group_name: '', teacher_id: '',
+                  start_date: '', end_date: '',
+                  days_of_week: [],
+                  session_time: '', session_duration_hours: 1.5,
+                  schedule_slots: [],
+                  total_sessions: '', location: '',
+                  min_students: 3, max_students: 15,
+                  enrollment_deadline: '',
+                  price: '', currency: 'DZD',
+                  installment_available: false, registration_fee: '',
+                  discount_info: '',
+                  extra: {},
+                });
+                setStep(0);
+                setDraftRestored(false);
+              }}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 5,
+                padding: '4px 10px', borderRadius: 6,
+                background: 'rgba(239,68,68,0.08)',
+                border: '1px solid rgba(239,68,68,0.25)',
+                color: '#dc2626', fontSize: '0.75rem', fontWeight: 700,
+                cursor: 'pointer', fontFamily: 'inherit',
+              }}
+            >
+              <RotateCcw size={12} /> مسح والبدء من جديد
+            </button>
+            <button
+              type="button"
+              onClick={() => setDraftRestored(false)}
+              title="إخفاء هذا الإشعار"
+              style={{
+                background: 'none', border: 'none',
+                color: 'var(--ink-light)', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', padding: 4,
+              }}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div style={{ marginBottom: '1.5rem' }}>
         <button onClick={() => navigate('/portal/courses')}
           style={{ background: 'none', border: 'none', color: 'var(--gold)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.85rem', padding: 0, marginBottom: 10 }}>
           <BackChevron size={16} /> {t('backToCourses')}
         </button>
-        <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
-          {t('pageTitle')}
-        </h1>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+          <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
+            {t('pageTitle')}
+          </h1>
+          {/* ── Auto-save live indicator ── */}
+          {lastSavedAt && (
+            <div style={{
+              display: 'inline-flex', alignItems: 'center', gap: 5,
+              padding: '4px 10px', borderRadius: 100,
+              background: 'rgba(22,163,74,0.08)', border: '1px solid rgba(22,163,74,0.2)',
+              fontSize: '0.72rem', color: '#16a34a', fontWeight: 600,
+            }}>
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#16a34a', display: 'inline-block' }} />
+              حفظ تلقائي نشط &nbsp;·&nbsp; {new Date(lastSavedAt).toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' })}
+            </div>
+          )}
+        </div>
       </div>
+
 
       {/* Step Progress */}
       <div style={{ display: 'flex', gap: 0, marginBottom: '2rem', background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
@@ -611,35 +804,6 @@ export default function CreateCourse() {
                   <input style={{ ...IS, direction: 'ltr' }} type="date" value={form.end_date} onChange={e => setF('end_date', e.target.value)} />
                 </Field>
               </Row>
-              <Field>
-                <Label>{t('daysOfWeek')}</Label>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
-                  {Object.keys(DAYS_MAP).map(key => (
-                    <button
-                      key={key} type="button"
-                      onClick={() => toggleDay(key)}
-                      style={{
-                        padding: '5px 14px', borderRadius: 100, fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', border: '1px solid',
-                        background: form.days_of_week.includes(key) ? 'var(--navy)' : 'var(--cream)',
-                        color: form.days_of_week.includes(key) ? '#fff' : 'var(--ink-muted)',
-                        borderColor: form.days_of_week.includes(key) ? 'var(--navy)' : 'var(--border)',
-                      }}
-                    >
-                      {DAYS_MAP[key]?.[lang] || DAYS_MAP[key]?.ar}
-                    </button>
-                  ))}
-                </div>
-              </Field>
-              <Row>
-                <Field half>
-                  <Label>{t('sessionTime')}</Label>
-                  <input style={{ ...IS, direction: 'ltr' }} type="time" value={form.session_time} onChange={e => setF('session_time', e.target.value)} />
-                </Field>
-                <Field half>
-                  <Label>{t('sessionDuration')}</Label>
-                  <input style={IS} type="number" step="0.5" min="0.5" value={form.session_duration_hours} onChange={e => setF('session_duration_hours', e.target.value)} />
-                </Field>
-              </Row>
               <Row>
                 <Field half>
                   <Label>{t('totalSessions')}</Label>
@@ -647,9 +811,48 @@ export default function CreateCourse() {
                 </Field>
                 <Field half>
                   <Label>{form.teaching_mode === 'online' ? t('onlineLink') : t('locationLabel')}</Label>
-                  <input style={{ ...IS, direction: form.teaching_mode === 'online' ? 'ltr' : 'rtl' }} value={form.location} onChange={e => setF('location', e.target.value)} placeholder={form.teaching_mode === 'online' ? 'https://meet.google.com/...' : 'القاعة رقم 3'} />
+                  <input
+                    style={{ ...IS, direction: form.teaching_mode === 'online' ? 'ltr' : 'rtl' }}
+                    value={form.location}
+                    onChange={e => setF('location', e.target.value)}
+                    placeholder={form.teaching_mode === 'online' ? 'https://meet.google.com/...' : 'اختر القاعة أو اكتب اسماً...'}
+                    list="create-course-classrooms-list"
+                  />
+                  <datalist id="create-course-classrooms-list">
+                    {classrooms.map(c => (
+                      <option key={c.id} value={c.room_name} label={`${c.room_name} (${c.building_floor || ''} - سعة ${c.capacity})`} />
+                    ))}
+                  </datalist>
                 </Field>
               </Row>
+
+              {/* Dynamic Multi-day Flexible Schedule & Live Conflict Detector */}
+              <div style={{ marginTop: '0.5rem' }}>
+                <ScheduleSlotsEditor
+                  slots={form.schedule_slots}
+                  onChange={(newSlots) => {
+                    setForm(prev => ({
+                      ...prev,
+                      schedule_slots: newSlots,
+                      days_of_week: newSlots.map(s => s.day),
+                      session_time: newSlots[0]?.start_time || prev.session_time,
+                      session_duration_hours: newSlots[0]?.duration_hours || prev.session_duration_hours,
+                    }));
+                  }}
+                  teacherId={form.teacher_id}
+                  teacherName={teachers.find(t => t.id === form.teacher_id)?.full_name || ''}
+                  location={form.location}
+                  startDate={form.start_date}
+                  endDate={form.end_date}
+                  onConflictChange={(hasConflict, conflicts) => {
+                    setScheduleHasConflict(hasConflict);
+                    setScheduleConflicts(conflicts);
+                  }}
+                  isRtl={isRtl}
+                  lang={lang}
+                  defaultDuration={parseFloat(form.session_duration_hours) || 1.5}
+                />
+              </div>
             </Section>
 
             <Section title={t('secObjectives')}>
@@ -901,6 +1104,10 @@ export default function CreateCourse() {
                 }
                 if (step === 0 && !form.category_id) {
                   showToast(t('valErrorCat'), 'warning');
+                  return;
+                }
+                if (step === 1 && scheduleHasConflict) {
+                  showToast('تنبيه: يوجد تعارض في جدول المعلم أو القاعة! يرجى مراجعة الأوقات.', 'warning');
                   return;
                 }
                 setStep(step + 1);

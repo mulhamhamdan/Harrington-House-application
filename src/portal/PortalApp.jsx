@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import RequireAuth from './components/RequireAuth';
+import PortalErrorBoundary from './components/PortalErrorBoundary';
 import Sidebar from './layout/Sidebar';
 import Topbar from './layout/Topbar';
 
@@ -60,82 +61,84 @@ function DashboardShell() {
 
 export default function PortalApp() {
   return (
-    <LanguageProvider>
-      <ToastProvider>
-        <AuthProvider>
-          <Routes>
-        {/* Public: Login */}
-        <Route path="login" element={<Login />} />
+    <PortalErrorBoundary>
+      <LanguageProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <Routes>
+          {/* Public: Login */}
+          <Route path="login" element={<Login />} />
 
-        {/* Protected: Dashboard shell wraps all authenticated pages */}
-        <Route
-          element={
-            <RequireAuth>
-              <DashboardShell />
-            </RequireAuth>
-          }
-        >
-          {/* Default redirect */}
-          <Route index element={<Navigate to="dashboard" replace />} />
+          {/* Protected: Dashboard shell wraps all authenticated pages */}
+          <Route
+            element={
+              <RequireAuth>
+                <DashboardShell />
+              </RequireAuth>
+            }
+          >
+            {/* Default redirect */}
+            <Route index element={<Navigate to="dashboard" replace />} />
 
-          {/* Dashboard */}
-          <Route path="dashboard" element={<DashboardOverview />} />
+            {/* Dashboard */}
+            <Route path="dashboard" element={<DashboardOverview />} />
 
-          {/* Students */}
-          <Route path="students" element={<StudentList />} />
-          <Route path="students/add" element={
-            <RequireAuth roles={['admin', 'receptionist']}>
-              <AddStudent />
-            </RequireAuth>
-          } />
-          <Route path="students/:id" element={<StudentProfile />} />
+            {/* Students */}
+            <Route path="students" element={<StudentList />} />
+            <Route path="students/add" element={
+              <RequireAuth roles={['admin', 'receptionist']}>
+                <AddStudent />
+              </RequireAuth>
+            } />
+            <Route path="students/:id" element={<StudentProfile />} />
 
-          {/* Placement Exams */}
-          <Route path="placement" element={<PlacementHistory />} />
+            {/* Placement Exams */}
+            <Route path="placement" element={<PlacementHistory />} />
 
-          {/* Stage 3: Core ERP Modules */}
-          <Route path="teachers" element={
-            <RequireAuth roles={['admin', 'receptionist']}>
-              <TeacherList />
-            </RequireAuth>
-          } />
-          <Route path="teachers/add" element={
-            <RequireAuth roles={['admin']}>
-              <AddTeacher />
-            </RequireAuth>
-          } />
-          <Route path="teachers/:id" element={<TeacherProfile />} />
+            {/* Stage 3: Core ERP Modules */}
+            <Route path="teachers" element={
+              <RequireAuth roles={['admin', 'receptionist']}>
+                <TeacherList />
+              </RequireAuth>
+            } />
+            <Route path="teachers/add" element={
+              <RequireAuth roles={['admin']}>
+                <AddTeacher />
+              </RequireAuth>
+            } />
+            <Route path="teachers/:id" element={<TeacherProfile />} />
 
-          <Route path="finance" element={
-            <RequireAuth roles={['admin', 'receptionist']}>
-              <FinanceOverview />
-            </RequireAuth>
-          } />
+            <Route path="finance" element={
+              <RequireAuth roles={['admin', 'receptionist']}>
+                <FinanceOverview />
+              </RequireAuth>
+            } />
 
-          <Route path="scheduling" element={
-            <RequireAuth roles={['admin', 'teacher', 'receptionist']}>
-              <ScheduleManager />
-            </RequireAuth>
-          } />
+            <Route path="scheduling" element={
+              <RequireAuth roles={['admin', 'teacher', 'receptionist']}>
+                <ScheduleManager />
+              </RequireAuth>
+            } />
 
-          <Route path="virtual-rooms" element={<VirtualRooms />} />
+            <Route path="virtual-rooms" element={<VirtualRooms />} />
 
-          {/* Course Management */}
-          <Route path="courses" element={<CourseList />} />
-          <Route path="courses/create" element={
-            <RequireAuth roles={['admin', 'receptionist']}>
-              <CreateCourse />
-            </RequireAuth>
-          } />
-          <Route path="courses/:id" element={<CourseProfile />} />
-          <Route path="courses/:id/groups/:gid" element={<CourseGroupDetail />} />
+            {/* Course Management */}
+            <Route path="courses" element={<CourseList />} />
+            <Route path="courses/create" element={
+              <RequireAuth roles={['admin', 'receptionist']}>
+                <CreateCourse />
+              </RequireAuth>
+            } />
+            <Route path="courses/:id" element={<CourseProfile />} />
+            <Route path="courses/:id/groups/:gid" element={<CourseGroupDetail />} />
 
-          {/* Catch-all */}
-          <Route path="*" element={<Navigate to="dashboard" replace />} />
-        </Route>
-        </Routes>
-      </AuthProvider>
-    </ToastProvider>
-  </LanguageProvider>
+            {/* Catch-all */}
+            <Route path="*" element={<Navigate to="dashboard" replace />} />
+          </Route>
+          </Routes>
+        </AuthProvider>
+      </ToastProvider>
+    </LanguageProvider>
+    </PortalErrorBoundary>
   );
 }
