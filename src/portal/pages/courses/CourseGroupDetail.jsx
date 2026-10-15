@@ -2,15 +2,114 @@ import React, { useEffect, useState } from 'react';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ChevronLeft, Plus, Users, Calendar, DollarSign, Check, X, Search, UserCheck, Edit2 } from 'lucide-react';
+import { 
+  ChevronLeft, Plus, Users, Calendar, DollarSign, Check, X, Search, 
+  UserCheck, Edit2, Receipt, Printer, Bell, AlertTriangle, Clock, 
+  AlertCircle, CheckCircle2, Phone, CreditCard, Filter,
+  ClipboardCheck, Award, FileText, CheckCircle, XCircle, AlertOctagon,
+  Sparkles, Save, ShieldAlert, CheckSquare, RefreshCw
+} from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
 import { DAYS_KEY_MAP } from '../../utils/scheduleConflictEngine';
+import {
+  ABSENCE_LIMIT,
+  PASSING_GRADE,
+  calculateCertificateEligibility,
+  getAbsenceStatus
+} from '../../utils/attendanceEngine';
+import CourseCertificateModal from '../../components/courses/CourseCertificateModal';
 
 const DAYS_AR = { sunday:'الأحد', monday:'الاثنين', tuesday:'الثلاثاء', wednesday:'الأربعاء', thursday:'الخميس', friday:'الجمعة', saturday:'السبت' };
 const DAYS_ALL = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const ENROLL_STATUS = { pending:'بانتظار التأكيد', confirmed:'مؤكد', cancelled:'ملغى' };
 const ENROLL_COLORS = { pending:'#f59e0b', confirmed:'#16a34a', cancelled:'#ef4444' };
-const PAY_STATUS = { unpaid:'لم يُدفع', partial:'دفع جزئي', paid:'مدفوع' };
+const PAY_STATUS = { unpaid:'لم يُدفع بعد', partial:'دفع جزئي', paid:'مدفوع بالكامل' };
+
+function getDateAfter(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().split('T')[0];
+}
+
+function getPaymentAlarm(enrollment) {
+  if (!enrollment) return null;
+  if (enrollment.payment_status === 'paid') return null;
+  if (!enrollment.payment_due_date) {
+    return {
+      type: 'undated',
+      text: 'دفعة مؤجلة بدون موعد استحقاق محدد',
+      shortText: 'غير محدد التاريخ',
+      badge: 'مؤجل (غير محدد)',
+      days: 0,
+      color: '#6b7280',
+      bg: 'rgba(107, 114, 128, 0.1)',
+      border: 'rgba(107, 114, 128, 0.25)',
+      isAlert: false,
+    };
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const due = new Date(enrollment.payment_due_date);
+  due.setHours(0, 0, 0, 0);
+
+  const diffTime = due.getTime() - today.getTime();
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 0) {
+    return {
+      type: 'overdue',
+      text: `متأخر عن الدفع منذ ${Math.abs(diffDays)} يوم! (تاريخ الموعد: ${enrollment.payment_due_date})`,
+      shortText: `متأخر ${Math.abs(diffDays)} يوم`,
+      badge: `متأخر ${Math.abs(diffDays)} يوم 🔔`,
+      days: diffDays,
+      color: '#ef4444',
+      bg: 'rgba(239, 68, 68, 0.1)',
+      border: 'rgba(239, 68, 68, 0.35)',
+      isAlert: true,
+      pulse: true,
+    };
+  } else if (diffDays === 0) {
+    return {
+      type: 'today',
+      text: `موعد الدفع المستحق اليوم (${enrollment.payment_due_date})!`,
+      shortText: 'مستحق اليوم!',
+      badge: 'مستحق اليوم! 🔔',
+      days: 0,
+      color: '#d97706',
+      bg: 'rgba(217, 119, 6, 0.12)',
+      border: 'rgba(217, 119, 6, 0.35)',
+      isAlert: true,
+      pulse: true,
+    };
+  } else if (diffDays <= 3) {
+    return {
+      type: 'soon',
+      text: `يستحق الدفع قريباً خلال ${diffDays} أيام (${enrollment.payment_due_date})`,
+      shortText: `خلال ${diffDays} يوم`,
+      badge: `خلال ${diffDays} يوم`,
+      days: diffDays,
+      color: '#b45309',
+      bg: 'rgba(245, 158, 11, 0.1)',
+      border: 'rgba(245, 158, 11, 0.25)',
+      isAlert: false,
+      pulse: false,
+    };
+  } else {
+    return {
+      type: 'future',
+      text: `تاريخ استحقاق الدفع: ${enrollment.payment_due_date}`,
+      shortText: `مؤجل لـ ${enrollment.payment_due_date}`,
+      badge: `مؤجل لـ ${enrollment.payment_due_date}`,
+      days: diffDays,
+      color: 'var(--ink-muted)',
+      bg: 'var(--cream)',
+      border: 'var(--border)',
+      isAlert: false,
+      pulse: false,
+    };
+  }
+}
 
 const IS = {
   width: '100%', boxSizing: 'border-box',
@@ -32,9 +131,39 @@ export default function CourseGroupDetail() {
   const [enrollments, setEnrollments] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Modals
+  // Modals & Receipts
   const [showEnrollModal, setShowEnrollModal] = useState(false);
   const [showEditGroup, setShowEditGroup] = useState(false);
+  const [selectedReceipt, setSelectedReceipt] = useState(null);
+  const [quickPayStudent, setQuickPayStudent] = useState(null);
+  const [quickPayForm, setQuickPayForm] = useState({
+    amount_paid: '',
+    payment_method: 'cash',
+    new_due_date: '',
+    notes: ''
+  });
+  const [savingQuickPay, setSavingQuickPay] = useState(false);
+  const [filterAlarmOnly, setFilterAlarmOnly] = useState(false);
+
+  // Tabs navigation
+  const [activeTab, setActiveTab] = useState('students'); // 'students' | 'attendance' | 'exams'
+
+  // Attendance states
+  const [sessionDate, setSessionDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [sessionNumber, setSessionNumber] = useState(1);
+  const [attendanceMap, setAttendanceMap] = useState({});
+  const [attendanceHistory, setAttendanceHistory] = useState([]);
+  const [loadingAttendance, setLoadingAttendance] = useState(false);
+  const [savingAttendance, setSavingAttendance] = useState(false);
+  const [attendanceSaveNotice, setAttendanceSaveNotice] = useState(false);
+
+  // Exams & Certification states
+  const [selectedStudentForCert, setSelectedStudentForCert] = useState(null);
+  const [examModalStudent, setExamModalStudent] = useState(null);
+  const [examFormScore, setExamFormScore] = useState('');
+  const [examFormNotes, setExamFormNotes] = useState('');
+  const [savingExam, setSavingExam] = useState(false);
+
   const [saving, setSaving] = useState(false);
   const [savingGroupEdit, setSavingGroupEdit] = useState(false);
 
@@ -57,7 +186,12 @@ export default function CourseGroupDetail() {
     search: '', studentId: null,
     student_name: '', student_phone: '',
     guardian_name: '', guardian_phone: '',
-    status: 'confirmed', payment_status: 'unpaid', notes: '',
+    status: 'confirmed',
+    payment_status: 'unpaid',
+    amount_paid: '',
+    payment_due_date: '',
+    payment_method: 'cash',
+    notes: '',
   });
   const [studentSuggestions, setStudentSuggestions] = useState([]);
   const [guardianRequired, setGuardianRequired] = useState(false);
@@ -90,6 +224,199 @@ export default function CourseGroupDetail() {
   }
 
   useEffect(() => { load(); }, [gid]);
+
+  // Attendance management logic
+  async function loadAttendanceForDate(dateStr) {
+    if (!gid) return;
+    setLoadingAttendance(true);
+    setAttendanceSaveNotice(false);
+    try {
+      const [{ data: attRecords }, { data: histRecords }] = await Promise.all([
+        portalClient.database
+          .from('student_attendance')
+          .select('*')
+          .eq('group_id', gid)
+          .eq('attendance_date', dateStr),
+        portalClient.database
+          .from('student_attendance')
+          .select('attendance_date, session_number, status')
+          .eq('group_id', gid)
+          .order('attendance_date', { ascending: false })
+      ]);
+
+      const currentAtt = attRecords || [];
+      const newMap = {};
+      enrollments.forEach(e => {
+        const found = currentAtt.find(a => a.enrollment_id === e.id);
+        if (found) {
+          newMap[e.id] = { status: found.status, notes: found.notes || '' };
+        } else {
+          // Default to present for quick receptionist workflow
+          newMap[e.id] = { status: 'present', notes: '' };
+        }
+      });
+      setAttendanceMap(newMap);
+
+      // Aggregate history
+      const historyMap = {};
+      (histRecords || []).forEach(r => {
+        if (!historyMap[r.attendance_date]) {
+          historyMap[r.attendance_date] = { date: r.attendance_date, session: r.session_number, present: 0, absent: 0, excused: 0 };
+        }
+        if (r.status === 'present') historyMap[r.attendance_date].present += 1;
+        else if (r.status === 'absent') historyMap[r.attendance_date].absent += 1;
+        else if (r.status === 'excused') historyMap[r.attendance_date].excused += 1;
+      });
+      const histList = Object.values(historyMap).sort((a,b) => new Date(b.date) - new Date(a.date));
+      setAttendanceHistory(histList);
+
+      if (currentAtt.length > 0 && currentAtt[0].session_number) {
+        setSessionNumber(currentAtt[0].session_number);
+      } else {
+        setSessionNumber(histList.length + 1);
+      }
+    } catch (err) {
+      console.warn('Error loading group attendance:', err);
+    } finally {
+      setLoadingAttendance(false);
+    }
+  }
+
+  useEffect(() => {
+    if (activeTab === 'attendance' && gid) {
+      loadAttendanceForDate(sessionDate);
+    }
+  }, [activeTab, sessionDate, gid, enrollments.length]);
+
+  function handleMarkAllAttendance(status = 'present') {
+    setAttendanceMap(prev => {
+      const next = { ...prev };
+      enrollments.forEach(e => {
+        next[e.id] = { ...(next[e.id] || {}), status };
+      });
+      return next;
+    });
+  }
+
+  async function handleSaveAttendance() {
+    if (!gid || enrollments.length === 0) return;
+    setSavingAttendance(true);
+    setAttendanceSaveNotice(false);
+    try {
+      await portalClient.database
+        .from('student_attendance')
+        .delete()
+        .eq('group_id', gid)
+        .eq('attendance_date', sessionDate);
+
+      const recordsToInsert = enrollments.map(e => ({
+        group_id: gid,
+        enrollment_id: e.id,
+        student_id: e.student_id || null,
+        student_name: e.student_name,
+        teacher_id: group?.teacher_id || null,
+        attendance_date: sessionDate,
+        session_number: parseInt(sessionNumber) || null,
+        status: attendanceMap[e.id]?.status || 'present',
+        notes: attendanceMap[e.id]?.notes || '',
+        recorded_by: profile?.full_name || 'موظف الاستقبال',
+      }));
+
+      const { error: insErr } = await portalClient.database
+        .from('student_attendance')
+        .insert(recordsToInsert);
+
+      if (insErr) throw insErr;
+
+      // Recompute total absences for all enrolled students
+      for (const e of enrollments) {
+        const { count } = await portalClient.database
+          .from('student_attendance')
+          .select('id', { count: 'exact', head: true })
+          .eq('enrollment_id', e.id)
+          .eq('status', 'absent');
+
+        const totalAbsences = count || 0;
+        const isDisqualified = totalAbsences >= ABSENCE_LIMIT;
+
+        await portalClient.database
+          .from('course_enrollments')
+          .update({
+            absence_count: totalAbsences,
+            certificate_status: isDisqualified ? 'ineligible_absence' : (e.certificate_status === 'ineligible_absence' ? 'pending' : e.certificate_status)
+          })
+          .eq('id', e.id);
+      }
+
+      setAttendanceSaveNotice(true);
+      await load();
+      await loadAttendanceForDate(sessionDate);
+    } catch (err) {
+      console.warn('Error saving attendance:', err);
+      alert('حدث خطأ أثناء حفظ الحضور: ' + (err.message || ''));
+    } finally {
+      setSavingAttendance(false);
+    }
+  }
+
+  function openExamModal(student) {
+    setExamModalStudent(student);
+    setExamFormScore(student.exam_score !== null && student.exam_score !== undefined ? student.exam_score : '');
+    setExamFormNotes(student.exam_notes || '');
+  }
+
+  async function handleSaveExamScore(e) {
+    e?.preventDefault();
+    if (!examModalStudent) return;
+    setSavingExam(true);
+    try {
+      const scoreNum = parseFloat(examFormScore);
+      if (isNaN(scoreNum) || scoreNum < 0 || scoreNum > 100) {
+        alert('يرجى إدخال درجة امتحان صحيحة بين 0 و 100');
+        setSavingExam(false);
+        return;
+      }
+
+      const isDisqualified = (examModalStudent.absence_count || 0) >= ABSENCE_LIMIT;
+      let certStatus = 'pending';
+      let certNum = examModalStudent.certificate_number || null;
+      let certDate = examModalStudent.certificate_date || null;
+
+      if (isDisqualified) {
+        certStatus = 'ineligible_absence';
+      } else if (scoreNum >= PASSING_GRADE) {
+        certStatus = 'issued';
+        if (!certNum) {
+          certNum = `HH-${Date.now().toString().slice(-6)}`;
+          certDate = new Date().toISOString().split('T')[0];
+        }
+      } else {
+        certStatus = 'failed_exam';
+      }
+
+      const { error: updErr } = await portalClient.database
+        .from('course_enrollments')
+        .update({
+          exam_score: scoreNum,
+          exam_status: scoreNum >= PASSING_GRADE ? 'passed' : 'failed',
+          exam_notes: examFormNotes || '',
+          certificate_status: certStatus,
+          certificate_number: certNum,
+          certificate_date: certDate
+        })
+        .eq('id', examModalStudent.id);
+
+      if (updErr) throw updErr;
+
+      setExamModalStudent(null);
+      await load();
+    } catch (err) {
+      console.warn('Error saving exam score:', err);
+      alert('حدث خطأ أثناء رصد درجة الامتحان: ' + (err.message || ''));
+    } finally {
+      setSavingExam(false);
+    }
+  }
 
   function handleOpenEditGroup() {
     let initialSlots = [];
@@ -199,11 +526,114 @@ export default function CourseGroupDetail() {
     setStudentSuggestions([]);
   }
 
+  function openQuickPayModal(enrollment) {
+    const total = parseFloat(group?.price) || 0;
+    const currentPaid = parseFloat(enrollment.amount_paid) || 0;
+    const currentRem = (enrollment.remaining_balance !== null && enrollment.remaining_balance !== undefined)
+      ? parseFloat(enrollment.remaining_balance)
+      : Math.max(0, total - currentPaid);
+
+    setQuickPayStudent(enrollment);
+    setQuickPayForm({
+      amount_paid: currentRem > 0 ? currentRem : '',
+      payment_method: 'cash',
+      new_due_date: '',
+      notes: '',
+    });
+  }
+
+  async function handleQuickPaySubmit(e) {
+    e.preventDefault();
+    if (!quickPayStudent) return;
+    const payAmt = parseFloat(quickPayForm.amount_paid) || 0;
+    if (payAmt <= 0) {
+      alert('يرجى إدخال مبلغ دفع صالح');
+      return;
+    }
+
+    setSavingQuickPay(true);
+    try {
+      const totalFee = parseFloat(group?.price) || 0;
+      const prevPaid = parseFloat(quickPayStudent.amount_paid) || 0;
+      const newPaidTotal = prevPaid + payAmt;
+      const newRem = Math.max(0, totalFee - newPaidTotal);
+      const newStatus = newRem === 0 ? 'paid' : 'partial';
+      const newDueDate = newRem === 0 ? null : (quickPayForm.new_due_date || quickPayStudent.payment_due_date || null);
+      const receiptNo = `REC-${Date.now().toString().slice(-6)}`;
+
+      // 1. Record in academy_payments
+      const payRecord = {
+        receipt_number: receiptNo,
+        student_id: quickPayStudent.student_id || null,
+        student_name: quickPayStudent.student_name,
+        student_phone: quickPayStudent.student_phone,
+        course_name: `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
+        total_fee: totalFee,
+        amount_paid: payAmt,
+        remaining_balance: newRem,
+        payment_method: quickPayForm.payment_method || 'cash',
+        notes: `دفعة لاحقة - المجموعة: ${group?.group_name || ''}. ${quickPayForm.notes || ''}`.trim(),
+        received_by: profile?.full_name || 'موظف الاستقبال',
+      };
+      const { error: pErr } = await portalClient.database.from('academy_payments').insert([payRecord]);
+      if (pErr) console.warn('Could not insert payment record:', pErr);
+
+      // 2. Update course_enrollments
+      const { error: eErr } = await portalClient.database.from('course_enrollments').update({
+        payment_status: newStatus,
+        amount_paid: newPaidTotal,
+        remaining_balance: newRem,
+        payment_due_date: newDueDate,
+        receipt_number: receiptNo,
+      }).eq('id', quickPayStudent.id);
+      if (eErr) throw eErr;
+
+      // 3. Open receipt modal for printing
+      setSelectedReceipt({
+        receipt_number: receiptNo,
+        student_name: quickPayStudent.student_name,
+        student_phone: quickPayStudent.student_phone,
+        course_name: `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
+        total_fee: totalFee,
+        amount_paid: payAmt,
+        remaining_balance: newRem,
+        payment_method: quickPayForm.payment_method || 'cash',
+        received_by: profile?.full_name || 'موظف الاستقبال',
+        created_at: new Date().toISOString()
+      });
+
+      setQuickPayStudent(null);
+      load();
+    } catch (err) {
+      alert(err.message || 'خطأ أثناء تسجيل الدفعة');
+    } finally {
+      setSavingQuickPay(false);
+    }
+  }
+
   async function handleEnroll(e) {
     e.preventDefault();
     if (!eForm.student_name) { alert('يرجى إدخال أو اختيار اسم الطالب'); return; }
     setSaving(true);
     try {
+      const groupPrice = parseFloat(group?.price) || 0;
+      let paidAmount = 0;
+      let dueDate = null;
+
+      if (eForm.payment_status === 'paid') {
+        paidAmount = parseFloat(eForm.amount_paid) || groupPrice;
+      } else if (eForm.payment_status === 'partial') {
+        paidAmount = parseFloat(eForm.amount_paid) || 0;
+        dueDate = eForm.payment_due_date || getDateAfter(7);
+      } else {
+        // unpaid (deferred payment)
+        paidAmount = 0;
+        dueDate = eForm.payment_due_date || (group?.start_date || getDateAfter(7));
+      }
+
+      const remainingBalance = Math.max(0, groupPrice - paidAmount);
+      const receiptNo = paidAmount > 0 ? `REC-${Date.now().toString().slice(-6)}` : null;
+
       const payload = {
         group_id: gid,
         student_id: eForm.studentId || null,
@@ -213,11 +643,36 @@ export default function CourseGroupDetail() {
         guardian_phone: eForm.guardian_phone,
         status: eForm.status,
         payment_status: eForm.payment_status,
+        payment_due_date: dueDate,
+        amount_paid: paidAmount,
+        remaining_balance: remainingBalance,
+        receipt_number: receiptNo,
         notes: eForm.notes,
         enrolled_by: profile?.full_name || 'موظف',
       };
       const { error } = await portalClient.database.from('course_enrollments').insert([payload]);
       if (error) throw error;
+
+      // If payment was made, also record in academy_payments
+      if (paidAmount > 0) {
+        try {
+          await portalClient.database.from('academy_payments').insert([{
+            receipt_number: receiptNo,
+            student_id: eForm.studentId || null,
+            student_name: eForm.student_name,
+            student_phone: eForm.student_phone,
+            course_name: `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
+            total_fee: groupPrice,
+            amount_paid: paidAmount,
+            remaining_balance: remainingBalance,
+            payment_method: eForm.payment_method || 'cash',
+            notes: `تسجيل في المجموعة: ${group?.group_name || ''}. ${eForm.notes || ''}`.trim(),
+            received_by: profile?.full_name || 'موظف الاستقبال',
+          }]);
+        } catch (payErr) {
+          console.warn('academy_payments insert error:', payErr);
+        }
+      }
 
       // increment enrolled_count
       await portalClient.database.from('course_groups')
@@ -225,7 +680,32 @@ export default function CourseGroupDetail() {
         .eq('id', gid);
 
       setShowEnrollModal(false);
-      setEForm({ search:'', studentId:null, student_name:'', student_phone:'', guardian_name:'', guardian_phone:'', status:'confirmed', payment_status:'unpaid', notes:'' });
+      setEForm({ 
+        search:'', studentId:null, student_name:'', student_phone:'', 
+        guardian_name:'', guardian_phone:'', status:'confirmed', 
+        payment_status:'unpaid', amount_paid:'', payment_due_date:'', 
+        payment_method:'cash', notes:'' 
+      });
+
+      // If payment was made, open printable receipt immediately!
+      if (paidAmount > 0) {
+        setSelectedReceipt({
+          receipt_number: receiptNo,
+          student_name: eForm.student_name,
+          student_phone: eForm.student_phone,
+          course_name: `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
+          total_fee: groupPrice,
+          amount_paid: paidAmount,
+          remaining_balance: remainingBalance,
+          payment_method: eForm.payment_method || 'cash',
+          received_by: profile?.full_name || 'موظف الاستقبال',
+          created_at: new Date().toISOString()
+        });
+      } else {
+        // Deferred payment: No receipt required as requested, inform about the scheduled alarm
+        alert(`تم تسجيل الطالب بنجاح! \nتم تحديد موعد استحقاق الدفع في: ${dueDate || 'تاريخ لاحق'}.\nتم برمجة منبه تلقائي لمتابعة الدفع.`);
+      }
+
       load();
     } catch (err) { alert(err.message); }
     finally { setSaving(false); }
@@ -323,60 +803,766 @@ export default function CourseGroupDetail() {
         </div>
       </div>
 
-      {/* Enrollments List */}
-      <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden' }}>
-        <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1rem', color: 'var(--navy)' }}>قائمة المسجّلين ({enrollments.length})</h3>
-        </div>
-        {enrollments.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--ink-light)' }}>
-            <Users size={32} style={{ marginBottom: 8, opacity: 0.3 }} />
-            <p style={{ margin: 0 }}>لا يوجد طلاب مسجّلون بعد</p>
-          </div>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-              <thead>
-                <tr style={{ background: 'var(--cream)', borderBottom: '1px solid var(--border)' }}>
-                  {['اسم الطالب', 'الهاتف', 'ولي الأمر', 'حالة التسجيل', 'حالة الدفع', 'تاريخ التسجيل', 'إجراءات'].map(h => (
-                    <th key={h} style={{ padding: '0.85rem 1rem', textAlign: 'right', color: 'var(--ink-muted)', fontWeight: 600, fontSize: '0.78rem', whiteSpace: 'nowrap' }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {enrollments.map(e => (
-                  <tr key={e.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.85rem 1rem', fontWeight: 700, color: 'var(--navy)' }}>{e.student_name}</td>
-                    <td style={{ padding: '0.85rem 1rem', direction: 'ltr', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>{e.student_phone || '—'}</td>
-                    <td style={{ padding: '0.85rem 1rem', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                      {e.guardian_name ? <span><strong>{e.guardian_name}</strong><br /><small style={{ direction: 'ltr' }}>{e.guardian_phone}</small></span> : '—'}
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem' }}>
-                      <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${ENROLL_COLORS[e.status]}15`, color: ENROLL_COLORS[e.status], border: `1px solid ${ENROLL_COLORS[e.status]}30` }}>
-                        {ENROLL_STATUS[e.status] || e.status}
-                      </span>
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                      {PAY_STATUS[e.payment_status] || e.payment_status}
-                    </td>
-                    <td style={{ padding: '0.85rem 1rem', fontSize: '0.78rem', color: 'var(--ink-light)' }}>{e.enrollment_date ? new Date(e.enrollment_date).toLocaleDateString('ar-DZ') : '—'}</td>
-                    <td style={{ padding: '0.85rem 1rem' }}>
-                      {e.status === 'pending' && canManage && (
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <button onClick={() => changeEnrollStatus(e.id, 'confirmed')}
-                            style={{ padding: '3px 10px', borderRadius: 6, border: 'none', background: 'rgba(22,163,74,0.1)', color: '#16a34a', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}>تأكيد</button>
-                          <button onClick={() => changeEnrollStatus(e.id, 'cancelled')}
-                            style={{ padding: '3px 10px', borderRadius: 6, border: 'none', background: 'rgba(239,68,68,0.1)', color: '#ef4444', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}>إلغاء</button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      {/* ── SECTION TABS ── */}
+      <div style={{
+        display: 'flex', gap: 8, marginBottom: '1.5rem',
+        borderBottom: '2px solid rgba(196,149,42,0.2)', paddingBottom: 4,
+        overflowX: 'auto'
+      }}>
+        <button
+          type="button"
+          onClick={() => setActiveTab('students')}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 8,
+            padding: '0.75rem 1.4rem', borderRadius: '10px 10px 0 0',
+            border: 'none', borderBottom: activeTab === 'students' ? '3px solid var(--gold)' : '3px solid transparent',
+            background: activeTab === 'students' ? 'var(--navy)' : 'var(--white)',
+            color: activeTab === 'students' ? '#fff' : 'var(--navy)',
+            fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer', fontFamily: 'inherit',
+            boxShadow: activeTab === 'students' ? '0 4px 12px rgba(0,19,38,0.15)' : 'none',
+            transition: 'all 0.2s ease'
+          }}
+        >
+          <Users size={17} color={activeTab === 'students' ? 'var(--gold)' : 'var(--navy)'} />
+          <span>الطلاب والماليات</span>
+          <span style={{
+            fontSize: '0.72rem', padding: '2px 7px', borderRadius: 100,
+            background: activeTab === 'students' ? 'rgba(196,149,42,0.25)' : 'var(--cream)',
+            color: activeTab === 'students' ? 'var(--gold)' : 'var(--ink-muted)',
+            fontWeight: 700
+          }}>
+            {enrollments.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('attendance')}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 8,
+            padding: '0.75rem 1.4rem', borderRadius: '10px 10px 0 0',
+            border: 'none', borderBottom: activeTab === 'attendance' ? '3px solid var(--gold)' : '3px solid transparent',
+            background: activeTab === 'attendance' ? 'var(--navy)' : 'var(--white)',
+            color: activeTab === 'attendance' ? '#fff' : 'var(--navy)',
+            fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer', fontFamily: 'inherit',
+            boxShadow: activeTab === 'attendance' ? '0 4px 12px rgba(0,19,38,0.15)' : 'none',
+            transition: 'all 0.2s ease'
+          }}
+        >
+          <ClipboardCheck size={17} color={activeTab === 'attendance' ? 'var(--gold)' : 'var(--navy)'} />
+          <span>تحضير الحصص والغياب</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('exams')}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 8,
+            padding: '0.75rem 1.4rem', borderRadius: '10px 10px 0 0',
+            border: 'none', borderBottom: activeTab === 'exams' ? '3px solid var(--gold)' : '3px solid transparent',
+            background: activeTab === 'exams' ? 'var(--navy)' : 'var(--white)',
+            color: activeTab === 'exams' ? '#fff' : 'var(--navy)',
+            fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer', fontFamily: 'inherit',
+            boxShadow: activeTab === 'exams' ? '0 4px 12px rgba(0,19,38,0.15)' : 'none',
+            transition: 'all 0.2s ease'
+          }}
+        >
+          <Award size={17} color={activeTab === 'exams' ? 'var(--gold)' : 'var(--navy)'} />
+          <span>الامتحان النهائي والشهادات</span>
+        </button>
       </div>
+
+      {/* ── TAB 1: STUDENTS & PAYMENTS ── */}
+      {activeTab === 'students' && (
+        <>
+          {/* ── PAYMENT ALARM SUMMARY BANNER ── */}
+          {(() => {
+            const overdueList = enrollments.filter(e => getPaymentAlarm(e)?.type === 'overdue');
+            const todayList = enrollments.filter(e => getPaymentAlarm(e)?.type === 'today');
+            const totalAlerts = overdueList.length + todayList.length;
+
+            if (totalAlerts === 0) return null;
+
+            return (
+              <div style={{
+                background: overdueList.length > 0 ? 'rgba(239,68,68,0.06)' : 'rgba(217,119,6,0.07)',
+                border: `1.5px solid ${overdueList.length > 0 ? '#ef4444' : '#d97706'}`,
+                borderRadius: 14, padding: '1rem 1.25rem', marginBottom: '1.5rem',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                flexWrap: 'wrap', gap: 12, boxShadow: 'var(--shadow-sm)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{
+                    width: 42, height: 42, borderRadius: '50%',
+                    background: overdueList.length > 0 ? '#ef4444' : '#d97706',
+                    color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    flexShrink: 0, boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
+                  }}>
+                    <Bell size={20} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: '0.95rem', color: overdueList.length > 0 ? '#b91c1c' : '#b45309' }}>
+                      منبه مستحقات الدفع المجدولة ({totalAlerts} طالب بحاجة لمتابعة)
+                    </div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: 2 }}>
+                      {overdueList.length > 0 && (
+                        <span style={{ color: '#ef4444', fontWeight: 700, marginLeft: 8 }}>
+                          ⚠️ {overdueList.length} طالب تجاوزوا الموعد المحدد للدفع.
+                        </span>
+                      )}
+                      {todayList.length > 0 && (
+                        <span style={{ color: '#d97706', fontWeight: 700 }}>
+                          🔔 {todayList.length} طالب يستحق دفعهم اليوم.
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => setFilterAlarmOnly(p => !p)}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 6,
+                      padding: '0.5rem 1rem', borderRadius: 8,
+                      background: filterAlarmOnly ? 'var(--navy)' : '#fff',
+                      color: filterAlarmOnly ? '#fff' : 'var(--navy)',
+                      border: '1px solid var(--border)', fontSize: '0.8rem',
+                      fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit'
+                    }}
+                  >
+                    <Filter size={14} />
+                    {filterAlarmOnly ? 'عرض كل الطلاب' : 'تصفية الطلاب المتأخرين والمستحقين'}
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Enrollments List */}
+          <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden' }}>
+            <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1rem', color: 'var(--navy)' }}>
+                قائمة المسجّلين ({enrollments.length})
+                {filterAlarmOnly && (
+                  <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#ef4444', marginRight: 8 }}>
+                    (مصفّى للمتأخرين فقط)
+                  </span>
+                )}
+              </h3>
+              {filterAlarmOnly && (
+                <button onClick={() => setFilterAlarmOnly(false)} style={{ background: 'none', border: 'none', color: 'var(--gold)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700 }}>
+                  إلغاء التصفية
+                </button>
+              )}
+            </div>
+            {enrollments.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--ink-light)' }}>
+                <Users size={32} style={{ marginBottom: 8, opacity: 0.3 }} />
+                <p style={{ margin: 0 }}>لا يوجد طلاب مسجّلون بعد</p>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                  <thead>
+                    <tr style={{ background: 'var(--cream)', borderBottom: '1px solid var(--border)' }}>
+                      {['اسم الطالب', 'الهاتف', 'ولي الأمر', 'حالة التسجيل', 'حالة الدفع والمستحقات', 'تاريخ التسجيل', 'إجراءات'].map(h => (
+                        <th key={h} style={{ padding: '0.85rem 1rem', textAlign: 'right', color: 'var(--ink-muted)', fontWeight: 600, fontSize: '0.78rem', whiteSpace: 'nowrap' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {enrollments
+                      .filter(e => !filterAlarmOnly || getPaymentAlarm(e)?.isAlert)
+                      .map(e => {
+                        const alarm = getPaymentAlarm(e);
+                        const paid = parseFloat(e.amount_paid) || 0;
+                        const remaining = e.remaining_balance !== null && e.remaining_balance !== undefined
+                          ? parseFloat(e.remaining_balance)
+                          : (parseFloat(group.price || 0) - paid);
+
+                        return (
+                          <tr key={e.id} style={{ borderBottom: '1px solid var(--border)', background: alarm?.isAlert ? alarm.bg : 'transparent' }}>
+                            <td style={{ padding: '0.85rem 1rem', fontWeight: 700, color: 'var(--navy)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                {alarm?.isAlert && (
+                                  <span title={alarm.text} style={{ width: 8, height: 8, borderRadius: '50%', background: alarm.color, display: 'inline-block', flexShrink: 0 }} />
+                                )}
+                                <span>{e.student_name}</span>
+                              </div>
+                            </td>
+                            <td style={{ padding: '0.85rem 1rem', direction: 'ltr', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>{e.student_phone || '—'}</td>
+                            <td style={{ padding: '0.85rem 1rem', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                              {e.guardian_name ? <span><strong>{e.guardian_name}</strong><br /><small style={{ direction: 'ltr' }}>{e.guardian_phone}</small></span> : '—'}
+                            </td>
+                            <td style={{ padding: '0.85rem 1rem' }}>
+                              <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${ENROLL_COLORS[e.status]}15`, color: ENROLL_COLORS[e.status], border: `1px solid ${ENROLL_COLORS[e.status]}30` }}>
+                                {ENROLL_STATUS[e.status] || e.status}
+                              </span>
+                            </td>
+                            <td style={{ padding: '0.85rem 1rem' }}>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                  <span style={{
+                                    padding: '2px 8px', borderRadius: 6, fontSize: '0.72rem', fontWeight: 700,
+                                    background: e.payment_status === 'paid' ? 'rgba(22,163,74,0.1)' : e.payment_status === 'partial' ? 'rgba(245,158,11,0.1)' : 'rgba(239,68,68,0.08)',
+                                    color: e.payment_status === 'paid' ? '#16a34a' : e.payment_status === 'partial' ? '#d97706' : '#ef4444',
+                                    border: `1px solid ${e.payment_status === 'paid' ? 'rgba(22,163,74,0.3)' : e.payment_status === 'partial' ? 'rgba(245,158,11,0.3)' : 'rgba(239,68,68,0.2)'}`
+                                  }}>
+                                    {PAY_STATUS[e.payment_status] || e.payment_status}
+                                  </span>
+                                  {paid > 0 && (
+                                    <span style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 700 }}>
+                                      ({paid.toLocaleString()} د.ج)
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* Remaining balance if any */}
+                                {remaining > 0 && e.payment_status !== 'paid' && (
+                                  <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                                    المتبقي: <strong style={{ color: '#ef4444' }}>{remaining.toLocaleString()} د.ج</strong>
+                                  </div>
+                                )}
+
+                                {/* Payment Alarm Badge */}
+                                {alarm && (
+                                  <div style={{
+                                    display: 'inline-flex', alignItems: 'center', gap: 4,
+                                    padding: '2px 7px', borderRadius: 6, fontSize: '0.7rem', fontWeight: 700,
+                                    background: alarm.bg, color: alarm.color, border: `1px solid ${alarm.border}`,
+                                    width: 'fit-content'
+                                  }} title={alarm.text}>
+                                    <Bell size={11} />
+                                    <span>{alarm.badge}</span>
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                            <td style={{ padding: '0.85rem 1rem', fontSize: '0.78rem', color: 'var(--ink-light)' }}>
+                              {e.enrollment_date ? new Date(e.enrollment_date).toLocaleDateString('ar-DZ') : '—'}
+                            </td>
+                            <td style={{ padding: '0.85rem 1rem' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                {/* Quick Pay Button */}
+                                {e.payment_status !== 'paid' && canManage && (
+                                  <button
+                                    onClick={() => openQuickPayModal(e)}
+                                    title="تسجيل دفعة نقدية وإصدار وصل"
+                                    style={{
+                                      display: 'inline-flex', alignItems: 'center', gap: 4,
+                                      padding: '4px 9px', borderRadius: 6, border: 'none',
+                                      background: 'rgba(22,163,74,0.12)', color: '#16a34a',
+                                      cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, fontFamily: 'inherit'
+                                    }}
+                                  >
+                                    <Receipt size={12} /> دفع
+                                  </button>
+                                )}
+
+                                {/* View / Print Receipt Button */}
+                                {e.receipt_number && (
+                                  <button
+                                    onClick={() => setSelectedReceipt({
+                                      receipt_number: e.receipt_number,
+                                      student_name: e.student_name,
+                                      student_phone: e.student_phone,
+                                      course_name: `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
+                                      total_fee: group.price,
+                                      amount_paid: e.amount_paid || group.price,
+                                      remaining_balance: e.remaining_balance || 0,
+                                      payment_method: 'نقداً / مسجل مسبقاً',
+                                      received_by: e.enrolled_by || 'إدارة المعهد',
+                                      created_at: e.created_at || new Date().toISOString()
+                                    })}
+                                    title="عرض وإعادة طباعة الوصل"
+                                    style={{
+                                      display: 'inline-flex', alignItems: 'center', gap: 4,
+                                      padding: '4px 8px', borderRadius: 6, border: '1px solid var(--border)',
+                                      background: 'var(--cream)', color: 'var(--navy)',
+                                      cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, fontFamily: 'inherit'
+                                    }}
+                                  >
+                                    <Printer size={12} /> الوصل
+                                  </button>
+                                )}
+
+                                {/* Status change actions */}
+                                {e.status === 'pending' && canManage && (
+                                  <>
+                                    <button onClick={() => changeEnrollStatus(e.id, 'confirmed')}
+                                      style={{ padding: '3px 8px', borderRadius: 6, border: 'none', background: 'rgba(22,163,74,0.1)', color: '#16a34a', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700 }}>تأكيد</button>
+                                    <button onClick={() => changeEnrollStatus(e.id, 'cancelled')}
+                                      style={{ padding: '3px 8px', borderRadius: 6, border: 'none', background: 'rgba(239,68,68,0.1)', color: '#ef4444', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700 }}>إلغاء</button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* ── TAB 2: ATTENDANCE MANAGEMENT ── */}
+      {activeTab === 'attendance' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          {/* Receptionist Quick Session Card */}
+          <div style={{
+            background: 'var(--white)', border: '1px solid var(--border)',
+            borderRadius: 14, padding: '1.25rem 1.5rem', boxShadow: 'var(--shadow-sm)'
+          }}>
+            <div style={{
+              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              flexWrap: 'wrap', gap: 12, marginBottom: '1.25rem', paddingBottom: '1rem',
+              borderBottom: '1px solid var(--border)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{
+                  width: 40, height: 40, borderRadius: 10,
+                  background: 'rgba(196,149,42,0.12)', color: 'var(--gold)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center'
+                }}>
+                  <ClipboardCheck size={22} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--navy)' }}>
+                    تحضير حضور الجلسة الدراسية
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                    تسجيل حضور الطلاب قبل بدء الجلسة وتحديث رصيد الغيابات والأهلية تلقائياً
+                  </p>
+                </div>
+              </div>
+
+              {/* Date and Session Controls */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>تاريخ الحصة:</label>
+                  <input
+                    type="date"
+                    value={sessionDate}
+                    onChange={e => setSessionDate(e.target.value)}
+                    style={{
+                      padding: '0.45rem 0.75rem', borderRadius: 8,
+                      border: '1px solid var(--border)', background: 'var(--cream)',
+                      fontSize: '0.85rem', fontWeight: 600, fontFamily: 'inherit'
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>رقم الحصة:</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max={group.total_sessions || 100}
+                    value={sessionNumber}
+                    onChange={e => setSessionNumber(e.target.value)}
+                    style={{
+                      width: 65, padding: '0.45rem 0.5rem', borderRadius: 8,
+                      border: '1px solid var(--border)', background: 'var(--cream)',
+                      fontSize: '0.85rem', fontWeight: 600, fontFamily: 'inherit', textAlign: 'center'
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Action Buttons for Receptionist */}
+            <div style={{
+              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              flexWrap: 'wrap', gap: 10, marginBottom: '1rem'
+            }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => handleMarkAllAttendance('present')}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 6,
+                    padding: '0.55rem 1.1rem', borderRadius: 8,
+                    background: 'rgba(22,163,74,0.12)', color: '#16a34a',
+                    border: '1px solid rgba(22,163,74,0.3)',
+                    fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit'
+                  }}
+                >
+                  <CheckCircle size={15} />
+                  تحديد الكل حاضر (نقرة واحدة للموظف)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleMarkAllAttendance('absent')}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 6,
+                    padding: '0.55rem 1rem', borderRadius: 8,
+                    background: 'rgba(239,68,68,0.08)', color: '#ef4444',
+                    border: '1px solid rgba(239,68,68,0.2)',
+                    fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit'
+                  }}
+                >
+                  <XCircle size={15} />
+                  تحديد الكل غائب
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSaveAttendance}
+                disabled={savingAttendance}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 8,
+                  padding: '0.65rem 1.4rem', borderRadius: 9,
+                  background: 'var(--navy)', color: '#fff', border: 'none',
+                  fontWeight: 800, fontSize: '0.88rem', cursor: savingAttendance ? 'not-allowed' : 'pointer',
+                  fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(0,19,38,0.18)'
+                }}
+              >
+                <Save size={16} color="var(--gold)" />
+                {savingAttendance ? 'جاري الحفظ والتحقق...' : 'حفظ كشف الحضور'}
+              </button>
+            </div>
+
+            {/* Success Notification */}
+            {attendanceSaveNotice && (
+              <div style={{
+                padding: '0.75rem 1rem', borderRadius: 8, marginBottom: '1rem',
+                background: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.3)',
+                color: '#16a34a', display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.85rem', fontWeight: 700
+              }}>
+                <CheckCircle2 size={16} />
+                تم حفظ كشف الحضور بنجاح وتحديث رصيد الغياب وحالة الأهلية للشهادة لجميع طلاب المجموعة.
+              </div>
+            )}
+
+            {/* Students Attendance List */}
+            <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 10 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
+                <thead>
+                  <tr style={{ background: 'var(--cream)', borderBottom: '1px solid var(--border)' }}>
+                    {['الطالب', 'رصيد الغياب التراكمي', 'تسجيل حضور الجلسة', 'ملاحظات الجلسة'].map(h => (
+                      <th key={h} style={{ padding: '0.75rem 1rem', textAlign: 'right', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.78rem' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {enrollments.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} style={{ textAlign: 'center', padding: '2rem', color: 'var(--ink-muted)' }}>
+                        لا يوجد طلاب مسجلون في هذه المجموعة
+                      </td>
+                    </tr>
+                  ) : (
+                    enrollments.map(e => {
+                      const currentStatus = attendanceMap[e.id]?.status || 'present';
+                      const currentNotes = attendanceMap[e.id]?.notes || '';
+                      const totalAbs = e.absence_count || 0;
+                      const absStatus = getAbsenceStatus(totalAbs);
+
+                      return (
+                        <tr key={e.id} style={{ borderBottom: '1px solid var(--border)', background: absStatus.isDisqualified ? 'rgba(239,68,68,0.03)' : 'transparent' }}>
+                          <td style={{ padding: '0.85rem 1rem' }}>
+                            <div style={{ fontWeight: 800, color: 'var(--navy)' }}>{e.student_name}</div>
+                            {e.student_phone && <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', direction: 'ltr', textAlign: 'right' }}>{e.student_phone}</div>}
+                          </td>
+
+                          <td style={{ padding: '0.85rem 1rem' }}>
+                            <span style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 5,
+                              padding: '3px 9px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
+                              background: absStatus.bg, color: absStatus.color, border: `1px solid ${absStatus.border}`
+                            }}>
+                              {absStatus.isDisqualified && <AlertOctagon size={12} />}
+                              {absStatus.label}
+                            </span>
+                          </td>
+
+                          <td style={{ padding: '0.85rem 1rem' }}>
+                            <div style={{ display: 'inline-flex', gap: 6, background: 'var(--cream)', padding: 4, borderRadius: 8, border: '1px solid var(--border)' }}>
+                              <button
+                                type="button"
+                                onClick={() => setAttendanceMap(p => ({ ...p, [e.id]: { ...(p[e.id] || {}), status: 'present' } }))}
+                                style={{
+                                  padding: '4px 10px', borderRadius: 6, border: 'none',
+                                  background: currentStatus === 'present' ? '#16a34a' : 'transparent',
+                                  color: currentStatus === 'present' ? '#fff' : '#16a34a',
+                                  fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit'
+                                }}
+                              >
+                                حاضر
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setAttendanceMap(p => ({ ...p, [e.id]: { ...(p[e.id] || {}), status: 'absent' } }))}
+                                style={{
+                                  padding: '4px 10px', borderRadius: 6, border: 'none',
+                                  background: currentStatus === 'absent' ? '#ef4444' : 'transparent',
+                                  color: currentStatus === 'absent' ? '#fff' : '#ef4444',
+                                  fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit'
+                                }}
+                              >
+                                غائب
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setAttendanceMap(p => ({ ...p, [e.id]: { ...(p[e.id] || {}), status: 'excused' } }))}
+                                style={{
+                                  padding: '4px 10px', borderRadius: 6, border: 'none',
+                                  background: currentStatus === 'excused' ? '#d97706' : 'transparent',
+                                  color: currentStatus === 'excused' ? '#fff' : '#d97706',
+                                  fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit'
+                                }}
+                              >
+                                معذور
+                              </button>
+                            </div>
+                          </td>
+
+                          <td style={{ padding: '0.85rem 1rem' }}>
+                            <input
+                              type="text"
+                              placeholder="ملاحظة أو سبب الغياب..."
+                              value={currentNotes}
+                              onChange={ev => setAttendanceMap(p => ({ ...p, [e.id]: { ...(p[e.id] || {}), notes: ev.target.value } }))}
+                              style={{
+                                width: '100%', maxWidth: 260, padding: '0.35rem 0.65rem',
+                                borderRadius: 6, border: '1px solid var(--border)',
+                                background: 'var(--cream)', fontSize: '0.78rem', fontFamily: 'inherit'
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Historical Sessions Log */}
+          <div style={{
+            background: 'var(--white)', border: '1px solid var(--border)',
+            borderRadius: 14, padding: '1.25rem 1.5rem', boxShadow: 'var(--shadow-sm)'
+          }}>
+            <h3 style={{ margin: '0 0 1rem', fontSize: '1rem', fontWeight: 800, color: 'var(--navy)' }}>
+              سجل الحصص السابقة المنعقدة ({attendanceHistory.length})
+            </h3>
+            {attendanceHistory.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
+                لم يتم تسجيل حصص سابقة لهذه المجموعة بعد.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '0.75rem' }}>
+                {attendanceHistory.map(h => (
+                  <div
+                    key={h.date}
+                    onClick={() => {
+                      setSessionDate(h.date);
+                      if (h.session) setSessionNumber(h.session);
+                    }}
+                    style={{
+                      border: sessionDate === h.date ? '1.5px solid var(--gold)' : '1px solid var(--border)',
+                      background: sessionDate === h.date ? 'rgba(196,149,42,0.06)' : 'var(--cream)',
+                      borderRadius: 10, padding: '0.85rem 1rem', cursor: 'pointer',
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                      <span style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '0.88rem' }}>
+                        {new Date(h.date).toLocaleDateString('ar-DZ')}
+                      </span>
+                      {h.session && (
+                        <span style={{ fontSize: '0.72rem', background: 'rgba(0,19,38,0.08)', color: 'var(--navy)', padding: '2px 7px', borderRadius: 4, fontWeight: 700 }}>
+                          حصة #{h.session}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', gap: 10, fontSize: '0.75rem', fontWeight: 700 }}>
+                      <span style={{ color: '#16a34a' }}>حضور: {h.present}</span>
+                      <span style={{ color: '#ef4444' }}>غياب: {h.absent}</span>
+                      {h.excused > 0 && <span style={{ color: '#d97706' }}>معذور: {h.excused}</span>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── TAB 3: EXAMS & CERTIFICATES ── */}
+      {activeTab === 'exams' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          {/* Academic Policy Card */}
+          <div style={{
+            background: 'linear-gradient(135deg, rgba(0,19,38,0.95), rgba(10,31,56,0.98))',
+            color: '#fff', borderRadius: 16, padding: '1.5rem 1.75rem',
+            border: '1px solid rgba(196,149,42,0.3)', boxShadow: 'var(--shadow-md)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                  <Award size={24} color="var(--gold)" />
+                  <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#fff' }}>
+                    الامتحان النهائي والشهادات الرسمية
+                  </h3>
+                </div>
+                <p style={{ margin: '0 0 10px', fontSize: '0.85rem', color: 'rgba(255,255,255,0.75)', lineHeight: 1.6, maxWidth: 680 }}>
+                  تعتمد أكاديمية هارينغتون هاوس معايير الجودة الأكاديمية الصارمة: النجاح في الامتحان النهائي يتطلب الحصول على <strong>60% فأكثر</strong>.
+                </p>
+                <div style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 8,
+                  padding: '6px 14px', borderRadius: 8,
+                  background: 'rgba(239,68,68,0.18)', border: '1px solid rgba(239,68,68,0.4)',
+                  color: '#fca5a5', fontSize: '0.82rem', fontWeight: 800
+                }}>
+                  <ShieldAlert size={16} color="#ef4444" />
+                  <span>اللائحة الإلزامية: الطالب الذي يتجاوز غيابه 3 أيام يُحرم تلقائياً ونهائياً من الشهادة ومن اجتياز الكورس مهما بلغت درجته في الامتحان.</span>
+                </div>
+              </div>
+
+              {/* Quick summary counts */}
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <div style={{ background: 'rgba(255,255,255,0.06)', borderRadius: 10, padding: '0.75rem 1.1rem', textAlign: 'center', border: '1px solid rgba(255,255,255,0.1)' }}>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#22c55e' }}>
+                    {enrollments.filter(e => calculateCertificateEligibility(e).isEligible).length}
+                  </div>
+                  <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.65)' }}>ناجح ومؤهل</div>
+                </div>
+
+                <div style={{ background: 'rgba(255,255,255,0.06)', borderRadius: 10, padding: '0.75rem 1.1rem', textAlign: 'center', border: '1px solid rgba(255,255,255,0.1)' }}>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ef4444' }}>
+                    {enrollments.filter(e => (e.absence_count || 0) >= ABSENCE_LIMIT).length}
+                  </div>
+                  <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.65)' }}>محروم بسبب الغياب (3+)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Examination & Eligibility Table */}
+          <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden' }}>
+            <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1rem', color: 'var(--navy)' }}>
+                نتائج الامتحان النهائي وتقييم الأهلية للشهادة ({enrollments.length})
+              </h3>
+            </div>
+
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                <thead>
+                  <tr style={{ background: 'var(--cream)', borderBottom: '1px solid var(--border)' }}>
+                    {['اسم الطالب', 'أيام الغياب', 'درجة الامتحان النهائي', 'القرار الأكاديمي والشهادة', 'إجراءات'].map(h => (
+                      <th key={h} style={{ padding: '0.85rem 1rem', textAlign: 'right', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.78rem' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {enrollments.map(e => {
+                    const absCount = e.absence_count || 0;
+                    const absStatus = getAbsenceStatus(absCount);
+                    const elig = calculateCertificateEligibility(e);
+
+                    return (
+                      <tr key={e.id} style={{ borderBottom: '1px solid var(--border)', background: elig.disqualifiedByAbsence ? 'rgba(239,68,68,0.04)' : elig.isEligible ? 'rgba(34,197,94,0.03)' : 'transparent' }}>
+                        <td style={{ padding: '0.85rem 1rem', fontWeight: 800, color: 'var(--navy)' }}>
+                          <div>{e.student_name}</div>
+                          {e.student_phone && <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', direction: 'ltr', textAlign: 'right', fontWeight: 400 }}>{e.student_phone}</div>}
+                        </td>
+
+                        <td style={{ padding: '0.85rem 1rem' }}>
+                          <span style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 5,
+                            padding: '3px 9px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
+                            background: absStatus.bg, color: absStatus.color, border: `1px solid ${absStatus.border}`
+                          }}>
+                            {absStatus.isDisqualified && <AlertOctagon size={12} />}
+                            {absStatus.label}
+                          </span>
+                        </td>
+
+                        <td style={{ padding: '0.85rem 1rem' }}>
+                          {e.exam_score !== null && e.exam_score !== undefined ? (
+                            <div>
+                              <strong style={{ fontSize: '1rem', color: parseFloat(e.exam_score) >= PASSING_GRADE ? '#16a34a' : '#ef4444' }}>
+                                {parseFloat(e.exam_score)}%
+                              </strong>
+                              <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                                {parseFloat(e.exam_score) >= PASSING_GRADE ? 'اجتياز (≥60%)' : 'دون علامة النجاح'}
+                              </div>
+                            </div>
+                          ) : (
+                            <span style={{ fontSize: '0.8rem', color: 'var(--ink-light)', fontStyle: 'italic' }}>
+                              لم تُرصد الدرجة بعد
+                            </span>
+                          )}
+                        </td>
+
+                        <td style={{ padding: '0.85rem 1rem' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 8, fontSize: '0.78rem', fontWeight: 800, background: elig.badgeBg, color: elig.badgeColor, border: `1px solid ${elig.badgeBorder}` }}>
+                            {elig.badgeIcon === 'shield-alert' && <AlertOctagon size={14} />}
+                            {elig.badgeIcon === 'check-circle' && <CheckCircle size={14} />}
+                            {elig.badgeIcon === 'x-circle' && <XCircle size={14} />}
+                            {elig.badgeIcon === 'clock' && <Clock size={14} />}
+                            <span>{elig.statusLabel}</span>
+                          </div>
+                          {elig.disqualifiedByAbsence && (
+                            <div style={{ fontSize: '0.72rem', color: '#ef4444', fontWeight: 700, marginTop: 4 }}>
+                              {elig.statusDescription}
+                            </div>
+                          )}
+                        </td>
+
+                        <td style={{ padding: '0.85rem 1rem' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              onClick={() => openExamModal(e)}
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 5,
+                                padding: '0.4rem 0.8rem', borderRadius: 7,
+                                background: 'var(--navy)', color: '#fff', border: 'none',
+                                fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit'
+                              }}
+                            >
+                              <Edit2 size={12} />
+                              {e.exam_score !== null && e.exam_score !== undefined ? 'تعديل الدرجة' : 'رصد درجة الامتحان'}
+                            </button>
+
+                            {elig.isEligible && (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedStudentForCert(e)}
+                                style={{
+                                  display: 'inline-flex', alignItems: 'center', gap: 5,
+                                  padding: '0.4rem 0.85rem', borderRadius: 7,
+                                  background: 'var(--gold)', color: '#fff', border: 'none',
+                                  fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit',
+                                  boxShadow: '0 2px 5px rgba(196,149,42,0.3)'
+                                }}
+                              >
+                                <Award size={13} />
+                                عرض وطباعة الشهادة
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── ENROLLMENT MODAL ── */}
       {showEnrollModal && (
@@ -472,12 +1658,164 @@ export default function CourseGroupDetail() {
                 </div>
                 <div style={{ flex: 1 }}>
                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>حالة الدفع</label>
-                  <select style={IS} value={eForm.payment_status} onChange={e => setEForm(p => ({ ...p, payment_status: e.target.value }))}>
-                    <option value="unpaid">لم يُدفع بعد</option>
+                  <select 
+                    style={IS} 
+                    value={eForm.payment_status} 
+                    onChange={e => {
+                      const val = e.target.value;
+                      setEForm(p => ({ 
+                        ...p, 
+                        payment_status: val,
+                        amount_paid: val === 'paid' ? (group?.price || '') : (val === 'partial' ? (Math.round((group?.price || 0) / 2) || '') : 0),
+                        payment_due_date: val === 'paid' ? '' : (p.payment_due_date || group?.start_date || getDateAfter(7)),
+                      }));
+                    }}
+                  >
+                    <option value="unpaid">لم يُدفع بعد (دفع مؤجل)</option>
                     <option value="partial">دفع جزئي</option>
                     <option value="paid">مدفوع بالكامل</option>
                   </select>
                 </div>
+              </div>
+
+              {/* ── EXPANDED PAYMENT & DEFERRED DUE DATE SECTION ── */}
+              <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.85rem', border: '1px solid var(--border)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <DollarSign size={14} color="var(--gold)" />
+                    تفاصيل الرسوم والدفع (سعر المجموعة: {parseFloat(group?.price || 0).toLocaleString()} د.ج)
+                  </span>
+                </div>
+
+                {/* If Paid Full */}
+                {eForm.payment_status === 'paid' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div style={{ display: 'flex', gap: 10 }}>
+                      <div style={{ flex: 1 }}>
+                        <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>المبلغ المدفوع (د.ج) *</label>
+                        <input
+                          type="number"
+                          min={0}
+                          style={IS}
+                          value={eForm.amount_paid}
+                          onChange={e => setEForm(p => ({ ...p, amount_paid: e.target.value }))}
+                        />
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>طريقة الدفع</label>
+                        <select
+                          style={IS}
+                          value={eForm.payment_method}
+                          onChange={e => setEForm(p => ({ ...p, payment_method: e.target.value }))}
+                        >
+                          <option value="cash">نقداً (Cash)</option>
+                          <option value="bank_transfer">تحويل بنكي / CCP</option>
+                          <option value="card">بطاقة دفع</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: '#16a34a', display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                      <Receipt size={14} /> سيتم إصدار وصل قبض رسمي فوراً بتأكيد التسجيل مع إمكانية الطباعة مباشرة.
+                    </div>
+                  </div>
+                )}
+
+                {/* If Partial Payment */}
+                {eForm.payment_status === 'partial' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div style={{ display: 'flex', gap: 10 }}>
+                      <div style={{ flex: 1 }}>
+                        <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>المدفوع حالياً (د.ج) *</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={parseFloat(group?.price || 0)}
+                          style={IS}
+                          value={eForm.amount_paid}
+                          onChange={e => setEForm(p => ({ ...p, amount_paid: e.target.value }))}
+                        />
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>طريقة الدفع</label>
+                        <select
+                          style={IS}
+                          value={eForm.payment_method}
+                          onChange={e => setEForm(p => ({ ...p, payment_method: e.target.value }))}
+                        >
+                          <option value="cash">نقداً (Cash)</option>
+                          <option value="bank_transfer">تحويل بنكي / CCP</option>
+                          <option value="card">بطاقة دفع</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', background: 'var(--white)', padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: '0.78rem' }}>
+                      <span style={{ color: 'var(--ink-muted)' }}>المبلغ المتبقي المستحق:</span>
+                      <strong style={{ color: '#ef4444' }}>
+                        {Math.max(0, (parseFloat(group?.price || 0) - (parseFloat(eForm.amount_paid) || 0))).toLocaleString()} د.ج
+                      </strong>
+                    </div>
+
+                    <div>
+                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>
+                        موعد استحقاق المبلغ المتبقي (برمجة المنبه) *
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        style={{ ...IS, direction: 'ltr' }}
+                        value={eForm.payment_due_date}
+                        onChange={e => setEForm(p => ({ ...p, payment_due_date: e.target.value }))}
+                      />
+                      <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                        <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(7) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوع</button>
+                        <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(14) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوعين</button>
+                        {group?.start_date && (
+                          <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: group.start_date }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>أول يوم بالدورة</button>
+                        )}
+                        <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(30) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ شهر</button>
+                      </div>
+                    </div>
+
+                    <div style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                      <Receipt size={14} color="var(--gold)" />
+                      سيتم إصدار وصل بالمبلغ المدفوع حالياً، مع تفعيل منبه تلقائي لمتابعة المبلغ المتبقي في التاريخ المحدد.
+                    </div>
+                  </div>
+                )}
+
+                {/* If Unpaid (Deferred Payment) */}
+                {eForm.payment_status === 'unpaid' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div>
+                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>
+                        تاريخ الدفع المتفق عليه (تاريخ الاستحقاق والمنبه) *
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        style={{ ...IS, direction: 'ltr' }}
+                        value={eForm.payment_due_date}
+                        onChange={e => setEForm(p => ({ ...p, payment_due_date: e.target.value }))}
+                      />
+                      <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                        <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(7) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوع</button>
+                        <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(14) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوعين</button>
+                        {group?.start_date && (
+                          <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: group.start_date }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>أول يوم بالدورة</button>
+                        )}
+                        <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(30) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ شهر</button>
+                      </div>
+                    </div>
+
+                    <div style={{ background: 'rgba(217, 119, 6, 0.08)', border: '1px solid rgba(217, 119, 6, 0.25)', borderRadius: 8, padding: '0.5rem 0.75rem', fontSize: '0.74rem', color: '#b45309', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Bell size={15} color="#d97706" style={{ flexShrink: 0 }} />
+                      <span>
+                        <strong>الدفعة مؤجلة:</strong> لن يتم إصدار وصل قبض الآن، وسيتم برمجة منبه تلقائي لتنبيه الإدارة ومتابعة الطالب عند حلول الموعد.
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -605,6 +1943,317 @@ export default function CourseGroupDetail() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* ── QUICK PAY MODAL (للدفعات المؤجلة أو المتبقية) ── */}
+      {quickPayStudent && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1050, background: 'rgba(0,19,38,0.5)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div style={{ background: 'var(--white)', borderRadius: 16, width: '100%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'rgba(22,163,74,0.1)', color: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Receipt size={18} />
+                </div>
+                <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.1rem' }}>تسجيل دفعة وسند قبض</h3>
+              </div>
+              <button onClick={() => setQuickPayStudent(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
+            </div>
+
+            {/* Student & Balance Info */}
+            <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.85rem 1rem', marginBottom: '1rem', border: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>الطالب:</span>
+                <strong style={{ color: 'var(--navy)', fontSize: '0.9rem' }}>{quickPayStudent.student_name}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>المجموعة:</span>
+                <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{group?.group_name} ({parseFloat(group?.price || 0).toLocaleString()} د.ج)</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed var(--border)', paddingTop: 6, marginTop: 4 }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>المدفوع سابقاً:</span>
+                <span style={{ color: '#16a34a', fontWeight: 700 }}>{parseFloat(quickPayStudent.amount_paid || 0).toLocaleString()} د.ج</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 3 }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>المبلغ المتبقي حالياً:</span>
+                <strong style={{ color: '#ef4444', fontSize: '0.95rem' }}>
+                  {Math.max(0, (parseFloat(group?.price || 0) - (parseFloat(quickPayStudent.amount_paid) || 0))).toLocaleString()} د.ج
+                </strong>
+              </div>
+            </div>
+
+            <form onSubmit={handleQuickPaySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المبلغ المدفوع الآن (د.ج) *</label>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  max={Math.max(1, (parseFloat(group?.price || 0) - (parseFloat(quickPayStudent.amount_paid) || 0)))}
+                  style={IS}
+                  value={quickPayForm.amount_paid}
+                  onChange={e => setQuickPayForm(p => ({ ...p, amount_paid: e.target.value }))}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>طريقة الدفع</label>
+                <select style={IS} value={quickPayForm.payment_method} onChange={e => setQuickPayForm(p => ({ ...p, payment_method: e.target.value }))}>
+                  <option value="cash">نقداً (Cash)</option>
+                  <option value="bank_transfer">تحويل بنكي / CCP</option>
+                  <option value="card">بطاقة دفع</option>
+                </select>
+              </div>
+
+              {/* If paying less than full balance, allow setting new due date */}
+              {parseFloat(quickPayForm.amount_paid || 0) < (parseFloat(group?.price || 0) - (parseFloat(quickPayStudent.amount_paid) || 0)) && (
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    تاريخ استحقاق المبلغ المتبقي الجديد (تحديث المنبه)
+                  </label>
+                  <input
+                    type="date"
+                    style={{ ...IS, direction: 'ltr' }}
+                    value={quickPayForm.new_due_date || quickPayStudent.payment_due_date || ''}
+                    onChange={e => setQuickPayForm(p => ({ ...p, new_due_date: e.target.value }))}
+                  />
+                  <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                    <button type="button" onClick={() => setQuickPayForm(p => ({ ...p, new_due_date: getDateAfter(7) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوع</button>
+                    <button type="button" onClick={() => setQuickPayForm(p => ({ ...p, new_due_date: getDateAfter(14) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوعين</button>
+                    <button type="button" onClick={() => setQuickPayForm(p => ({ ...p, new_due_date: getDateAfter(30) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ شهر</button>
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>ملاحظات الدفعة</label>
+                <input style={IS} placeholder="ملاحظة اختيارية..." value={quickPayForm.notes} onChange={e => setQuickPayForm(p => ({ ...p, notes: e.target.value }))} />
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, marginTop: '0.5rem' }}>
+                <button
+                  type="submit"
+                  disabled={savingQuickPay}
+                  style={{
+                    flex: 1, padding: '0.75rem', background: '#16a34a', color: '#fff',
+                    border: 'none', borderRadius: 8, fontWeight: 700, cursor: savingQuickPay ? 'not-allowed' : 'pointer',
+                    fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
+                  }}
+                >
+                  <Receipt size={16} />
+                  {savingQuickPay ? 'جاري التسجيل...' : 'تأكيد الدفع وطباعة الوصل'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickPayStudent(null)}
+                  style={{ padding: '0.75rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer' }}
+                >
+                  إلغاء
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── PRINTABLE OFFICIAL RECEIPT MODAL ── */}
+      {selectedReceipt && (
+        <div className="no-print-bg" style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,19,38,0.5)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }}>
+          <div className="printable-receipt-container" style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 540, padding: '2rem', boxShadow: 'var(--shadow-md)', border: '2px solid var(--navy)', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
+            
+            {/* Header */}
+            <div style={{ textAlign: 'center', borderBottom: '2px solid var(--gold)', paddingBottom: '1.25rem', marginBottom: '1.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 4 }}>
+                <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--navy)', color: 'var(--gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '1.1rem' }}>H</div>
+                <h2 style={{ margin: 0, color: 'var(--navy)', fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 800 }}>معهد هارينغتون هاوس للغات</h2>
+              </div>
+              <p style={{ margin: '0', color: 'var(--gold)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.1em' }}>HARRINGTON HOUSE LANGUAGE INSTITUTE</p>
+              
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', background: 'var(--cream)', padding: '0.5rem 1rem', borderRadius: 8, fontSize: '0.82rem' }}>
+                <span style={{ fontWeight: 800, color: 'var(--navy)' }}>وصل قبض رسمي: <span style={{ color: 'var(--gold)', fontFamily: 'monospace' }}>{selectedReceipt.receipt_number}</span></span>
+                <span style={{ color: 'var(--ink-muted)' }}>التاريخ: {new Date(selectedReceipt.created_at || Date.now()).toLocaleDateString('ar-DZ')}</span>
+              </div>
+            </div>
+
+            {/* Receipt Content Body */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', fontSize: '0.88rem', marginBottom: '1.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed var(--border)', paddingBottom: 6 }}>
+                <span style={{ color: 'var(--ink-muted)' }}>استلمنا من السيد(ة):</span>
+                <strong style={{ color: 'var(--navy)', fontSize: '0.95rem' }}>{selectedReceipt.student_name}</strong>
+              </div>
+              
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed var(--border)', paddingBottom: 6 }}>
+                <span style={{ color: 'var(--ink-muted)' }}>رقم الهاتف:</span>
+                <strong style={{ direction: 'ltr' }}>{selectedReceipt.student_phone || '—'}</strong>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed var(--border)', paddingBottom: 6 }}>
+                <span style={{ color: 'var(--ink-muted)' }}>مقابل الدورة / المجموعة:</span>
+                <strong>{selectedReceipt.course_name}</strong>
+              </div>
+
+              <div style={{ background: 'var(--cream)', padding: '0.85rem', borderRadius: 10, border: '1px solid var(--border)', marginTop: 4 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <span style={{ color: 'var(--ink-muted)' }}>المبلغ الإجمالي للدورة:</span>
+                  <span style={{ fontWeight: 700 }}>{parseFloat(selectedReceipt.total_fee || selectedReceipt.amount_paid).toLocaleString()} د.ج</span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <span style={{ color: 'var(--ink-muted)' }}>المبلغ المدفوع حالياً:</span>
+                  <strong style={{ color: '#16a34a', fontSize: '1.05rem' }}>{parseFloat(selectedReceipt.amount_paid).toLocaleString()} د.ج</strong>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: 6 }}>
+                  <span style={{ color: 'var(--ink-muted)' }}>المبلغ المتبقي:</span>
+                  <strong style={{ color: parseFloat(selectedReceipt.remaining_balance) > 0 ? '#ef4444' : '#16a34a' }}>
+                    {parseFloat(selectedReceipt.remaining_balance) > 0 ? `${parseFloat(selectedReceipt.remaining_balance).toLocaleString()} د.ج` : 'خالص (0 د.ج)'}
+                  </strong>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: 4 }}>
+                <span>طريقة الدفع: <strong>{selectedReceipt.payment_method === 'cash' ? 'نقداً' : selectedReceipt.payment_method === 'bank_transfer' ? 'تحويل بنكي / CCP' : selectedReceipt.payment_method || 'نقداً'}</strong></span>
+                <span>المستلم: <strong>{selectedReceipt.received_by || 'إدارة المعهد'}</strong></span>
+              </div>
+            </div>
+
+            {/* Official Stamps and Signatures (Printed document ONLY - Hidden on screen interface) */}
+            <div className="print-only" style={{ gridTemplateColumns: '1fr 1fr', gap: '1rem', borderTop: '1px solid var(--border)', paddingTop: '1.25rem', marginTop: '1rem', textAlign: 'center', fontSize: '0.78rem' }}>
+              <div>
+                <span style={{ display: 'block', color: 'var(--ink-muted)', fontWeight: 700, marginBottom: '2.5rem' }}>توقيع المستلم</span>
+                <span style={{ borderTop: '1px dotted var(--ink-light)', paddingTop: 4, width: '80%', margin: '0 auto', display: 'block' }}>{selectedReceipt.received_by || 'إدارة المعهد'}</span>
+              </div>
+
+              <div>
+                <span style={{ display: 'block', color: 'var(--ink-muted)', fontWeight: 700, marginBottom: '0.5rem' }}>ختم المعهد الرسمي</span>
+                <div style={{ width: 70, height: 70, border: '2px dashed var(--gold)', borderRadius: '50%', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold)', fontWeight: 800, fontSize: '0.65rem', transform: 'rotate(-10deg)' }}>
+                  HARRINGTON<br />SEAL
+                </div>
+              </div>
+            </div>
+
+            {/* Print Action Buttons (Hidden when printing) */}
+            <div className="no-print" style={{ display: 'flex', gap: 10, justifyContent: 'center', borderTop: '1px solid var(--border)', paddingTop: '1.25rem', marginTop: '1.5rem' }}>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.7rem 1.75rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 9, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem' }}
+              >
+                <Printer size={16} /> طباعة الوصل الرسمية
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedReceipt(null)}
+                style={{ padding: '0.7rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem' }}
+              >
+                إغلاق
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* ── EXAM SCORE MODAL ── */}
+      {examModalStudent && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 1100,
+          background: 'rgba(0,19,38,0.5)', backdropFilter: 'blur(4px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
+        }}>
+          <div style={{
+            background: 'var(--white)', borderRadius: 16, width: '100%', maxWidth: 460,
+            padding: '1.75rem', boxShadow: 'var(--shadow-md)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)' }}>
+                رصد درجة الامتحان النهائي
+              </h3>
+              <button onClick={() => setExamModalStudent(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
+            </div>
+
+            <form onSubmit={handleSaveExamScore} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ background: 'var(--cream)', padding: '0.75rem 1rem', borderRadius: 8 }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>الطالب:</div>
+                <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '0.95rem' }}>{examModalStudent.student_name}</div>
+                <div style={{ fontSize: '0.78rem', color: (examModalStudent.absence_count || 0) >= ABSENCE_LIMIT ? '#ef4444' : 'var(--ink-muted)', marginTop: 4, fontWeight: 700 }}>
+                  رصيد الغياب: {examModalStudent.absence_count || 0} أيام
+                </div>
+              </div>
+
+              {(examModalStudent.absence_count || 0) >= ABSENCE_LIMIT && (
+                <div style={{
+                  background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
+                  borderRadius: 8, padding: '0.75rem', color: '#b91c1c', fontSize: '0.8rem', lineHeight: 1.5, fontWeight: 700
+                }}>
+                  ⚠️ تنبيه أكاديمي: هذا الطالب تجاوز الحد الأقصى للغياب (3 أيام). تسجيل الدرجة سيكون للأرشيف فقط، ولن يحصل على شهادة الكورس بناءً على لائحة المعهد.
+                </div>
+              )}
+
+              <div>
+                <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                  الدرجة في الامتحان (من 100) *
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.5"
+                  required
+                  placeholder="مثال: 85"
+                  value={examFormScore}
+                  onChange={e => setExamFormScore(e.target.value)}
+                  style={IS}
+                />
+                <div style={{ fontSize: '0.72rem', color: 'var(--ink-light)', marginTop: 4 }}>
+                  علامة النجاح هي 60% فما فوق.
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                  ملاحظات تقييم المعلم (اختياري)
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="ملاحظات حول أداء الطالب في الامتحان..."
+                  value={examFormNotes}
+                  onChange={e => setExamFormNotes(e.target.value)}
+                  style={{ ...IS, resize: 'vertical' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
+                <button
+                  type="submit"
+                  disabled={savingExam}
+                  style={{
+                    flex: 1, padding: '0.75rem', background: 'var(--navy)', color: '#fff',
+                    border: 'none', borderRadius: 8, fontWeight: 800, cursor: savingExam ? 'not-allowed' : 'pointer', fontFamily: 'inherit'
+                  }}
+                >
+                  {savingExam ? 'جاري الاعتماد...' : 'حفظ واعتماد النتيجة'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExamModalStudent(null)}
+                  style={{ padding: '0.75rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit' }}
+                >
+                  إلغاء
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── OFFICIAL COURSE CERTIFICATE MODAL ── */}
+      {selectedStudentForCert && (
+        <CourseCertificateModal
+          enrollment={selectedStudentForCert}
+          group={group}
+          course={course}
+          onClose={() => setSelectedStudentForCert(null)}
+        />
       )}
     </div>
   );

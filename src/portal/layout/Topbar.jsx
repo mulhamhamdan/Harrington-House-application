@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { Bell, Search, Globe, ChevronDown, Check } from 'lucide-react';
+import { Bell, Search, Globe, ChevronDown, Check, AlertTriangle, Clock, Calendar, ArrowLeft } from 'lucide-react';
+import { portalClient } from '../../lib/portalClient';
 
 const PAGE_TITLES = {
   '/portal/dashboard': { ar: 'لوحة التحكم الرئيسية', en: 'Dashboard Overview', fr: 'Vue d\'ensemble' },
@@ -26,11 +27,16 @@ function getNow(lang) {
 }
 
 export default function Topbar({ onOpenSearch }) {
+  const navigate = useNavigate();
   const { profile } = useAuth();
   const { language, setLanguage, t, isRtl } = useLanguage();
   const location = useLocation();
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const langMenuRef = useRef(null);
+
+  const [alarmNotifications, setAlarmNotifications] = useState([]);
+  const [notifMenuOpen, setNotifMenuOpen] = useState(false);
+  const notifMenuRef = useRef(null);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -38,10 +44,51 @@ export default function Topbar({ onOpenSearch }) {
       if (langMenuRef.current && !langMenuRef.current.contains(event.target)) {
         setLangMenuOpen(false);
       }
+      if (notifMenuRef.current && !notifMenuRef.current.contains(event.target)) {
+        setNotifMenuOpen(false);
+      }
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Fetch upcoming and overdue payment alarms
+  useEffect(() => {
+    async function loadAlarms() {
+      try {
+        const { data, error } = await portalClient.database
+          .from('course_enrollments')
+          .select('id, student_name, student_phone, payment_due_date, payment_status, remaining_balance, group_id, course_groups(course_id, group_name, courses(title_ar))')
+          .neq('payment_status', 'paid')
+          .not('payment_due_date', 'is', null)
+          .order('payment_due_date', { ascending: true })
+          .limit(25);
+
+        if (data) {
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+
+          const list = data.map(item => {
+            const due = new Date(item.payment_due_date);
+            due.setHours(0, 0, 0, 0);
+            const diffDays = Math.ceil((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+            return {
+              ...item,
+              diffDays,
+              isOverdue: diffDays < 0,
+              isToday: diffDays === 0,
+            };
+          }).filter(item => item.diffDays <= 3);
+
+          setAlarmNotifications(list);
+        }
+      } catch (e) {
+        console.warn('Topbar alarms load error:', e);
+      }
+    }
+
+    loadAlarms();
+  }, [location.pathname]);
 
   // Find best matching title
   const pathKey = Object.keys(PAGE_TITLES)
@@ -183,21 +230,113 @@ export default function Topbar({ onOpenSearch }) {
         </div>
 
         {/* Notifications bell */}
-        <button style={{
-          width: 38, height: 38, borderRadius: '50%',
-          background: 'var(--cream)', border: '1px solid var(--border)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          cursor: 'pointer', color: 'var(--ink-muted)', position: 'relative',
-          transition: 'all 0.2s',
-        }} onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'} onMouseLeave={e => e.currentTarget.style.color = 'var(--ink-muted)'}>
-          <Bell size={16} />
-          {/* Notification dot */}
-          <span style={{
-            position: 'absolute', top: 8, right: 8,
-            width: 8, height: 8, borderRadius: '50%',
-            background: 'var(--gold)', border: '1.5px solid var(--cream)',
-          }} />
-        </button>
+        <div style={{ position: 'relative' }} ref={notifMenuRef}>
+          <button
+            onClick={() => setNotifMenuOpen(!notifMenuOpen)}
+            style={{
+              width: 38, height: 38, borderRadius: '50%',
+              background: notifMenuOpen ? 'var(--navy)' : 'var(--cream)',
+              border: '1px solid var(--border)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              cursor: 'pointer',
+              color: notifMenuOpen ? 'var(--white)' : (alarmNotifications.some(a => a.isOverdue) ? '#ef4444' : 'var(--ink-muted)'),
+              position: 'relative',
+              transition: 'all 0.2s',
+            }}
+            title="منبه مستحقات الدفع والتنبيهات"
+          >
+            <Bell size={16} />
+            {alarmNotifications.length > 0 && (
+              <span style={{
+                position: 'absolute', top: -3, right: -3,
+                minWidth: 18, height: 18, borderRadius: 100,
+                background: alarmNotifications.some(a => a.isOverdue) ? '#ef4444' : '#d97706',
+                color: '#fff', fontSize: '0.65rem', fontWeight: 800,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                padding: '0 4px', border: '2px solid var(--white)',
+              }}>
+                {alarmNotifications.length}
+              </span>
+            )}
+          </button>
+
+          {/* Notifications Dropdown */}
+          {notifMenuOpen && (
+            <div style={{
+              position: 'absolute', top: 'calc(100% + 8px)',
+              right: isRtl ? 0 : 'auto', left: isRtl ? 'auto' : 0,
+              width: 330, background: 'var(--white)', border: '1px solid var(--border)',
+              borderRadius: 14, boxShadow: '0 12px 30px -5px rgba(0,0,0,0.15)', zIndex: 120,
+              overflow: 'hidden', direction: isRtl ? 'rtl' : 'ltr',
+              fontFamily: 'inherit',
+            }}>
+              <div style={{ padding: '0.85rem 1rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--cream)' }}>
+                <strong style={{ fontSize: '0.85rem', color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Bell size={14} color="var(--gold)" /> منبه الدفعات المستحقة
+                </strong>
+                <span style={{ fontSize: '0.72rem', background: alarmNotifications.some(a => a.isOverdue) ? 'rgba(239,68,68,0.1)' : 'rgba(217,119,6,0.1)', color: alarmNotifications.some(a => a.isOverdue) ? '#ef4444' : '#d97706', padding: '2px 8px', borderRadius: 100, fontWeight: 700 }}>
+                  {alarmNotifications.length} مستحق
+                </span>
+              </div>
+
+              <div style={{ maxHeight: 330, overflowY: 'auto' }}>
+                {alarmNotifications.length === 0 ? (
+                  <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--ink-light)', fontSize: '0.82rem' }}>
+                    <Check size={22} style={{ color: '#16a34a', marginBottom: 6, display: 'inline-block' }} />
+                    <p style={{ margin: 0, fontWeight: 600 }}>لا توجد دفعات متأخرة أو مستحقة حالياً</p>
+                    <p style={{ margin: '4px 0 0', fontSize: '0.72rem' }}>جميع الطلاب منتظمون في الدفع</p>
+                  </div>
+                ) : (
+                  alarmNotifications.map(a => {
+                    const cTitle = a.course_groups?.courses?.title_ar || 'الكورس';
+                    const gName = a.course_groups?.group_name || '';
+                    const cId = a.course_groups?.course_id;
+
+                    return (
+                      <div
+                        key={a.id}
+                        onClick={() => {
+                          setNotifMenuOpen(false);
+                          if (cId && a.group_id) {
+                            navigate(`/portal/courses/${cId}/groups/${a.group_id}`);
+                          }
+                        }}
+                        style={{
+                          padding: '0.75rem 1rem', borderBottom: '1px solid var(--border)',
+                          cursor: 'pointer', transition: 'background 0.15s',
+                          background: a.isOverdue ? 'rgba(239,68,68,0.04)' : 'transparent',
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--cream)'}
+                        onMouseLeave={e => e.currentTarget.style.background = a.isOverdue ? 'rgba(239,68,68,0.04)' : 'transparent'}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 2 }}>
+                          <strong style={{ fontSize: '0.85rem', color: 'var(--navy)' }}>{a.student_name}</strong>
+                          <span style={{
+                            fontSize: '0.68rem', fontWeight: 700,
+                            padding: '1px 6px', borderRadius: 4,
+                            background: a.isOverdue ? 'rgba(239,68,68,0.1)' : 'rgba(217,119,6,0.1)',
+                            color: a.isOverdue ? '#ef4444' : '#d97706',
+                          }}>
+                            {a.isOverdue ? `متأخر ${Math.abs(a.diffDays)} يوم 🔔` : a.isToday ? 'مستحق اليوم! 🔔' : `خلال ${a.diffDays} يوم`}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                          {cTitle} — {gName}
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, fontSize: '0.72rem' }}>
+                          <span style={{ color: 'var(--ink-light)', direction: 'ltr' }}>{a.student_phone || 'بدون هاتف'}</span>
+                          <span style={{ color: 'var(--gold)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}>
+                            عرض المجموعة والمتابعة <ArrowLeft size={11} />
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* User avatar */}
         {profile && (

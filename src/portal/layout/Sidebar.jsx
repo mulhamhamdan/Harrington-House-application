@@ -5,11 +5,12 @@ import { useLanguage } from '../../context/LanguageContext';
 import {
   LayoutDashboard, Users, GraduationCap, DollarSign,
   Calendar, BookOpen, LogOut, Menu, X, ChevronRight,
-  Shield, ClipboardList, BookMarked
+  Shield, ClipboardList, BookMarked, ClipboardCheck
 } from 'lucide-react';
 
 const NAV_ITEMS = [
   { to: '/portal/dashboard', icon: LayoutDashboard, key: 'dashboard', label: 'لوحة التحكم', labelEn: 'Dashboard', labelFr: 'Tableau de bord', roles: ['admin', 'teacher', 'receptionist'] },
+  { to: '/portal/attendance', icon: ClipboardCheck, key: 'attendance', label: 'تحضير الحضور والغياب', labelEn: 'Attendance', labelFr: 'Présences', roles: ['admin', 'teacher', 'receptionist'] },
   { to: '/portal/students', icon: Users, key: 'students', label: 'إدارة الطلاب', labelEn: 'Students', labelFr: 'Gestion des étudiants', roles: ['admin', 'teacher', 'receptionist'] },
   { to: '/portal/placement', icon: ClipboardList, key: 'placement', label: 'اختبارات القبول', labelEn: 'Placement Exams', labelFr: 'Tests de niveau', roles: ['admin', 'teacher', 'receptionist'] },
   { to: '/portal/courses', icon: BookMarked, key: 'courses', label: 'إدارة الكورسات', labelEn: 'Courses & Groups', labelFr: 'Cours & Groupes', roles: ['admin', 'teacher', 'receptionist'] },

@@ -23,6 +23,7 @@ import CourseList from './pages/courses/CourseList';
 import CreateCourse from './pages/courses/CreateCourse';
 import CourseProfile from './pages/courses/CourseProfile';
 import CourseGroupDetail from './pages/courses/CourseGroupDetail';
+import AttendanceManager from './pages/attendance/AttendanceManager';
 import ComingSoon from './pages/ComingSoon';
 
 import { LanguageProvider, useLanguage } from '../context/LanguageContext';
@@ -94,6 +95,13 @@ export default function PortalApp() {
 
             {/* Placement Exams */}
             <Route path="placement" element={<PlacementHistory />} />
+
+            {/* Attendance & Session Check-in */}
+            <Route path="attendance" element={
+              <RequireAuth roles={['admin', 'teacher', 'receptionist']}>
+                <AttendanceManager />
+              </RequireAuth>
+            } />
 
             {/* Stage 3: Core ERP Modules */}
             <Route path="teachers" element={
