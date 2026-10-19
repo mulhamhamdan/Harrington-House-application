@@ -49,9 +49,9 @@ function DashboardShell() {
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--cream)', color: 'var(--ink)', fontFamily: 'var(--font-body)', direction: 'ltr' }}>
       <Sidebar />
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflowX: 'hidden' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, position: 'relative', zIndex: 105 }}>
         <Topbar onOpenSearch={() => setSearchOpen(true)} />
-        <main style={{ flex: 1, overflowY: 'auto', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
+        <main style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
           <Outlet />
         </main>
       </div>

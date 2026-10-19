@@ -7,7 +7,7 @@ import {
   Search, CheckCircle2, ChevronRight, UserCheck, BookOpen, AlertOctagon, 
   Sparkles, Save, ShieldAlert, Award
 } from 'lucide-react';
-import { ABSENCE_LIMIT, getAbsenceStatus, calculateCertificateEligibility } from '../../utils/attendanceEngine';
+import { ABSENCE_LIMIT, getAbsenceStatus, getTardinessStatus, calculateCertificateEligibility } from '../../utils/attendanceEngine';
 
 const DAYS_KEY_MAP = {
   sunday: 'الأحد', monday: 'الاثنين', tuesday: 'الثلاثاء', wednesday: 'الأربعاء',
@@ -104,10 +104,14 @@ export default function AttendanceManager() {
       currentEnrs.forEach(e => {
         const found = currentAtts.find(a => a.enrollment_id === e.id);
         if (found) {
-          initialMap[e.id] = { status: found.status, notes: found.notes || '' };
+          initialMap[e.id] = { 
+            status: found.status, 
+            late_minutes: found.late_minutes !== null && found.late_minutes !== undefined ? found.late_minutes : 15,
+            notes: found.notes || '' 
+          };
         } else {
           // Default to present for ultra-fast check
-          initialMap[e.id] = { status: 'present', notes: '' };
+          initialMap[e.id] = { status: 'present', late_minutes: 15, notes: '' };
         }
       });
       setAttendanceMap(initialMap);
@@ -131,10 +135,29 @@ export default function AttendanceManager() {
   }
 
   // Toggle single student status
-  function setStudentStatus(enrollmentId, status) {
+  function setStudentStatus(enrollmentId, status, defaultMinutes = null) {
+    setAttendanceMap(prev => {
+      const prevStudent = prev[enrollmentId] || {};
+      return {
+        ...prev,
+        [enrollmentId]: { 
+          ...prevStudent, 
+          status,
+          late_minutes: defaultMinutes !== null ? defaultMinutes : (prevStudent.late_minutes || 15)
+        }
+      };
+    });
+  }
+
+  // Set late minutes for student
+  function setStudentLateMinutes(enrollmentId, minutes) {
+    const parsed = parseInt(minutes, 10);
     setAttendanceMap(prev => ({
       ...prev,
-      [enrollmentId]: { ...(prev[enrollmentId] || {}), status }
+      [enrollmentId]: { 
+        ...(prev[enrollmentId] || {}), 
+        late_minutes: isNaN(parsed) ? 0 : Math.max(0, parsed) 
+      }
     }));
   }
 
@@ -168,6 +191,9 @@ export default function AttendanceManager() {
         teacher_id: selectedGroup.teacher_id || null,
         attendance_date: selectedDate,
         status: attendanceMap[e.id]?.status || 'present',
+        late_minutes: attendanceMap[e.id]?.status === 'late' 
+          ? (parseInt(attendanceMap[e.id]?.late_minutes, 10) || 15) 
+          : 0,
         notes: attendanceMap[e.id]?.notes || '',
         recorded_by: profile?.full_name || 'موظف الاستقبال',
       }));
@@ -178,28 +204,40 @@ export default function AttendanceManager() {
 
       if (insError) throw insError;
 
-      // 3. Update absence_count for each student across their entire attendance history
+      // 3. Update absence_count, late_count, and total_late_minutes for each student
       for (const e of enrollments) {
-        const { count } = await portalClient.database
+        const { data: stAtts } = await portalClient.database
           .from('student_attendance')
-          .select('id', { count: 'exact', head: true })
-          .eq('enrollment_id', e.id)
-          .eq('status', 'absent');
+          .select('status, late_minutes')
+          .eq('enrollment_id', e.id);
 
-        const totalAbsences = count || 0;
+        let totalAbsences = 0;
+        let totalLates = 0;
+        let totalLateMinutes = 0;
+
+        (stAtts || []).forEach(att => {
+          if (att.status === 'absent') totalAbsences++;
+          if (att.status === 'late') {
+            totalLates++;
+            totalLateMinutes += (parseInt(att.late_minutes, 10) || 0);
+          }
+        });
+
         const isDisqualified = totalAbsences >= ABSENCE_LIMIT;
 
         await portalClient.database
           .from('course_enrollments')
           .update({
             absence_count: totalAbsences,
+            late_count: totalLates,
+            total_late_minutes: totalLateMinutes,
             certificate_status: isDisqualified ? 'ineligible_absence' : (e.certificate_status === 'ineligible_absence' ? 'pending' : e.certificate_status)
           })
           .eq('id', e.id);
       }
 
       setSaveSuccessNotice(true);
-      // Refresh enrollments to reflect updated absence count
+      // Refresh enrollments to reflect updated absence count & late stats
       const { data: updatedEnrs } = await portalClient.database
         .from('course_enrollments')
         .select('*')
@@ -219,6 +257,7 @@ export default function AttendanceManager() {
 
   // Count metrics for current sheet
   const presentCount = Object.values(attendanceMap).filter(v => v.status === 'present').length;
+  const lateCount = Object.values(attendanceMap).filter(v => v.status === 'late').length;
   const absentCount = Object.values(attendanceMap).filter(v => v.status === 'absent').length;
   const excusedCount = Object.values(attendanceMap).filter(v => v.status === 'excused').length;
 
@@ -415,9 +454,12 @@ export default function AttendanceManager() {
                 </div>
 
                 {/* Counters row */}
-                <div style={{ display: 'flex', gap: 12, marginTop: 12, fontSize: '0.82rem' }}>
+                <div style={{ display: 'flex', gap: 10, marginTop: 12, fontSize: '0.82rem', flexWrap: 'wrap' }}>
                   <span style={{ background: 'rgba(22,163,74,0.1)', color: '#16a34a', padding: '3px 10px', borderRadius: 6, fontWeight: 700 }}>
                     🟢 حاضرون: {presentCount}
+                  </span>
+                  <span style={{ background: 'rgba(234,88,12,0.1)', color: '#ea580c', padding: '3px 10px', borderRadius: 6, fontWeight: 700 }}>
+                    🟠 متأخرون: {lateCount}
                   </span>
                   <span style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', padding: '3px 10px', borderRadius: 6, fontWeight: 700 }}>
                     🔴 غائبون: {absentCount}
@@ -436,7 +478,7 @@ export default function AttendanceManager() {
               {/* Success alert banner */}
               {saveSuccessNotice && (
                 <div style={{ background: 'rgba(22,163,74,0.1)', borderBottom: '1px solid rgba(22,163,74,0.3)', padding: '0.75rem 1.5rem', color: '#16a34a', display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.85rem', fontWeight: 700 }}>
-                  <CheckCircle2 size={18} /> تم حفظ سجل الحضور والغياب بنجاح وتحديث إحصائيات الحرمان والشهادات!
+                  <CheckCircle2 size={18} /> تم حفظ سجل الحضور والتأخير بنجاح وتحديث إحصائيات الغياب والأهلية للشهادة!
                 </div>
               )}
 
@@ -453,6 +495,7 @@ export default function AttendanceManager() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {enrollments.map((e, idx) => {
                       const curStatus = attendanceMap[e.id]?.status || 'present';
+                      const curLateMin = attendanceMap[e.id]?.late_minutes !== undefined ? attendanceMap[e.id]?.late_minutes : 15;
                       const curNotes = attendanceMap[e.id]?.notes || '';
                       const absenceInfo = getAbsenceStatus(e.absence_count || 0);
                       const isDisqualified = (e.absence_count || 0) >= ABSENCE_LIMIT;
@@ -463,14 +506,14 @@ export default function AttendanceManager() {
                           style={{
                             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                             padding: '0.85rem 1.25rem', borderRadius: 10,
-                            border: `1.5px solid ${curStatus === 'absent' ? 'rgba(239,68,68,0.4)' : isDisqualified ? 'rgba(239,68,68,0.25)' : 'var(--border)'}`,
-                            background: curStatus === 'absent' ? 'rgba(239,68,68,0.03)' : isDisqualified ? 'rgba(239,68,68,0.02)' : 'var(--white)',
+                            border: `1.5px solid ${curStatus === 'absent' ? 'rgba(239,68,68,0.4)' : curStatus === 'late' ? 'rgba(234,88,12,0.4)' : isDisqualified ? 'rgba(239,68,68,0.25)' : 'var(--border)'}`,
+                            background: curStatus === 'absent' ? 'rgba(239,68,68,0.03)' : curStatus === 'late' ? 'rgba(234,88,12,0.03)' : isDisqualified ? 'rgba(239,68,68,0.02)' : 'var(--white)',
                             flexWrap: 'wrap', gap: 10
                           }}
                         >
                           {/* Student Info */}
-                          <div style={{ minWidth: 220 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ minWidth: 230 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                               <span style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--cream)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 700 }}>
                                 {idx + 1}
                               </span>
@@ -483,6 +526,16 @@ export default function AttendanceManager() {
                               }} title={absenceInfo.desc}>
                                 {absenceInfo.label}
                               </span>
+
+                              {/* Prior Lateness Badge if any */}
+                              {(e.late_count > 0 || (e.total_late_minutes || 0) > 0) && (
+                                <span style={{
+                                  padding: '2px 7px', borderRadius: 6, fontSize: '0.7rem', fontWeight: 700,
+                                  background: 'rgba(234,88,12,0.09)', color: '#ea580c', border: '1px solid rgba(234,88,12,0.25)'
+                                }} title={`إجمالي التأخيرات السابقة: ${e.late_count || 0} مرات (${e.total_late_minutes || 0} دقيقة)`}>
+                                  ⏰ {e.late_count || 0} تأخير ({e.total_late_minutes || 0} د)
+                                </span>
+                              )}
                             </div>
 
                             <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 3, paddingRight: 30, direction: 'ltr', textAlign: 'right' }}>
@@ -491,13 +544,13 @@ export default function AttendanceManager() {
                           </div>
 
                           {/* Attendance Status Buttons */}
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                             {/* Present Button */}
                             <button
                               type="button"
                               onClick={() => setStudentStatus(e.id, 'present')}
                               style={{
-                                padding: '0.45rem 1.1rem', borderRadius: 8,
+                                padding: '0.45rem 0.95rem', borderRadius: 8,
                                 border: curStatus === 'present' ? '2px solid #16a34a' : '1px solid var(--border)',
                                 background: curStatus === 'present' ? '#16a34a' : 'var(--cream)',
                                 color: curStatus === 'present' ? '#fff' : 'var(--ink)',
@@ -508,12 +561,28 @@ export default function AttendanceManager() {
                               <Check size={14} /> حاضر
                             </button>
 
+                            {/* Late Button */}
+                            <button
+                              type="button"
+                              onClick={() => setStudentStatus(e.id, 'late', curLateMin || 15)}
+                              style={{
+                                padding: '0.45rem 0.95rem', borderRadius: 8,
+                                border: curStatus === 'late' ? '2px solid #ea580c' : '1px solid var(--border)',
+                                background: curStatus === 'late' ? '#ea580c' : 'var(--cream)',
+                                color: curStatus === 'late' ? '#fff' : '#c2410c',
+                                fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer',
+                                display: 'flex', alignItems: 'center', gap: 5, fontFamily: 'inherit'
+                              }}
+                            >
+                              <Clock size={14} /> متأخر
+                            </button>
+
                             {/* Absent Button */}
                             <button
                               type="button"
                               onClick={() => setStudentStatus(e.id, 'absent')}
                               style={{
-                                padding: '0.45rem 1.1rem', borderRadius: 8,
+                                padding: '0.45rem 0.95rem', borderRadius: 8,
                                 border: curStatus === 'absent' ? '2px solid #ef4444' : '1px solid var(--border)',
                                 background: curStatus === 'absent' ? '#ef4444' : 'var(--cream)',
                                 color: curStatus === 'absent' ? '#fff' : 'var(--ink)',
@@ -529,7 +598,7 @@ export default function AttendanceManager() {
                               type="button"
                               onClick={() => setStudentStatus(e.id, 'excused')}
                               style={{
-                                padding: '0.45rem 0.9rem', borderRadius: 8,
+                                padding: '0.45rem 0.85rem', borderRadius: 8,
                                 border: curStatus === 'excused' ? '2px solid #d97706' : '1px solid var(--border)',
                                 background: curStatus === 'excused' ? '#d97706' : 'var(--cream)',
                                 color: curStatus === 'excused' ? '#fff' : 'var(--ink-muted)',
@@ -537,15 +606,55 @@ export default function AttendanceManager() {
                                 display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'inherit'
                               }}
                             >
-                              <Clock size={13} /> معذور
+                              معذور
                             </button>
                           </div>
+
+                          {/* If Late: Duration picker */}
+                          {curStatus === 'late' && (
+                            <div style={{
+                              display: 'flex', alignItems: 'center', gap: 6,
+                              background: 'rgba(234,88,12,0.08)', border: '1px solid rgba(234,88,12,0.25)',
+                              borderRadius: 8, padding: '4px 8px', flexWrap: 'wrap'
+                            }}>
+                              <span style={{ fontSize: '0.72rem', color: '#c2410c', fontWeight: 800 }}>تأخر:</span>
+                              {[10, 15, 20, 30, 45].map(min => (
+                                <button
+                                  key={min}
+                                  type="button"
+                                  onClick={() => setStudentLateMinutes(e.id, min)}
+                                  style={{
+                                    padding: '2px 6px', borderRadius: 5, border: 'none',
+                                    background: parseInt(curLateMin, 10) === min ? '#ea580c' : '#fff',
+                                    color: parseInt(curLateMin, 10) === min ? '#fff' : '#c2410c',
+                                    fontSize: '0.7rem', fontWeight: 800, cursor: 'pointer'
+                                  }}
+                                >
+                                  {min}د
+                                </button>
+                              ))}
+                              <input
+                                type="number"
+                                min="1"
+                                max="180"
+                                value={curLateMin}
+                                onChange={ev => setStudentLateMinutes(e.id, ev.target.value)}
+                                style={{
+                                  width: 44, padding: '2px 4px', borderRadius: 5,
+                                  border: '1px solid rgba(234,88,12,0.3)', textAlign: 'center',
+                                  fontSize: '0.72rem', fontWeight: 800, color: '#c2410c', background: '#fff'
+                                }}
+                                title="أو حدد عدد الدقائق يدوياً"
+                              />
+                              <span style={{ fontSize: '0.7rem', color: '#c2410c' }}>دقيقة</span>
+                            </div>
+                          )}
 
                           {/* Quick Note input */}
                           <div style={{ flex: '1 1 180px' }}>
                             <input
                               type="text"
-                              placeholder="ملاحظة سريعة (اختياري)..."
+                              placeholder="ملاحظة سريعة (سبب التأخير أو الغياب)..."
                               value={curNotes}
                               onChange={ev => setStudentNote(e.id, ev.target.value)}
                               style={{

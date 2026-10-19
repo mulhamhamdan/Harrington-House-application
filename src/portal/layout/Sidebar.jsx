@@ -17,7 +17,7 @@ const NAV_ITEMS = [
   { to: '/portal/teachers', icon: GraduationCap, key: 'teachers', label: 'إدارة المعلمين', labelEn: 'Teachers', labelFr: 'Enseignants', roles: ['admin', 'receptionist'] },
   { to: '/portal/finance', icon: DollarSign, key: 'finance', label: 'إدارة الماليات', labelEn: 'Finance', labelFr: 'Finances', roles: ['admin', 'receptionist'] },
   { to: '/portal/scheduling', icon: Calendar, key: 'scheduling', label: 'الجدول والحصص', labelEn: 'Scheduling', labelFr: 'Planning', roles: ['admin', 'teacher'] },
-  { to: '/portal/virtual-rooms', icon: BookOpen, key: 'virtual_rooms', label: 'الغرف الافتراضية', labelEn: 'Virtual Rooms', labelFr: 'Salles virtuelles', roles: ['admin', 'teacher', 'student'] },
+  { to: '/portal/virtual-rooms', icon: BookOpen, key: 'virtual_rooms', label: 'الغرف الافتراضية', labelEn: 'Virtual Rooms', labelFr: 'Salles virtuelles', roles: ['admin', 'teacher', 'receptionist', 'student'] },
 ];
 
 export default function Sidebar() {

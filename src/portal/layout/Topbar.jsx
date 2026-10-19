@@ -117,7 +117,8 @@ export default function Topbar({ onOpenSearch }) {
       gap: '1rem',
       fontFamily: "'Cairo', 'Segoe UI', sans-serif",
       flexShrink: 0,
-      zIndex: 50,
+      position: 'relative',
+      zIndex: 110,
     }}>
       {/* Page title */}
       <div>
@@ -184,15 +185,15 @@ export default function Topbar({ onOpenSearch }) {
             <div style={{
               position: 'absolute',
               top: 'calc(100% + 8px)',
-              right: isRtl ? 0 : 'auto',
-              left: isRtl ? 'auto' : 0,
+              left: isRtl ? 0 : 'auto',
+              right: isRtl ? 'auto' : 0,
               width: 140,
               background: 'var(--white)',
               border: '1px solid var(--border)',
               borderRadius: 12,
               boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.05)',
               padding: '4px',
-              zIndex: 100,
+              zIndex: 1000,
               direction: isRtl ? 'rtl' : 'ltr',
             }}>
               {languages.map(l => (
@@ -264,9 +265,12 @@ export default function Topbar({ onOpenSearch }) {
           {notifMenuOpen && (
             <div style={{
               position: 'absolute', top: 'calc(100% + 8px)',
-              right: isRtl ? 0 : 'auto', left: isRtl ? 'auto' : 0,
-              width: 330, background: 'var(--white)', border: '1px solid var(--border)',
-              borderRadius: 14, boxShadow: '0 12px 30px -5px rgba(0,0,0,0.15)', zIndex: 120,
+              left: isRtl ? 0 : 'auto',
+              right: isRtl ? 'auto' : 0,
+              width: 330,
+              maxWidth: 'calc(100vw - 32px)',
+              background: 'var(--white)', border: '1px solid var(--border)',
+              borderRadius: 14, boxShadow: '0 12px 30px -5px rgba(0,0,0,0.15)', zIndex: 1000,
               overflow: 'hidden', direction: isRtl ? 'rtl' : 'ltr',
               fontFamily: 'inherit',
             }}>
