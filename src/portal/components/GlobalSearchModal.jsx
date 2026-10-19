@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, User, BookOpen, GraduationCap, FileCheck, X, ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import { portalClient } from '../../lib/portalClient';
 import { useLanguage } from '../../context/LanguageContext';
+import { getSpecializationLabel } from '../constants/teacherSpecializations';
 
 const TEXT = {
   placeholder: { ar: 'ابحث عن طالب، كورس، معلم، أو نتيجة اختبا الجاهزية... (Esc للإغلاق)', en: 'Search for student, course, teacher, or placement exam... (Esc to close)', fr: 'Rechercher un étudiant, cours, enseignant ou résultat... (Esc pour fermer)' },
@@ -283,7 +284,9 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
                     </div>
                     <div>
                       <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink)' }}>{tc.full_name}</div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>{tc.phone} • {tc.specialization}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                        {tc.phone ? `${tc.phone} • ` : ''}{getSpecializationLabel(tc.specialization, lang)}
+                      </div>
                     </div>
                   </div>
                   <BackArrow size={16} style={{ color: 'var(--ink-muted)' }} />

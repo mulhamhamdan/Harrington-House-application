@@ -10,6 +10,28 @@ import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor
 import { DAYS_KEY_MAP } from '../../utils/scheduleConflictEngine';
 
 const DAYS_AR = { sunday:'الأحد', monday:'الاثنين', tuesday:'الثلاثاء', wednesday:'الأربعاء', thursday:'الخميس', friday:'الجمعة', saturday:'السبت' };
+const AUDIENCE_OPTIONS = [
+  { key: 'adults', label: 'كبار / بالغون', icon: '👨‍💼', color: '#3b82f6' },
+  { key: 'teens', label: 'مراهقون', icon: '🧑', color: '#8b5cf6' },
+  { key: 'children', label: 'أطفال', icon: '🧒', color: '#ec4899' },
+  { key: 'corporate', label: 'شركات', icon: '🏢', color: '#10b981' },
+];
+const AUDIENCE_LABELS = {
+  adults: 'كبار / بالغون',
+  teens: 'مراهقون',
+  children: 'أطفال',
+  corporate: 'شركات',
+  kids: 'أطفال',
+  companies: 'شركات',
+};
+const AUDIENCE_COLORS = {
+  adults: '#3b82f6',
+  teens: '#8b5cf6',
+  children: '#ec4899',
+  corporate: '#10b981',
+  kids: '#ec4899',
+  companies: '#10b981',
+};
 const STATUS_CFG = {
   draft:  { label: 'مسودة',   bg: '#f1f5f9', color: '#64748b', border: '#cbd5e1' },
   open:   { label: 'مفتوح',   bg: '#f0fdf4', color: '#16a34a', border: '#bbf7d0' },
@@ -56,7 +78,7 @@ export default function CourseProfile() {
   const [editCourseForm, setEditCourseForm] = useState({
     title_ar: '', title_en: '', title_fr: '',
     description_short: '', description_long: '',
-    level: '', status: 'draft', teaching_mode: 'in_person', target_audience: 'adults'
+    level: '', status: 'draft', teaching_mode: 'in_person', target_audience: ['adults']
   });
   const [selectedGroup, setSelectedGroup] = useState(null);  // for enrollment modal
   const [savingGroup, setSavingGroup] = useState(false);
@@ -119,6 +141,10 @@ export default function CourseProfile() {
   }));
 
   function handleOpenEditCourse() {
+    const rawAud = course.target_audience || 'adults';
+    const audArray = typeof rawAud === 'string'
+      ? rawAud.split(',').map(s => s.trim()).filter(Boolean)
+      : (Array.isArray(rawAud) ? rawAud : ['adults']);
     setEditCourseForm({
       title_ar: course.title_ar || '',
       title_en: course.title_en || '',
@@ -128,7 +154,7 @@ export default function CourseProfile() {
       level: course.level || '',
       status: course.status || 'draft',
       teaching_mode: course.teaching_mode || 'in_person',
-      target_audience: course.target_audience || 'adults',
+      target_audience: audArray.length > 0 ? audArray : ['adults'],
     });
     setShowEditCourse(true);
   }
@@ -148,7 +174,9 @@ export default function CourseProfile() {
           level: editCourseForm.level || null,
           status: editCourseForm.status,
           teaching_mode: editCourseForm.teaching_mode,
-          target_audience: editCourseForm.target_audience,
+          target_audience: Array.isArray(editCourseForm.target_audience)
+            ? (editCourseForm.target_audience.length > 0 ? editCourseForm.target_audience.join(',') : 'adults')
+            : (editCourseForm.target_audience || 'adults'),
         })
         .eq('id', id);
       if (error) throw error;
@@ -232,6 +260,18 @@ export default function CourseProfile() {
             {course.course_categories?.name_ar && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(0,33,71,0.06)', color: 'var(--navy)' }}>{course.course_categories.name_ar}</span>}
             {course.course_subjects?.name_ar && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(196,149,42,0.1)', color: 'var(--gold)' }}>{course.course_subjects.name_ar}</span>}
             {course.level && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'var(--cream)', color: 'var(--ink-muted)', border: '1px solid var(--border)' }}>{course.level}</span>}
+            {course.target_audience && (
+              course.target_audience.split(',').map(rawAud => {
+                const k = rawAud.trim();
+                const label = AUDIENCE_LABELS[k] || k;
+                const col = AUDIENCE_COLORS[k] || '#6b7280';
+                return (
+                  <span key={k} style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${col}15`, color: col, border: `1px solid ${col}30` }}>
+                    {label}
+                  </span>
+                );
+              })
+            )}
             {course.teaching_mode && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 600, background: 'var(--cream)', color: 'var(--ink-muted)', border: '1px solid var(--border)' }}>{course.teaching_mode === 'in_person' ? 'حضوري' : course.teaching_mode === 'online' ? 'أونلاين' : 'مدمج'}</span>}
             {course.certificate_granted && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(22,163,74,0.08)', color: '#16a34a' }}>✓ شهادة إتمام</span>}
           </div>
@@ -536,23 +576,70 @@ export default function CourseProfile() {
                   </select>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 12 }}>
-                <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>طريقة التدريس</label>
-                  <select style={IS} value={editCourseForm.teaching_mode} onChange={e => setEditCourseForm(p => ({ ...p, teaching_mode: e.target.value }))}>
-                    <option value="in_person">حضوري</option>
-                    <option value="online">أونلاين</option>
-                    <option value="hybrid">مدمج</option>
-                  </select>
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>طريقة التدريس</label>
+                <select style={IS} value={editCourseForm.teaching_mode} onChange={e => setEditCourseForm(p => ({ ...p, teaching_mode: e.target.value }))}>
+                  <option value="in_person">حضوري</option>
+                  <option value="online">أونلاين</option>
+                  <option value="hybrid">مدمج</option>
+                </select>
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)' }}>الفئة المستهدفة</label>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--ink-light)' }}>(يمكن اختيار أكثر من فئة)</span>
                 </div>
-                <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>الفئة المستهدفة</label>
-                  <select style={IS} value={editCourseForm.target_audience} onChange={e => setEditCourseForm(p => ({ ...p, target_audience: e.target.value }))}>
-                    <option value="adults">كبار / بالغون</option>
-                    <option value="teens">مراهقون</option>
-                    <option value="kids">أطفال</option>
-                    <option value="companies">شركات</option>
-                  </select>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {AUDIENCE_OPTIONS.map(aud => {
+                    const curList = Array.isArray(editCourseForm.target_audience)
+                      ? editCourseForm.target_audience
+                      : (typeof editCourseForm.target_audience === 'string' && editCourseForm.target_audience.trim()
+                          ? editCourseForm.target_audience.split(',').map(s => s.trim())
+                          : ['adults']);
+                    const isSel = curList.includes(aud.key);
+                    return (
+                      <button
+                        key={aud.key}
+                        type="button"
+                        onClick={() => {
+                          let next;
+                          if (isSel) {
+                            next = curList.length > 1 ? curList.filter(k => k !== aud.key) : curList;
+                          } else {
+                            next = [...curList, aud.key];
+                          }
+                          setEditCourseForm(p => ({ ...p, target_audience: next }));
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '0.45rem 0.8rem',
+                          borderRadius: 8,
+                          border: isSel ? '1.5px solid var(--gold)' : '1px solid var(--border)',
+                          background: isSel ? 'rgba(196,149,42,0.12)' : 'var(--cream)',
+                          color: isSel ? 'var(--navy)' : 'var(--ink-muted)',
+                          fontWeight: isSel ? 700 : 500,
+                          fontSize: '0.78rem',
+                          fontFamily: 'inherit',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        <span style={{
+                          width: 14, height: 14, borderRadius: 3,
+                          border: isSel ? '1.5px solid var(--gold)' : '1px solid var(--border)',
+                          background: isSel ? 'var(--gold)' : 'var(--white)',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          color: '#fff', flexShrink: 0,
+                        }}>
+                          {isSel && <Check size={10} strokeWidth={3} />}
+                        </span>
+                        <span>{aud.icon}</span>
+                        <span>{aud.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
               <div>

@@ -7,12 +7,19 @@ import EmptyState from '../../components/EmptyState';
 import { BookMarked, Plus, Search, Users, Clock, ChevronRight, Filter } from 'lucide-react';
 
 const AUDIENCE_LABELS = {
-  ar: { children: 'أطفال', teens: 'مراهقون', adults: 'بالغون', corporate: 'شركات' },
-  en: { children: 'Children', teens: 'Teens', adults: 'Adults', corporate: 'Corporate' },
-  fr: { children: 'Enfants', teens: 'Adolescents', adults: 'Adultes', corporate: 'Entreprises' },
+  ar: { children: 'أطفال', teens: 'مراهقون', adults: 'بالغون', corporate: 'شركات', kids: 'أطفال', companies: 'شركات' },
+  en: { children: 'Children', teens: 'Teens', adults: 'Adults', corporate: 'Corporate', kids: 'Children', companies: 'Corporate' },
+  fr: { children: 'Enfants', teens: 'Adolescents', adults: 'Adultes', corporate: 'Entreprises', kids: 'Enfants', companies: 'Entreprises' },
 };
 
-const AUDIENCE_COLORS = { children: '#f59e0b', teens: '#8b5cf6', adults: '#3b82f6', corporate: '#0d9488' };
+const AUDIENCE_COLORS = {
+  children: '#ec4899',
+  teens: '#8b5cf6',
+  adults: '#3b82f6',
+  corporate: '#10b981',
+  kids: '#ec4899',
+  companies: '#10b981',
+};
 
 const STATUS_CONFIG = {
   draft:  { label: { ar: 'مسودة', en: 'Draft', fr: 'Brouillon' }, bg: '#f1f5f9', color: '#64748b', border: '#cbd5e1' },
@@ -63,7 +70,13 @@ export default function CourseList() {
       let rows = crs || [];
       if (filterCat) rows = rows.filter(c => c.category_id === filterCat);
       if (filterStatus) rows = rows.filter(c => c.status === filterStatus);
-      if (filterAudience) rows = rows.filter(c => c.target_audience === filterAudience);
+      if (filterAudience) {
+        rows = rows.filter(c => {
+          if (!c.target_audience) return false;
+          const parts = c.target_audience.split(',').map(s => s.trim());
+          return parts.includes(filterAudience) || (filterAudience === 'children' && parts.includes('kids')) || (filterAudience === 'corporate' && parts.includes('companies'));
+        });
+      }
       if (search.trim()) {
         const s = search.toLowerCase();
         rows = rows.filter(c =>
@@ -192,7 +205,6 @@ export default function CourseList() {
           {courses.map(course => {
             const statusCfg = STATUS_CONFIG[course.status] || STATUS_CONFIG.draft;
             const statusLabel = statusCfg.label[language] || statusCfg.label.ar;
-            const audienceColor = AUDIENCE_COLORS[course.target_audience] || '#6b7280';
             const groups = course.course_groups || [];
             const openGroups = groups.filter(g => g.status === 'open').length;
             const totalEnrolled = groups.reduce((a, g) => a + (g.enrolled_count || 0), 0);
@@ -247,9 +259,16 @@ export default function CourseList() {
                     </span>
                   )}
                   {course.target_audience && (
-                    <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${audienceColor}12`, color: audienceColor, border: `1px solid ${audienceColor}25` }}>
-                      {langAudience[course.target_audience] || course.target_audience}
-                    </span>
+                    course.target_audience.split(',').map(rawAud => {
+                      const k = rawAud.trim();
+                      const col = AUDIENCE_COLORS[k] || '#6b7280';
+                      const label = langAudience[k] || k;
+                      return (
+                        <span key={k} style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${col}15`, color: col, border: `1px solid ${col}30` }}>
+                          {label}
+                        </span>
+                      );
+                    })
                   )}
                   {course.class_format && (
                     <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 600, background: 'var(--cream)', color: 'var(--ink-muted)', border: '1px solid var(--border)' }}>

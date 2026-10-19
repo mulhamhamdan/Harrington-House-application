@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../../context/ToastContext';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, ChevronLeft, Check, BookMarked, Save, RotateCcw, X } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Check, BookMarked, Save, RotateCcw, X, Plus, User, UserPlus, Users, Sparkles } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
 import {
   saveCourseDraft,
@@ -13,6 +13,10 @@ import {
   hasSignificantDraft,
   formatDraftTimestamp,
 } from '../../utils/courseDraftStorage';
+import {
+  TEACHER_SPECIALIZATION_GROUPS,
+  getSpecializationLabel,
+} from '../../constants/teacherSpecializations';
 
 // ── Global in-memory cache to eliminate network delay ─────────────
 const memoryCache = {
@@ -74,64 +78,64 @@ const TEXT = {
   stepLabel: { ar: 'الخطوة ', en: 'Step ', fr: 'Étape ' },
   steps: {
     0: { ar: 'المعلومات الأساسية', en: 'Basic Info', fr: 'Informations de base' },
-    1: { ar: 'طريقة التدريس', en: 'Teaching Method', fr: "Méthode d'enseignement" },
-    2: { ar: 'السعة والسعر', en: 'Capacity & Price', fr: 'Capacité et prix' },
-    3: { ar: 'حقول خاصة بالنوع', en: 'Category Details', fr: 'Détails par catégorie' },
+    1: { ar: 'طريقة التدريس والمحتوى', en: 'Teaching & Content', fr: "Enseignement et contenu" },
+    2: { ar: 'حقول خاصة بالتصنيف', en: 'Category Details', fr: 'Détails par catégorie' },
+    3: { ar: 'بيانات الفوج الأول / المجموعة', en: 'First Cohort / Group', fr: 'Premier groupe' },
   },
-  
+
   // Step 0
   secTitle: { ar: 'العنوان', en: 'Title', fr: 'Titre' },
   titleCourse: { ar: 'اسم الكورس', en: 'Course Name', fr: 'Nom du cours' },
   titlePlaceholder: { ar: 'مثال: الإنجليزية العامة – المستوى الأول', en: 'e.g. General English – Level 1', fr: 'ex. Anglais Général – Niveau 1' },
-  
+
   secDesc: { ar: 'الوصف', en: 'Description', fr: 'Description' },
   descShort: { ar: 'وصف مختصر (يظهر في الكتالوج)', en: 'Short Description (Catalog)', fr: 'Description courte (Catalogue)' },
   descLong: { ar: 'وصف مفصّل', en: 'Detailed Description', fr: 'Description détaillée' },
-  
+
   secCat: { ar: 'التصنيف والفئة', en: 'Category & Target Audience', fr: 'Catégorie et public cible' },
   catMain: { ar: 'التصنيف الرئيسي *', en: 'Main Category *', fr: 'Catégorie principale *' },
   catSelect: { ar: 'اختر التصنيف...', en: 'Select category...', fr: 'Sélectionner la catégorie...' },
   subjectLabel: { ar: 'المادة / اللغة', en: 'Subject / Language', fr: 'Matière / Langue' },
   subjectSelect: { ar: 'اختر المادة...', en: 'Select subject...', fr: 'Sélectionner la matière...' },
-  
+
   targetAudience: { ar: 'الفئة المستهدفة *', en: 'Target Audience *', fr: 'Public cible *' },
   audChildren: { ar: 'أطفال', en: 'Children', fr: 'Enfants' },
   audTeens: { ar: 'مراهقون', en: 'Teens', fr: 'Adolescents' },
   audAdults: { ar: 'بالغون', en: 'Adults', fr: 'Adultes' },
   audCorporate: { ar: 'شركات', en: 'Corporate', fr: 'Entreprises' },
-  
+
   levelLabel: { ar: 'المستوى', en: 'Level', fr: 'Niveau' },
   minAge: { ar: 'العمر الأدنى', en: 'Minimum Age', fr: 'Âge minimum' },
   maxAge: { ar: 'العمر الأقصى', en: 'Maximum Age', fr: 'Âge maximum' },
-  
+
   statusLabel: { ar: 'حالة الكورس', en: 'Course Status', fr: 'Statut du cours' },
   stDraft: { ar: 'مسودة', en: 'Draft', fr: 'Brouillon' },
   stOpen: { ar: 'مفتوح للتسجيل', en: 'Open for Enrollment', fr: 'Ouvert aux inscriptions' },
   stClosed: { ar: 'مغلق', en: 'Closed', fr: 'Fermé' },
-  
+
   // Step 1
   secTeaching: { ar: 'طريقة التدريس', en: 'Teaching Method', fr: "Méthode d'enseignement" },
   modeLabel: { ar: 'النمط', en: 'Mode', fr: 'Mode' },
   modeInPerson: { ar: 'حضوري', en: 'In-Person', fr: 'Présentiel' },
   modeOnline: { ar: 'أونلاين', en: 'Online', fr: 'En ligne' },
   modeBlended: { ar: 'مدمج', en: 'Blended', fr: 'Hybride' },
-  
+
   formatLabel: { ar: 'شكل الدراسة', en: 'Format', fr: 'Format' },
   fmtGroup: { ar: 'جماعي', en: 'Group', fr: 'Groupe' },
   fmtIndiv: { ar: 'فردي', en: 'Individual', fr: 'Individuel' },
   fmtIntensive: { ar: 'مكثف', en: 'Intensive', fr: 'Intensif' },
-  
+
   teachLang: { ar: 'لغة التدريس', en: 'Teaching Language', fr: "Langue d'enseignement" },
   langAr: { ar: 'العربية', en: 'Arabic', fr: 'Arabe' },
   langFr: { ar: 'الفرنسية', en: 'French', fr: 'Français' },
   langEn: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
   langMixed: { ar: 'مختلطة', en: 'Mixed', fr: 'Mixte' },
-  
+
   certGranted: { ar: 'تُمنح شهادة إتمام', en: 'Completion Certificate Granted', fr: "Certificat de fin d'études accordé" },
   bookInc: { ar: 'الكتاب مشمول في السعر', en: 'Course Book Included', fr: 'Livre inclus dans le prix' },
   placementReq: { ar: 'اختبار تحديد مستوى مطلوب', en: 'Placement Test Required', fr: 'Test de niveau requis' },
   bookTitle: { ar: 'اسم الكتاب المعتمد', en: 'Approved Book Title', fr: 'Titre du livre approuvé' },
-  
+
   secTeacherGroup: { ar: 'المعلم والمجموعة الأولى (اختياري — يمكن إضافة مجموعات لاحقاً)', en: 'Teacher & First Group (Optional)', fr: 'Enseignant et premier groupe (Optionnel)' },
   teacherSelect: { ar: 'المعلم', en: 'Teacher', fr: 'Enseignant' },
   teacherOpt: { ar: 'اختر المعلم...', en: 'Select Teacher...', fr: "Sélectionner l'enseignant..." },
@@ -144,24 +148,24 @@ const TEXT = {
   totalSessions: { ar: 'عدد الحصص الإجمالي', en: 'Total Sessions', fr: 'Nombre total de séances' },
   locationLabel: { ar: 'القاعة / المكان', en: 'Location / Room', fr: 'Salle / Emplacement' },
   onlineLink: { ar: 'رابط الحصة', en: 'Session Link', fr: 'Lien de la séance' },
-  
+
   secObjectives: { ar: 'المحتوى والمتطلبات', en: 'Objectives & Prerequisites', fr: 'Objectifs et prérequis' },
   objectivesLabel: { ar: 'أهداف الكورس', en: 'Course Objectives', fr: 'Objectifs du cours' },
   prereqLabel: { ar: 'المتطلبات المسبقة', en: 'Prerequisites', fr: 'Prérequis' },
-  
+
   // Step 2
   secCapacity: { ar: 'السعة والتسجيل', en: 'Capacity & Enrollment', fr: 'Capacité et Inscription' },
   minStudents: { ar: 'الحد الأدنى للطلاب', en: 'Minimum Students', fr: "Nombre minimum d'étudiants" },
   maxStudents: { ar: 'الحد الأقصى للطلاب', en: 'Maximum Students', fr: "Nombre maximum d'étudiants" },
   deadlineLabel: { ar: 'آخر موعد للتسجيل', en: 'Enrollment Deadline', fr: "Date limite d'inscription" },
-  
+
   secPricing: { ar: 'التسعير', en: 'Pricing', fr: 'Tarification' },
   priceLabel: { ar: 'سعر الكورس', en: 'Course Price', fr: 'Prix du cours' },
   currencyLabel: { ar: 'العملة', en: 'Currency', fr: 'Devise' },
   regFeeLabel: { ar: 'رسوم التسجيل', en: 'Registration Fee', fr: "Frais d'inscription" },
   installmentOpt: { ar: 'متاح الدفع بالتقسيط', en: 'Installment Payment Available', fr: 'Paiement échelonné disponible' },
   discountInfoLabel: { ar: 'معلومات الخصم (اختياري)', en: 'Discount Info (Optional)', fr: 'Information de réduction (Optionnel)' },
-  
+
   // Step 3
   secLangDetails: { ar: 'بيانات خاصة بكورسات اللغات', en: 'Language Course Details', fr: 'Détails du cours de langue' },
   cefrLabel: { ar: 'مستوى CEFR', en: 'CEFR Level', fr: 'Niveau CECRL' },
@@ -177,7 +181,7 @@ const TEXT = {
     grammar: { ar: 'القواعد', en: 'Grammar', fr: 'Grammaire' },
     all: { ar: 'شاملة', en: 'All Skills', fr: 'Toutes compétences' },
   },
-  
+
   secSchoolSupport: { ar: 'بيانات خاصة بالدعم المدرسي', en: 'School Support Details', fr: 'Détails du soutien scolaire' },
   stageLabel: { ar: 'المرحلة الدراسية', en: 'Educational Stage', fr: 'Niveau d\'études' },
   selectStage: { ar: 'اختر المرحلة...', en: 'Select stage...', fr: 'Sélectionner le niveau...' },
@@ -200,14 +204,36 @@ const TEXT = {
   goalBac: { ar: 'تحضير امتحان البكالوريا', en: 'BAC Exam Prep', fr: 'Préparation Baccalauréat' },
   goalOther: { ar: 'تحضير امتحان آخر', en: 'Other Exam Prep', fr: 'Autre examen' },
   guardianRequired: { ar: 'معلومات ولي الأمر إلزامية عند التسجيل', en: 'Guardian info mandatory at registration', fr: 'Informations du tuteur obligatoires à l\'inscription' },
-  
+
+  // Step 3 (Group / Cohort step)
+  secGroupStepTitle: { ar: 'بيانات الفوج الأول / المجموعة', en: 'First Cohort / Group Details', fr: 'Détails du premier groupe' },
+  optCreateGroupNow: { ar: 'إنشاء الفوج الأول الآن', en: 'Create First Cohort Now', fr: 'Créer le premier groupe maintenant' },
+  optCreateGroupNowDesc: { ar: 'تحديد المعلم، مواعيد الحصص، القاعة، السعة والتسعير لفتح التسجيل فوراً', en: 'Set teacher, schedule, classroom, capacity, and price to open enrollment immediately', fr: 'Définir l’enseignant, les horaires, la salle, la capacité et le tarif pour ouvrir les inscriptions' },
+  optSkipGroup: { ar: 'حفظ الكورس كقالب فقط (بدون مجموعة الآن)', en: 'Save Course Only as Template (No group yet)', fr: 'Enregistrer comme modèle seulement (Sans groupe)' },
+  optSkipGroupDesc: { ar: 'حفظ مواصفات وأهداف الكورس في الكتالوج، وإضافة الأفواج وتعيين المعلمين لاحقاً في أي وقت', en: 'Save course specs to catalog, and add cohorts/assign teachers later at any time', fr: 'Enregistrer les spécifications du cours et ajouter des groupes plus tard' },
+  addTeacherBtn: { ar: 'إضافة معلم جديد', en: 'Add New Teacher', fr: 'Ajouter un enseignant' },
+  quickTeacherModalTitle: { ar: 'إضافة معلم جديد', en: 'Add New Teacher', fr: 'Ajouter un nouvel enseignant' },
+  quickTeacherModalSubtitle: { ar: 'إدخال بيانات المحاضر الأكاديمية والشخصية في النظام وتعيينه لهذا الفوج', en: 'Enter academic and personal details for the instructor and assign to this group', fr: 'Saisir les détails académiques et personnels de l’enseignant et l’affecter à ce groupe' },
+  sectionPersonal: { ar: 'البيانات الشخصية والأكاديمية', en: 'Personal & Academic Info', fr: 'Informations personnelles et académiques' },
+  teacherFullName: { ar: 'الاسم الكامل *', en: 'Full Name *', fr: 'Nom complet *' },
+  fullNamePlaceholder: { ar: 'أدخل اسم المعلم الثلاثي', en: 'Enter instructor full name', fr: "Saisir le nom complet de l'enseignant" },
+  teacherPhone: { ar: 'رقم الهاتف *', en: 'Phone Number *', fr: 'Numéro de téléphone *' },
+  teacherEmail: { ar: 'البريد الإلكتروني', en: 'Email Address', fr: 'Adresse e-mail' },
+  teacherSpecialization: { ar: 'التخصص / المادة المدرّسة', en: 'Specialization / Taught Subject', fr: 'Spécialité / Matière enseignée' },
+  hourlyRate: { ar: 'الأجر بالساعة (د.ج)', en: 'Hourly Rate (DZD)', fr: 'Taux horaire (DZD)' },
+  teacherStatus: { ar: 'حالة المعلم', en: 'Teacher Status', fr: "Statut de l'enseignant" },
+  customSpecPlaceholder: { ar: 'اكتب التخصص المحدد هنا...', en: 'Type custom specialization...', fr: 'Saisir la spécialité personnalisée...' },
+  saveAndSelectTeacher: { ar: 'حفظ وتعيين المعلم', en: 'Save & Select Teacher', fr: 'Enregistrer et sélectionner' },
+  btnSaveCourseAndGroup: { ar: 'حفظ الكورس وإنشاء الفوج الأول', en: 'Save Course & Create First Group', fr: 'Enregistrer le cours et créer le groupe' },
+  btnSaveCourseOnly: { ar: 'حفظ الكورس فقط (كقالب)', en: 'Save Course Only (as Template)', fr: 'Enregistrer le cours seulement (Modèle)' },
+
   // Navigation
   btnPrevious: { ar: 'السابق', en: 'Previous', fr: 'Précédent' },
   btnCancel: { ar: 'إلغاء', en: 'Cancel', fr: 'Annuler' },
   btnNext: { ar: 'التالي', en: 'Next', fr: 'Suivant' },
   btnSave: { ar: 'حفظ الكورس', en: 'Save Course', fr: 'Enregistrer le cours' },
   btnSaving: { ar: 'جاري الحفظ...', en: 'Saving...', fr: 'Enregistrement...' },
-  
+
   // Alert
   valErrorTitle: { ar: 'يرجى إدخال اسم الكورس', en: 'Please enter course name', fr: 'Veuillez saisir le nom du cours' },
   valErrorCat: { ar: 'يرجى اختيار التصنيف الرئيسي', en: 'Please select main category', fr: 'Veuillez sélectionner la catégorie principale' },
@@ -232,6 +258,19 @@ export default function CreateCourse() {
   const [scheduleConflicts, setScheduleConflicts] = useState([]);
   const [refLoading, setRefLoading] = useState(!categories.length || !allSubjects.length);
 
+  // ── Quick Add Teacher Modal State ─────────────────────────────────
+  const [showAddTeacherModal, setShowAddTeacherModal] = useState(false);
+  const [savingTeacher, setSavingTeacher] = useState(false);
+  const [quickCustomSpec, setQuickCustomSpec] = useState('');
+  const [quickTeacher, setQuickTeacher] = useState({
+    full_name: '',
+    phone: '',
+    email: '',
+    specialization: 'english',
+    hourly_rate: '',
+    status: 'active',
+  });
+
   // ── Draft persistence state ────────────────────────────────────────
   const [draftRestored, setDraftRestored] = useState(false);
   const [draftTimestamp, setDraftTimestamp] = useState(null);
@@ -251,44 +290,51 @@ export default function CreateCourse() {
 
   // ── Form state ─────────────────────────────────────────────────
   const [form, setForm] = useState({
-    // Step 1 – Basic Info
+    // Step 0 – Basic Info
     title_ar: '', title_en: '', title_fr: '',
     description_short: '', description_long: '',
     category_id: '', subject_id: '',
-    target_audience: 'adults', min_age: '', max_age: '',
+    target_audience: ['adults'], min_age: '', max_age: '',
     level: '', status: 'draft',
-    // Step 2 – Teaching
+    // Step 1 – Teaching & Content
     teaching_mode: 'in_person', class_format: 'group',
     teaching_language: 'arabic',
     certificate_granted: false, book_included: false, book_title: '',
     objectives: '', prerequisites: '', placement_test_required: false,
-    // Step 2b – Group info
+    // Step 2 – Extra fields (category specific) stored as JSON
+    extra: {},
+    // Step 3 – Group / Cohort info (Optional)
+    create_group_now: true,
     group_name: '', teacher_id: '',
     start_date: '', end_date: '',
     days_of_week: [],
     session_time: '', session_duration_hours: 1.5,
     schedule_slots: [],
     total_sessions: '', location: '',
-    // Step 3 – Capacity & Price
     min_students: 3, max_students: 15,
     enrollment_deadline: '',
     price: '', currency: 'DZD',
     installment_available: false, registration_fee: '',
     discount_info: '',
-    // Extra fields (step 4) stored as JSON
-    extra: {},
   });
 
   // ── Restore draft on first render ─────────────────────────────────
   useEffect(() => {
     const draft = loadCourseDraft();
     if (draft && (draft.form?.title_ar || draft.form?.category_id)) {
-      setForm(draft.form);
+      const restored = { ...draft.form };
+      if (typeof restored.target_audience === 'string') {
+        restored.target_audience = restored.target_audience.split(',').map(s => s.trim()).filter(Boolean);
+      }
+      if (restored.create_group_now === undefined) {
+        restored.create_group_now = true;
+      }
+      setForm(restored);
       setStep(draft.step ?? 0);
       setDraftRestored(true);
       setDraftTimestamp(draft.updatedAt ?? null);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // intentionally runs once on mount only
 
   // ── Auto-save form + step whenever either changes (debounced 800ms) ─
@@ -326,7 +372,7 @@ export default function CreateCourse() {
       try {
         const [{ data: cats }, { data: tchrs }, { data: subjs }, { data: cls }] = await Promise.all([
           portalClient.database.from('course_categories').select('*'),
-          portalClient.database.from('academy_teachers').select('id,full_name,specialization').eq('status','active').order('full_name'),
+          portalClient.database.from('academy_teachers').select('id,full_name,specialization').eq('status', 'active').order('full_name'),
           portalClient.database.from('course_subjects').select('*'),
           portalClient.database.from('academy_classrooms').select('*').order('room_name'),
         ]);
@@ -378,58 +424,134 @@ export default function CreateCourse() {
 
   const { showToast } = useToast();
 
+  // ── Quick Add Teacher Handler ───────────────────────────────────
+  async function handleQuickAddTeacher(e) {
+    if (e) e.preventDefault();
+    if (!quickTeacher.full_name?.trim() || !quickTeacher.phone?.trim()) {
+      showToast(
+        lang === 'en' ? 'Full name and phone number are required.' :
+          lang === 'fr' ? 'Le nom complet et le numéro de téléphone sont obligatoires.' :
+            'الاسم الكامل ورقم الهاتف مطلوبان.',
+        'warning'
+      );
+      return;
+    }
+    setSavingTeacher(true);
+    try {
+      const finalSpecialization = quickTeacher.specialization === 'custom_other'
+        ? (quickCustomSpec.trim() || 'General')
+        : (quickTeacher.specialization || 'english');
+
+      const payload = {
+        full_name: quickTeacher.full_name.trim(),
+        phone: quickTeacher.phone.trim(),
+        email: quickTeacher.email?.trim() || null,
+        specialization: finalSpecialization,
+        hourly_rate: quickTeacher.hourly_rate ? parseFloat(quickTeacher.hourly_rate) : 0,
+        status: quickTeacher.status || 'active',
+      };
+      const { data: newTeacher, error: tErr } = await portalClient.database
+        .from('academy_teachers')
+        .insert([payload])
+        .select()
+        .single();
+
+      if (tErr) throw tErr;
+
+      const updated = [...teachers, newTeacher].sort((a, b) =>
+        (a.full_name || '').localeCompare(b.full_name || '', lang === 'ar' ? 'ar' : 'en')
+      );
+      setTeachers(updated);
+      memoryCache.teachers = updated;
+
+      // Auto-assign new teacher to form
+      setF('teacher_id', newTeacher.id);
+
+      // Reset modal state
+      setQuickTeacher({
+        full_name: '',
+        phone: '',
+        email: '',
+        specialization: 'english',
+        hourly_rate: '',
+        status: 'active',
+      });
+      setQuickCustomSpec('');
+      setShowAddTeacherModal(false);
+
+      showToast(
+        lang === 'en' ? 'Teacher added and selected successfully!' :
+          lang === 'fr' ? 'Enseignant ajouté et sélectionné avec succès !' :
+            'تمت إضافة المعلم وتحديده للفوج بنجاح!',
+        'success'
+      );
+    } catch (err) {
+      showToast(err.message || (lang === 'en' ? 'Error adding teacher' : lang === 'fr' ? "Erreur lors de l'ajout" : 'حدث خطأ أثناء إضافة المعلم'), 'error');
+    } finally {
+      setSavingTeacher(false);
+    }
+  }
+
   // ── Submit ──────────────────────────────────────────────────────
   async function handleSubmit() {
     if (!form.title_ar || !form.category_id) {
       showToast(
         language === 'en' ? 'Please provide at least a course title and category.' :
-        language === 'fr' ? 'Veuillez saisir au moins le titre et la catégorie du cours.' :
-        'يرجى إدخال عنوان الكورس والتصنيف على الأقل',
+          language === 'fr' ? 'Veuillez saisir au moins le titre et la catégorie du cours.' :
+            'يرجى إدخال عنوان الكورس والتصنيف على الأقل',
         'warning'
       );
       return;
     }
+
+    if (form.create_group_now && scheduleHasConflict) {
+      showToast(
+        language === 'en' ? 'Cannot save course due to schedule conflict for teacher or classroom!' :
+          language === 'fr' ? 'Impossible d’enregistrer le cours en raison d’un conflit d’horaire pour l’enseignant ou la salle !' :
+            'لا يمكن حفظ الكورس لوجود تعارض في جدول المعلم أو القاعة المختارة! يرجى مراجعة الأوقات.',
+        'error'
+      );
+      setStep(3);
+      return;
+    }
+
     setSaving(true);
     try {
       // 1. Insert course
       // Fallback: if English/French titles are empty, use Arabic title to satisfy NOT NULL constraints
       const coursePayload = {
-        title_ar: form.title_ar,
-        title_en: form.title_en?.trim() || form.title_ar,
-        title_fr: form.title_fr?.trim() || form.title_ar,
-        description_short: form.description_short, description_long: form.description_long,
-        category_id: form.category_id, subject_id: form.subject_id || null,
-        target_audience: form.target_audience,
+        title_ar: form.title_ar.trim(),
+        title_en: form.title_en?.trim() || form.title_ar.trim(),
+        title_fr: form.title_fr?.trim() || form.title_ar.trim(),
+        description_short: form.description_short?.trim() || '',
+        description_long: form.description_long?.trim() || '',
+        category_id: form.category_id,
+        subject_id: form.subject_id || null,
+        target_audience: Array.isArray(form.target_audience)
+          ? (form.target_audience.length > 0 ? form.target_audience.join(',') : 'adults')
+          : (form.target_audience || 'adults'),
         min_age: form.min_age ? parseInt(form.min_age) : null,
         max_age: form.max_age ? parseInt(form.max_age) : null,
-        level: form.level, status: form.status,
-        teaching_mode: form.teaching_mode, class_format: form.class_format,
-        teaching_language: form.teaching_language,
-        certificate_granted: form.certificate_granted,
-        book_included: form.book_included, book_title: form.book_title,
-        objectives: form.objectives, prerequisites: form.prerequisites,
-        placement_test_required: form.placement_test_required,
-        extra_fields: form.extra,
+        level: form.level || '',
+        status: form.status || 'draft',
+        teaching_mode: form.teaching_mode || 'in_person',
+        class_format: form.class_format || 'group',
+        teaching_language: form.teaching_language || 'arabic',
+        certificate_granted: !!form.certificate_granted,
+        book_included: !!form.book_included,
+        book_title: form.book_title?.trim() || '',
+        objectives: form.objectives?.trim() || '',
+        prerequisites: form.prerequisites?.trim() || '',
+        placement_test_required: !!form.placement_test_required,
+        extra_fields: form.extra || {},
         created_by: profile?.full_name || 'موظف',
       };
       const { data: course, error: cErr } = await portalClient.database
         .from('courses').insert([coursePayload]).select().single();
       if (cErr) throw cErr;
 
-      // 2. Insert initial group if teacher & dates provided
-      if (form.teacher_id && form.start_date) {
-        if (scheduleHasConflict) {
-          showToast(
-            language === 'en' ? 'Cannot save course due to schedule conflict for teacher or classroom!' :
-            language === 'fr' ? 'Impossible d’enregistrer le cours en raison d’un conflit d’horaire pour l’enseignant ou la salle !' :
-            'لا يمكن حفظ الكورس لوجود تعارض في جدول المعلم أو القاعة المختارة! يرجى مراجعة الأوقات.',
-            'error'
-          );
-          setSaving(false);
-          setStep(1); // switch back to step 1 so user can see and fix the conflict
-          return;
-        }
-
+      // 2. Insert initial group if create_group_now is enabled
+      if (form.create_group_now) {
         const effectiveSlots = form.schedule_slots || [];
         const effectiveDays = effectiveSlots.length > 0 ? effectiveSlots.map(s => s.day) : form.days_of_week;
         const effectiveTime = effectiveSlots[0]?.start_time || form.session_time || null;
@@ -437,8 +559,8 @@ export default function CreateCourse() {
 
         const groupPayload = {
           course_id: course.id,
-          teacher_id: form.teacher_id,
-          group_name: form.group_name || `مجموعة ${new Date(form.start_date).toLocaleDateString('ar-DZ')}`,
+          teacher_id: form.teacher_id || null,
+          group_name: form.group_name?.trim() || (form.start_date ? `فوج ${new Date(form.start_date).toLocaleDateString('ar-DZ')}` : 'الفوج الأول'),
           start_date: form.start_date || null,
           end_date: form.end_date || null,
           days_of_week: effectiveDays,
@@ -446,27 +568,49 @@ export default function CreateCourse() {
           session_duration_hours: effectiveDuration,
           schedule_slots: effectiveSlots,
           total_sessions: parseInt(form.total_sessions) || 0,
-          location: form.location,
+          location: form.location?.trim() || '',
           min_students: parseInt(form.min_students) || 3,
           max_students: parseInt(form.max_students) || 15,
           enrollment_deadline: form.enrollment_deadline || null,
           price: parseFloat(form.price) || 0,
-          currency: form.currency,
-          installment_available: form.installment_available,
+          currency: form.currency || 'DZD',
+          installment_available: !!form.installment_available,
           registration_fee: parseFloat(form.registration_fee) || 0,
-          discount_info: form.discount_info,
+          discount_info: form.discount_info?.trim() || '',
           status: 'open',
         };
-        await portalClient.database.from('course_groups').insert([groupPayload]);
+
+        const { error: gErr } = await portalClient.database
+          .from('course_groups')
+          .insert([groupPayload]);
+
+        if (gErr) {
+          console.error('Error inserting group:', gErr);
+          showToast(
+            language === 'en' ? `Course created, but first group failed: ${gErr.message}` :
+              language === 'fr' ? `Cours créé, mais échec du groupe : ${gErr.message}` :
+                `تم حفظ الكورس بنجاح، ولكن تعذر إنشاء الفوج الأول: ${gErr.message}`,
+            'warning'
+          );
+        } else {
+          showToast(
+            language === 'en' ? 'Course and first group created successfully!' :
+              language === 'fr' ? 'Cours et premier groupe créés avec succès !' :
+                'تم حفظ الكورس وإنشاء الفوج الأول بنجاح!',
+            'success'
+          );
+        }
+      } else {
+        // Course created as template without group
+        showToast(
+          language === 'en' ? 'Course saved as template successfully (no group created)!' :
+            language === 'fr' ? 'Cours enregistré comme modèle avec succès (sans groupe) !' :
+              'تم حفظ الكورس بنجاح كقالب معتمد (بدون مجموعة). يمكنك فتح أفواج جديدة لاحقاً.',
+          'success'
+        );
       }
 
-      showToast(
-        language === 'en' ? 'Course created successfully!' :
-        language === 'fr' ? 'Cours créé avec succès !' :
-        'تم إنشاء الكورس بنجاح!',
-        'success'
-      );
-      clearCourseDraft(); // ← clean up draft once saved to DB
+      clearCourseDraft(); // clean up draft once saved to DB
       navigate(`/portal/courses/${course.id}`);
     } catch (err) {
       showToast(err.message || (language === 'en' ? 'Error saving course' : language === 'fr' ? "Erreur lors de l'enregistrement" : 'خطأ أثناء الحفظ'), 'error');
@@ -519,12 +663,14 @@ export default function CreateCourse() {
                   title_ar: '', title_en: '', title_fr: '',
                   description_short: '', description_long: '',
                   category_id: '', subject_id: '',
-                  target_audience: 'adults', min_age: '', max_age: '',
+                  target_audience: ['adults'], min_age: '', max_age: '',
                   level: '', status: 'draft',
                   teaching_mode: 'in_person', class_format: 'group',
                   teaching_language: 'arabic',
                   certificate_granted: false, book_included: false, book_title: '',
                   objectives: '', prerequisites: '', placement_test_required: false,
+                  extra: {},
+                  create_group_now: true,
                   group_name: '', teacher_id: '',
                   start_date: '', end_date: '',
                   days_of_week: [],
@@ -536,7 +682,6 @@ export default function CreateCourse() {
                   price: '', currency: 'DZD',
                   installment_available: false, registration_fee: '',
                   discount_info: '',
-                  extra: {},
                 });
                 setStep(0);
                 setDraftRestored(false);
@@ -676,8 +821,8 @@ export default function CreateCourse() {
                       {!form.category_id
                         ? (lang === 'en' ? 'Select category first...' : lang === 'fr' ? "Sélectionnez d'abord la catégorie..." : 'اختر التصنيف أولاً...')
                         : (subjects.length === 0 && refLoading
-                            ? (lang === 'en' ? 'Loading subjects...' : lang === 'fr' ? 'Chargement...' : 'جاري التحميل...')
-                            : t('subjectSelect'))}
+                          ? (lang === 'en' ? 'Loading subjects...' : lang === 'fr' ? 'Chargement...' : 'جاري التحميل...')
+                          : t('subjectSelect'))}
                     </option>
                     {subjects.map(s => (
                       <option key={s.id} value={s.id}>
@@ -688,18 +833,88 @@ export default function CreateCourse() {
                 </Field>
               </Row>
               <Row>
-                <Field half>
-                  <Label required>{t('targetAudience')}</Label>
-                  <select style={IS} value={form.target_audience} onChange={e => setF('target_audience', e.target.value)}>
-                    <option value="children">{t('audChildren')}</option>
-                    <option value="teens">{t('audTeens')}</option>
-                    <option value="adults">{t('audAdults')}</option>
-                    <option value="corporate">{t('audCorporate')}</option>
-                  </select>
+                <Field style={{ marginBottom: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <Label required>{t('targetAudience')}</Label>
+                    <span style={{ fontSize: '0.73rem', color: 'var(--ink-light)' }}>
+                      {lang === 'en' ? '(Select one or more)' : lang === 'fr' ? '(Sélectionnez une ou plusieurs)' : '(يمكن اختيار أكثر من فئة)'}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {[
+                      { key: 'adults', label: t('audAdults'), icon: '👨‍💼' },
+                      { key: 'teens', label: t('audTeens'), icon: '🧑' },
+                      { key: 'children', label: t('audChildren'), icon: '🧒' },
+                      { key: 'corporate', label: t('audCorporate'), icon: '🏢' },
+                    ].map(aud => {
+                      const audienceList = Array.isArray(form.target_audience)
+                        ? form.target_audience
+                        : (typeof form.target_audience === 'string' && form.target_audience.trim()
+                          ? form.target_audience.split(',').map(s => s.trim())
+                          : ['adults']);
+                      const isSelected = audienceList.includes(aud.key);
+                      return (
+                        <button
+                          key={aud.key}
+                          type="button"
+                          onClick={() => {
+                            let next;
+                            if (isSelected) {
+                              if (audienceList.length > 1) {
+                                next = audienceList.filter(k => k !== aud.key);
+                              } else {
+                                next = audienceList;
+                              }
+                            } else {
+                              next = [...audienceList, aud.key];
+                            }
+                            setF('target_audience', next);
+                          }}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 7,
+                            padding: '0.55rem 0.95rem',
+                            borderRadius: 8,
+                            border: isSelected ? '1.5px solid var(--gold)' : '1px solid var(--border)',
+                            background: isSelected ? 'rgba(196,149,42,0.12)' : 'var(--cream)',
+                            color: isSelected ? 'var(--navy)' : 'var(--ink-muted)',
+                            fontWeight: isSelected ? 700 : 500,
+                            fontSize: '0.82rem',
+                            fontFamily: 'inherit',
+                            cursor: 'pointer',
+                            transition: 'all 0.15s ease',
+                          }}
+                        >
+                          <span style={{
+                            width: 16, height: 16, borderRadius: 4,
+                            border: isSelected ? '1.5px solid var(--gold)' : '1px solid var(--border)',
+                            background: isSelected ? 'var(--gold)' : 'var(--white)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            color: '#fff', flexShrink: 0,
+                          }}>
+                            {isSelected && <Check size={11} strokeWidth={3} />}
+                          </span>
+                          <span>{aud.icon}</span>
+                          <span>{aud.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </Field>
+              </Row>
+              <Row>
                 <Field half>
                   <Label>{t('levelLabel')}</Label>
                   <input style={IS} value={form.level} onChange={e => setF('level', e.target.value)} placeholder="A1, B2, BEM..." />
+                </Field>
+                <Field half>
+                  <Label>{t('statusLabel')}</Label>
+                  <select style={IS} value={form.status} onChange={e => setF('status', e.target.value)}>
+                    <option value="draft">{t('stDraft')}</option>
+                    <option value="open">{t('stOpen')}</option>
+                    <option value="closed">{t('stClosed')}</option>
+                  </select>
                 </Field>
               </Row>
               <Row>
@@ -712,19 +927,11 @@ export default function CreateCourse() {
                   <input style={IS} type="number" min={3} value={form.max_age} onChange={e => setF('max_age', e.target.value)} placeholder="18" />
                 </Field>
               </Row>
-              <Field half>
-                <Label>{t('statusLabel')}</Label>
-                <select style={IS} value={form.status} onChange={e => setF('status', e.target.value)}>
-                  <option value="draft">{t('stDraft')}</option>
-                  <option value="open">{t('stOpen')}</option>
-                  <option value="closed">{t('stClosed')}</option>
-                </select>
-              </Field>
             </Section>
           </>
         )}
 
-        {/* ── STEP 1: Teaching & Schedule ─── */}
+        {/* ── STEP 1: Teaching & Content ─── */}
         {step === 1 && (
           <>
             <Section title={t('secTeaching')}>
@@ -742,7 +949,6 @@ export default function CreateCourse() {
                   <select style={IS} value={form.class_format} onChange={e => setF('class_format', e.target.value)}>
                     <option value="group">{t('fmtGroup')}</option>
                     <option value="individual">{t('fmtIndiv')}</option>
-                    <option value="intensive">{t('fmtIntensive')}</option>
                   </select>
                 </Field>
               </Row>
@@ -780,81 +986,6 @@ export default function CreateCourse() {
               )}
             </Section>
 
-            <Section title={t('secTeacherGroup')}>
-              <Row>
-                <Field half>
-                  <Label>{t('teacherSelect')}</Label>
-                  <select style={IS} value={form.teacher_id} onChange={e => setF('teacher_id', e.target.value)}>
-                    <option value="">{t('teacherOpt')}</option>
-                    {teachers.map(t => <option key={t.id} value={t.id}>{t.full_name}</option>)}
-                  </select>
-                </Field>
-                <Field half>
-                  <Label>{t('groupName')}</Label>
-                  <input style={IS} value={form.group_name} onChange={e => setF('group_name', e.target.value)} />
-                </Field>
-              </Row>
-              <Row>
-                <Field half>
-                  <Label>{t('startDate')}</Label>
-                  <input style={{ ...IS, direction: 'ltr' }} type="date" value={form.start_date} onChange={e => setF('start_date', e.target.value)} />
-                </Field>
-                <Field half>
-                  <Label>{t('endDate')}</Label>
-                  <input style={{ ...IS, direction: 'ltr' }} type="date" value={form.end_date} onChange={e => setF('end_date', e.target.value)} />
-                </Field>
-              </Row>
-              <Row>
-                <Field half>
-                  <Label>{t('totalSessions')}</Label>
-                  <input style={IS} type="number" min={1} value={form.total_sessions} onChange={e => setF('total_sessions', e.target.value)} placeholder="مثال: 24 حصة" />
-                </Field>
-                <Field half>
-                  <Label>{form.teaching_mode === 'online' ? t('onlineLink') : t('locationLabel')}</Label>
-                  <input
-                    style={{ ...IS, direction: form.teaching_mode === 'online' ? 'ltr' : 'rtl' }}
-                    value={form.location}
-                    onChange={e => setF('location', e.target.value)}
-                    placeholder={form.teaching_mode === 'online' ? 'https://meet.google.com/...' : 'اختر القاعة أو اكتب اسماً...'}
-                    list="create-course-classrooms-list"
-                  />
-                  <datalist id="create-course-classrooms-list">
-                    {classrooms.map(c => (
-                      <option key={c.id} value={c.room_name} label={`${c.room_name} (${c.building_floor || ''} - سعة ${c.capacity})`} />
-                    ))}
-                  </datalist>
-                </Field>
-              </Row>
-
-              {/* Dynamic Multi-day Flexible Schedule & Live Conflict Detector */}
-              <div style={{ marginTop: '0.5rem' }}>
-                <ScheduleSlotsEditor
-                  slots={form.schedule_slots}
-                  onChange={(newSlots) => {
-                    setForm(prev => ({
-                      ...prev,
-                      schedule_slots: newSlots,
-                      days_of_week: newSlots.map(s => s.day),
-                      session_time: newSlots[0]?.start_time || prev.session_time,
-                      session_duration_hours: newSlots[0]?.duration_hours || prev.session_duration_hours,
-                    }));
-                  }}
-                  teacherId={form.teacher_id}
-                  teacherName={teachers.find(t => t.id === form.teacher_id)?.full_name || ''}
-                  location={form.location}
-                  startDate={form.start_date}
-                  endDate={form.end_date}
-                  onConflictChange={(hasConflict, conflicts) => {
-                    setScheduleHasConflict(hasConflict);
-                    setScheduleConflicts(conflicts);
-                  }}
-                  isRtl={isRtl}
-                  lang={lang}
-                  defaultDuration={parseFloat(form.session_duration_hours) || 1.5}
-                />
-              </div>
-            </Section>
-
             <Section title={t('secObjectives')}>
               <Field>
                 <Label>{t('objectivesLabel')}</Label>
@@ -868,70 +999,14 @@ export default function CreateCourse() {
           </>
         )}
 
-        {/* ── STEP 2: Capacity & Price ─── */}
+        {/* ── STEP 2: Type-specific fields (Category Details) ─── */}
         {step === 2 && (
-          <>
-            <Section title={t('secCapacity')}>
-              <Row>
-                <Field half>
-                  <Label>{t('minStudents')}</Label>
-                  <input style={IS} type="number" min={1} value={form.min_students} onChange={e => setF('min_students', e.target.value)} />
-                </Field>
-                <Field half>
-                  <Label>{t('maxStudents')}</Label>
-                  <input style={IS} type="number" min={1} value={form.max_students} onChange={e => setF('max_students', e.target.value)} />
-                </Field>
-              </Row>
-              <Field half>
-                <Label>{t('deadlineLabel')}</Label>
-                <input style={{ ...IS, direction: 'ltr' }} type="date" value={form.enrollment_deadline} onChange={e => setF('enrollment_deadline', e.target.value)} />
-              </Field>
-            </Section>
-
-            <Section title={t('secPricing')}>
-              <Row>
-                <Field half>
-                  <Label>{t('priceLabel')}</Label>
-                  <input style={IS} type="number" min={0} value={form.price} onChange={e => setF('price', e.target.value)} placeholder="15000" />
-                </Field>
-                <Field half>
-                  <Label>{t('currencyLabel')}</Label>
-                  <select style={IS} value={form.currency} onChange={e => setF('currency', e.target.value)}>
-                    <option value="DZD">DZD</option>
-                    <option value="EUR">EUR</option>
-                    <option value="USD">USD</option>
-                  </select>
-                </Field>
-              </Row>
-              <Row>
-                <Field half>
-                  <Label>{t('regFeeLabel')}</Label>
-                  <input style={IS} type="number" min={0} value={form.registration_fee} onChange={e => setF('registration_fee', e.target.value)} placeholder="1000" />
-                </Field>
-                <Field half style={{ display: 'flex', alignItems: 'flex-end', paddingBottom: 4 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.88rem', fontWeight: 600, color: 'var(--ink-muted)' }}>
-                    <input type="checkbox" checked={form.installment_available} onChange={e => setF('installment_available', e.target.checked)}
-                      style={{ width: 16, height: 16, accentColor: 'var(--navy)', cursor: 'pointer' }} />
-                    {t('installmentOpt')}
-                  </label>
-                </Field>
-              </Row>
-              <Field>
-                <Label>{t('discountInfoLabel')}</Label>
-                <input style={IS} value={form.discount_info} onChange={e => setF('discount_info', e.target.value)} />
-              </Field>
-            </Section>
-          </>
-        )}
-
-        {/* ── STEP 3: Type-specific fields ─── */}
-        {step === 3 && (
           <>
             {!selectedCategory && (
               <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--ink-light)', fontSize: '0.9rem' }}>
                 {lang === 'en' ? 'Please select a main category in Step 1 to configure category details.' :
-                 lang === 'fr' ? "Veuillez sélectionner une catégorie à l'étape 1 pour configurer les détails." :
-                 'يرجى اختيار التصنيف الرئيسي في الخطوة الأولى لتخصيص الحقول.'}
+                  lang === 'fr' ? "Veuillez sélectionner une catégorie à l'étape 1 pour configurer les détails." :
+                    'يرجى اختيار التصنيف الرئيسي في الخطوة الأولى لتخصيص الحقول.'}
               </div>
             )}
 
@@ -942,7 +1017,7 @@ export default function CreateCourse() {
                     <Label>{t('cefrLabel')}</Label>
                     <select style={IS} value={form.extra.cefr_level || ''} onChange={e => setExtra('cefr_level', e.target.value)}>
                       <option value="">{t('selectCefr')}</option>
-                      {['A1','A2','B1','B2','C1','C2'].map(l => <option key={l} value={l}>{l}</option>)}
+                      {['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map(l => <option key={l} value={l}>{l}</option>)}
                     </select>
                   </Field>
                   <Field half>
@@ -1088,6 +1163,282 @@ export default function CreateCourse() {
           </>
         )}
 
+        {/* ── STEP 3: First Cohort / Group (Optional & Dedicated Step) ─── */}
+        {step === 3 && (
+          <>
+            {/* Cohort creation selector cards */}
+            <div style={{ marginBottom: '1.75rem' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.75rem' }}>
+                {t('secGroupStepTitle')}
+              </div>
+
+              <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+                {/* Option 1: Create Cohort Now */}
+                <div
+                  onClick={() => setF('create_group_now', true)}
+                  style={{
+                    flex: '1 1 320px',
+                    padding: '1.1rem 1.25rem',
+                    borderRadius: 12,
+                    border: form.create_group_now ? '2px solid var(--gold)' : '1px solid var(--border)',
+                    background: form.create_group_now ? 'rgba(196,149,42,0.08)' : 'var(--cream)',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    boxShadow: form.create_group_now ? '0 4px 12px rgba(196,149,42,0.15)' : 'none',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+                    <div style={{
+                      width: 20, height: 20, borderRadius: '50%',
+                      border: form.create_group_now ? '6px solid var(--gold)' : '2px solid var(--ink-light)',
+                      background: '#fff',
+                      boxSizing: 'border-box',
+                      flexShrink: 0,
+                    }} />
+                    <span style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Users size={16} color="var(--gold)" />
+                      {t('optCreateGroupNow')}
+                    </span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--ink-muted)', lineHeight: 1.5, paddingRight: isRtl ? 30 : 0, paddingLeft: !isRtl ? 30 : 0 }}>
+                    {t('optCreateGroupNowDesc')}
+                  </p>
+                </div>
+
+                {/* Option 2: Save as Template Only */}
+                <div
+                  onClick={() => setF('create_group_now', false)}
+                  style={{
+                    flex: '1 1 320px',
+                    padding: '1.1rem 1.25rem',
+                    borderRadius: 12,
+                    border: !form.create_group_now ? '2px solid var(--navy)' : '1px solid var(--border)',
+                    background: !form.create_group_now ? 'rgba(30,58,138,0.06)' : 'var(--cream)',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    boxShadow: !form.create_group_now ? '0 4px 12px rgba(30,58,138,0.12)' : 'none',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+                    <div style={{
+                      width: 20, height: 20, borderRadius: '50%',
+                      border: !form.create_group_now ? '6px solid var(--navy)' : '2px solid var(--ink-light)',
+                      background: '#fff',
+                      boxSizing: 'border-box',
+                      flexShrink: 0,
+                    }} />
+                    <span style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <BookMarked size={16} color="var(--navy)" />
+                      {t('optSkipGroup')}
+                    </span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--ink-muted)', lineHeight: 1.5, paddingRight: isRtl ? 30 : 0, paddingLeft: !isRtl ? 30 : 0 }}>
+                    {t('optSkipGroupDesc')}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* When user chooses NOT to create group now */}
+            {!form.create_group_now ? (
+              <div style={{
+                padding: '1.5rem',
+                borderRadius: 12,
+                background: 'rgba(30, 58, 138, 0.04)',
+                border: '1.5px dashed rgba(30, 58, 138, 0.25)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.85rem',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--navy)', fontWeight: 800, fontSize: '0.95rem' }}>
+                  <Sparkles size={18} color="var(--gold)" />
+                  <span>
+                    {lang === 'en' ? 'Course will be saved as a template' :
+                      lang === 'fr' ? 'Le cours sera enregistré comme modèle' :
+                        'سيتم حفظ الكورس كقالب معتمد في النظام'}
+                  </span>
+                </div>
+                <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink)', lineHeight: 1.6 }}>
+                  {lang === 'en'
+                    ? 'All course information, category details, and objectives are ready. You can schedule the first cohort, assign teachers, and open enrollments whenever you are ready from the course profile.'
+                    : lang === 'fr'
+                      ? 'Toutes les informations du cours sont prêtes. Vous pourrez planifier des groupes, affecter des enseignants et ouvrir les inscriptions plus tard depuis la page du cours.'
+                      : 'تم تجهيز جميع بيانات الكورس ومحتواه وأهدافه. يمكنك في أي وقت فتح الفوج الأول وجدولة الحصص وتعيين الأساتذة مباشرة من صفحة تفاصيل الكورس دون تكرار إدخال البيانات.'}
+                </p>
+                <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 4, fontSize: '0.78rem', fontWeight: 600, color: 'var(--navy)' }}>
+                  <span>✓ {lang === 'en' ? 'No teacher required now' : lang === 'fr' ? 'Aucun enseignant requis' : 'لا حاجة لتعيين أستاذ حالياً'}</span>
+                  <span>✓ {lang === 'en' ? 'No schedule/classroom needed' : lang === 'fr' ? 'Aucun horaire nécessaire' : 'لا حاجة لتحديد جدول أو قاعات'}</span>
+                  <span>✓ {lang === 'en' ? 'Ready for future cohorts' : lang === 'fr' ? 'Prêt pour de futurs groupes' : 'جاهز لفتح مجموعات متعددة لاحقاً'}</span>
+                </div>
+              </div>
+            ) : (
+              /* When user chooses to create first group now */
+              <>
+                <Section title={t('secTeacherGroup')}>
+                  <Row>
+                    <Field half>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                        <Label>{t('teacherSelect')}</Label>
+                        <button
+                          type="button"
+                          onClick={() => setShowAddTeacherModal(true)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: 'var(--gold)',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            padding: 0,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            fontFamily: 'inherit',
+                          }}
+                          title="إضافة معلم جديد دون مغادرة الصفحة"
+                        >
+                          <Plus size={13} strokeWidth={2.5} />
+                          <span>{t('addTeacherBtn')}</span>
+                        </button>
+                      </div>
+                      <select style={IS} value={form.teacher_id} onChange={e => setF('teacher_id', e.target.value)}>
+                        <option value="">{t('teacherOpt')}</option>
+                        {teachers.map(t => (
+                          <option key={t.id} value={t.id}>
+                            {t.full_name}{t.specialization ? ` (${getSpecializationLabel(t.specialization, lang)})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+
+                    <Field half>
+                      <Label>{t('groupName')}</Label>
+                      <input
+                        style={IS}
+                        value={form.group_name}
+                        onChange={e => setF('group_name', e.target.value)}
+                        placeholder="مثال: الفوج 1 (صباحي)"
+                      />
+                    </Field>
+                  </Row>
+
+                  <Row>
+                    <Field half>
+                      <Label>{t('startDate')}</Label>
+                      <input style={{ ...IS, direction: 'ltr' }} type="date" value={form.start_date} onChange={e => setF('start_date', e.target.value)} />
+                    </Field>
+                    <Field half>
+                      <Label>{t('endDate')}</Label>
+                      <input style={{ ...IS, direction: 'ltr' }} type="date" value={form.end_date} onChange={e => setF('end_date', e.target.value)} />
+                    </Field>
+                  </Row>
+
+                  <Row>
+                    <Field half>
+                      <Label>{t('totalSessions')}</Label>
+                      <input style={IS} type="number" min={1} value={form.total_sessions} onChange={e => setF('total_sessions', e.target.value)} placeholder="مثال: 24 حصة" />
+                    </Field>
+                    <Field half>
+                      <Label>{form.teaching_mode === 'online' ? t('onlineLink') : t('locationLabel')}</Label>
+                      <input
+                        style={{ ...IS, direction: form.teaching_mode === 'online' ? 'ltr' : 'rtl' }}
+                        value={form.location}
+                        onChange={e => setF('location', e.target.value)}
+                        placeholder={form.teaching_mode === 'online' ? 'https://meet.google.com/...' : 'اختر القاعة أو اكتب اسماً...'}
+                        list="create-course-classrooms-list"
+                      />
+                      <datalist id="create-course-classrooms-list">
+                        {classrooms.map(c => (
+                          <option key={c.id} value={c.room_name} label={`${c.room_name} (${c.building_floor || ''} - سعة ${c.capacity})`} />
+                        ))}
+                      </datalist>
+                    </Field>
+                  </Row>
+
+                  {/* Dynamic Multi-day Flexible Schedule & Live Conflict Detector */}
+                  <div style={{ marginTop: '0.5rem' }}>
+                    <ScheduleSlotsEditor
+                      slots={form.schedule_slots}
+                      onChange={(newSlots) => {
+                        setForm(prev => ({
+                          ...prev,
+                          schedule_slots: newSlots,
+                          days_of_week: newSlots.map(s => s.day),
+                          session_time: newSlots[0]?.start_time || prev.session_time,
+                          session_duration_hours: newSlots[0]?.duration_hours || prev.session_duration_hours,
+                        }));
+                      }}
+                      teacherId={form.teacher_id}
+                      teacherName={teachers.find(t => t.id === form.teacher_id)?.full_name || ''}
+                      location={form.location}
+                      startDate={form.start_date}
+                      endDate={form.end_date}
+                      onConflictChange={(hasConflict, conflicts) => {
+                        setScheduleHasConflict(hasConflict);
+                        setScheduleConflicts(conflicts);
+                      }}
+                      isRtl={isRtl}
+                      lang={lang}
+                      defaultDuration={parseFloat(form.session_duration_hours) || 1.5}
+                    />
+                  </div>
+                </Section>
+
+                <Section title={t('secCapacity')}>
+                  <Row>
+                    <Field half>
+                      <Label>{t('minStudents')}</Label>
+                      <input style={IS} type="number" min={1} value={form.min_students} onChange={e => setF('min_students', e.target.value)} />
+                    </Field>
+                    <Field half>
+                      <Label>{t('maxStudents')}</Label>
+                      <input style={IS} type="number" min={1} value={form.max_students} onChange={e => setF('max_students', e.target.value)} />
+                    </Field>
+                  </Row>
+                  <Field half>
+                    <Label>{t('deadlineLabel')}</Label>
+                    <input style={{ ...IS, direction: 'ltr' }} type="date" value={form.enrollment_deadline} onChange={e => setF('enrollment_deadline', e.target.value)} />
+                  </Field>
+                </Section>
+
+                <Section title={t('secPricing')}>
+                  <Row>
+                    <Field half>
+                      <Label>{t('priceLabel')}</Label>
+                      <input style={IS} type="number" min={0} value={form.price} onChange={e => setF('price', e.target.value)} placeholder="15000" />
+                    </Field>
+                    <Field half>
+                      <Label>{t('currencyLabel')}</Label>
+                      <select style={IS} value={form.currency} onChange={e => setF('currency', e.target.value)}>
+                        <option value="DZD">DZD</option>
+                        <option value="EUR">EUR</option>
+                        <option value="USD">USD</option>
+                      </select>
+                    </Field>
+                  </Row>
+                  <Row>
+                    <Field half>
+                      <Label>{t('regFeeLabel')}</Label>
+                      <input style={IS} type="number" min={0} value={form.registration_fee} onChange={e => setF('registration_fee', e.target.value)} placeholder="1000" />
+                    </Field>
+                    <Field half style={{ display: 'flex', alignItems: 'flex-end', paddingBottom: 4 }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.88rem', fontWeight: 600, color: 'var(--ink-muted)' }}>
+                        <input type="checkbox" checked={form.installment_available} onChange={e => setF('installment_available', e.target.checked)}
+                          style={{ width: 16, height: 16, accentColor: 'var(--navy)', cursor: 'pointer' }} />
+                        {t('installmentOpt')}
+                      </label>
+                    </Field>
+                  </Row>
+                  <Field>
+                    <Label>{t('discountInfoLabel')}</Label>
+                    <input style={IS} value={form.discount_info} onChange={e => setF('discount_info', e.target.value)} />
+                  </Field>
+                </Section>
+              </>
+            )}
+          </>
+        )}
+
         {/* Navigation buttons */}
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border)' }}>
           <button
@@ -1106,10 +1457,6 @@ export default function CreateCourse() {
                   showToast(t('valErrorCat'), 'warning');
                   return;
                 }
-                if (step === 1 && scheduleHasConflict) {
-                  showToast('تنبيه: يوجد تعارض في جدول المعلم أو القاعة! يرجى مراجعة الأوقات.', 'warning');
-                  return;
-                }
                 setStep(step + 1);
               }}
               style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.7rem 1.75rem', background: 'var(--navy)', border: 'none', borderRadius: 9, color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700 }}>
@@ -1119,12 +1466,247 @@ export default function CreateCourse() {
             <button
               onClick={handleSubmit}
               disabled={saving}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.7rem 1.75rem', background: 'var(--gold)', border: 'none', borderRadius: 9, color: '#fff', cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', fontWeight: 700, opacity: saving ? 0.7 : 1 }}>
-              <Check size={16} /> {saving ? t('btnSaving') : t('btnSave')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '0.75rem 1.85rem',
+                background: form.create_group_now ? 'var(--gold)' : 'var(--navy)',
+                border: 'none',
+                borderRadius: 9,
+                color: '#fff',
+                cursor: saving ? 'not-allowed' : 'pointer',
+                fontFamily: 'inherit',
+                fontWeight: 700,
+                opacity: saving ? 0.7 : 1,
+                boxShadow: form.create_group_now ? '0 4px 14px rgba(196,149,42,0.35)' : '0 4px 14px rgba(30,58,138,0.25)',
+              }}>
+              <Check size={16} />
+              {saving
+                ? t('btnSaving')
+                : (form.create_group_now ? t('btnSaveCourseAndGroup') : t('btnSaveCourseOnly'))}
             </button>
           )}
         </div>
       </div>
-    </div>
-  );
-}
+
+      {/* ── Quick Add Teacher Modal ─────────────────────────────────── */}
+      {showAddTeacherModal && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(15, 23, 42, 0.65)',
+          backdropFilter: 'blur(4px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          padding: '1rem',
+        }}>
+          <div style={{
+            background: 'var(--white)',
+            borderRadius: 16,
+            border: '1px solid var(--border)',
+            boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
+            maxWidth: 620,
+            width: '100%',
+            padding: '1.75rem',
+            direction: isRtl ? 'rtl' : 'ltr',
+            textAlign: isRtl ? 'right' : 'left',
+            fontFamily: "'Cairo','Segoe UI',sans-serif",
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(196,149,42,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold)', flexShrink: 0 }}>
+                    <UserPlus size={22} />
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
+                      {t('quickTeacherModalTitle')}
+                    </h3>
+                    <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                      {t('quickTeacherModalSubtitle')}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAddTeacherModal(false)}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-light)', padding: 6, borderRadius: 6 }}
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <form onSubmit={handleQuickAddTeacher}>
+                <div style={{
+                  background: 'var(--cream)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 12,
+                  padding: '1.25rem',
+                  marginBottom: '1.25rem',
+                }}>
+                  <div style={{
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    color: 'var(--gold)',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                    marginBottom: '1rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    fontFamily: 'var(--font-ui)',
+                  }}>
+                    <User size={15} /> {t('sectionPersonal')}
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem 1.25rem' }}>
+                    <div>
+                      <Label required>{t('teacherFullName')}</Label>
+                      <input
+                        style={{ ...IS, background: 'var(--white)' }}
+                        required
+                        autoFocus
+                        value={quickTeacher.full_name}
+                        onChange={e => setQuickTeacher(prev => ({ ...prev, full_name: e.target.value }))}
+                        placeholder={t('fullNamePlaceholder')}
+                      />
+                    </div>
+
+                    <div>
+                      <Label required>{t('teacherPhone')}</Label>
+                      <input
+                        style={{ ...IS, background: 'var(--white)', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}
+                        type="tel"
+                        required
+                        value={quickTeacher.phone}
+                        onChange={e => setQuickTeacher(prev => ({ ...prev, phone: e.target.value }))}
+                        placeholder="+213 xxx xxx xxx"
+                      />
+                    </div>
+
+                    <div>
+                      <Label>{t('teacherEmail')}</Label>
+                      <input
+                        style={{ ...IS, background: 'var(--white)', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}
+                        type="email"
+                        value={quickTeacher.email}
+                        onChange={e => setQuickTeacher(prev => ({ ...prev, email: e.target.value }))}
+                        placeholder="teacher@harrington.edu"
+                      />
+                    </div>
+
+                    <div>
+                      <Label>{t('teacherSpecialization')}</Label>
+                      <select
+                        style={{ ...IS, background: 'var(--white)', cursor: 'pointer' }}
+                        value={quickTeacher.specialization}
+                        onChange={e => setQuickTeacher(prev => ({ ...prev, specialization: e.target.value }))}
+                      >
+                        {TEACHER_SPECIALIZATION_GROUPS.map(group => (
+                          <optgroup key={group.id} label={group.label[lang] || group.label.ar}>
+                            {group.options.map(opt => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label[lang] || opt.label.ar}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                      {quickTeacher.specialization === 'custom_other' && (
+                        <input
+                          type="text"
+                          required
+                          value={quickCustomSpec}
+                          onChange={e => setQuickCustomSpec(e.target.value)}
+                          placeholder={t('customSpecPlaceholder')}
+                          style={{ ...IS, background: 'var(--white)', marginTop: 8 }}
+                        />
+                      )}
+                    </div>
+
+                    <div>
+                      <Label>{t('hourlyRate')}</Label>
+                      <input
+                        style={{ ...IS, background: 'var(--white)' }}
+                        type="number"
+                        min="0"
+                        value={quickTeacher.hourly_rate}
+                        onChange={e => setQuickTeacher(prev => ({ ...prev, hourly_rate: e.target.value }))}
+                        placeholder="1500"
+                      />
+                    </div>
+
+                    <div>
+                      <Label>{t('teacherStatus')}</Label>
+                      <select
+                        style={{ ...IS, background: 'var(--white)', cursor: 'pointer' }}
+                        value={quickTeacher.status}
+                        onChange={e => setQuickTeacher(prev => ({ ...prev, status: e.target.value }))}
+                      >
+                        <option value="active">{t('statusActive')}</option>
+                        <option value="inactive">{t('statusInactive')}</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, paddingTop: '0.5rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddTeacherModal(false)}
+                    style={{
+                      padding: '0.65rem 1.4rem',
+                      borderRadius: 8,
+                      border: '1px solid var(--border)',
+                      background: 'var(--cream)',
+                      color: 'var(--ink-muted)',
+                      cursor: 'pointer',
+                      fontWeight: 600,
+                      fontSize: '0.85rem',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    {t('btnCancel')}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingTeacher || !quickTeacher.full_name.trim() || !quickTeacher.phone.trim()}
+                    style={{
+                      padding: '0.65rem 1.6rem',
+                      borderRadius: 8,
+                      border: 'none',
+                      background: 'var(--gold)',
+                      color: '#fff',
+                      cursor: (savingTeacher || !quickTeacher.full_name.trim() || !quickTeacher.phone.trim()) ? 'not-allowed' : 'pointer',
+                      fontWeight: 700,
+                      fontSize: '0.88rem',
+                      fontFamily: 'inherit',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      boxShadow: 'var(--shadow-sm)',
+                      opacity: (savingTeacher || !quickTeacher.full_name.trim() || !quickTeacher.phone.trim()) ? 0.6 : 1,
+                    }}
+                  >
+                    {savingTeacher ? (
+                      <>
+                        <span style={{ display: 'inline-block', width: 14, height: 14, border: '2px solid #fff', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+                        <span>{lang === 'en' ? 'Saving...' : lang === 'fr' ? 'Enregistrement...' : 'جاري الحفظ...'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Save size={16} />
+                        <span>{t('saveAndSelectTeacher')}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }

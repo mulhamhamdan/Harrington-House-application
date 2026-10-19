@@ -5,14 +5,11 @@ import { useLanguage } from '../../../context/LanguageContext';
 import EmptyState from '../../components/EmptyState';
 import { Users, Search, Plus, Phone, Mail, Award, DollarSign, Download, ChevronRight, Edit2, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-
-const LANG_MAP = {
-  english: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
-  french:  { ar: 'الفرنسية',  en: 'French',  fr: 'Français' },
-  german:  { ar: 'الألمانية',  en: 'German',  fr: 'Allemand' },
-  spanish: { ar: 'الإسبانية',  en: 'Spanish', fr: 'Espagnol' },
-};
-const LANG_COLORS = { english: '#3b82f6', french: '#8b5cf6', german: '#f59e0b', spanish: '#ec4899' };
+import {
+  TEACHER_SPECIALIZATION_GROUPS,
+  getSpecializationLabel,
+  getSpecializationColor,
+} from '../../constants/teacherSpecializations';
 
 export default function TeacherList() {
   const navigate = useNavigate();
@@ -76,7 +73,7 @@ export default function TeacherList() {
       t.full_name,
       t.phone || '',
       t.email || '',
-      LANG_MAP[t.specialization]?.[language] || t.specialization || '',
+      getSpecializationLabel(t.specialization, language),
       t.hourly_rate || 0,
       t.status === 'active' ? (language === 'en' ? 'Active' : language === 'fr' ? 'Actif' : 'نشط') : (language === 'en' ? 'Inactive' : language === 'fr' ? 'Inactif' : 'غير نشط')
     ]);
@@ -178,10 +175,15 @@ export default function TeacherList() {
           style={{ padding: '0.65rem 1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, color: filterLang ? 'var(--navy)' : 'var(--ink-light)', fontSize: '0.875rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit' }}
         >
           <option value="">{language === 'en' ? 'All Specializations' : language === 'fr' ? 'Toutes les spécialités' : 'كل التخصصات'}</option>
-          <option value="english">{LANG_MAP.english[language]}</option>
-          <option value="french">{LANG_MAP.french[language]}</option>
-          <option value="german">{LANG_MAP.german[language]}</option>
-          <option value="spanish">{LANG_MAP.spanish[language]}</option>
+          {TEACHER_SPECIALIZATION_GROUPS.map(group => (
+            <optgroup key={group.id} label={group.label[language] || group.label.ar}>
+              {group.options.map(opt => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label[language] || opt.label.ar}
+                </option>
+              ))}
+            </optgroup>
+          ))}
         </select>
 
         <select
@@ -211,8 +213,8 @@ export default function TeacherList() {
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.25rem' }}>
           {teachers.map(t => {
-            const langColor = LANG_COLORS[t.specialization] || 'var(--gold)';
-            const specLabel = LANG_MAP[t.specialization]?.[language] || t.specialization || (language === 'en' ? 'General' : language === 'fr' ? 'Général' : 'عام');
+            const langColor = getSpecializationColor(t.specialization);
+            const specLabel = getSpecializationLabel(t.specialization, language);
             return (
               <div
                 key={t.id}

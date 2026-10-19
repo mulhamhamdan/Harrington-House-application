@@ -4,6 +4,7 @@ import { portalClient } from '../../../lib/portalClient';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../../context/ToastContext';
 import { ArrowRight, ArrowLeft, Save, User, Loader2, CheckCircle2 } from 'lucide-react';
+import { TEACHER_SPECIALIZATION_GROUPS } from '../../constants/teacherSpecializations';
 
 function Field({ label, children }) {
   return (
@@ -32,14 +33,10 @@ const TEXT = {
   fullNamePlaceholder: { ar: 'أدخل اسم المعلم الثلاثي', en: 'Enter instructor full name', fr: "Saisir le nom complet de l'enseignant" },
   phone: { ar: 'رقم الهاتف *', en: 'Phone Number *', fr: 'Numéro de téléphone *' },
   email: { ar: 'البريد الإلكتروني', en: 'Email Address', fr: 'Adresse e-mail' },
-  specialization: { ar: 'التخصص / اللغة المدرّسة', en: 'Specialization / Taught Subject', fr: 'Spécialité / Langue enseignée' },
+  specialization: { ar: 'التخصص / المادة المدرّسة', en: 'Specialization / Taught Subject', fr: 'Spécialité / Matière enseignée' },
   hourlyRate: { ar: 'الأجر بالساعة (د.ج)', en: 'Hourly Rate (DZD)', fr: 'Taux horaire (DZD)' },
   teacherStatus: { ar: 'حالة المعلم', en: 'Teacher Status', fr: "Statut de l'enseignant" },
-  
-  langEnglish: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
-  langFrench: { ar: 'الفرنسية', en: 'French', fr: 'Français' },
-  langGerman: { ar: 'الألمانية', en: 'German', fr: 'Allemand' },
-  langSpanish: { ar: 'الإسبانية', en: 'Spanish', fr: 'Espagnol' },
+  customSpecPlaceholder: { ar: 'اكتب التخصص المحدد هنا...', en: 'Type custom specialization...', fr: 'Saisir la spécialité personnalisée...' },
 
   statusActive: { ar: 'نشط', en: 'Active', fr: 'Actif' },
   statusInactive: { ar: 'غير نشط', en: 'Inactive', fr: 'Inactif' },
@@ -62,6 +59,7 @@ export default function AddTeacher() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [customSpec, setCustomSpec] = useState('');
 
   const [form, setForm] = useState({
     full_name: '',
@@ -89,11 +87,15 @@ export default function AddTeacher() {
     setSaving(true);
     setError('');
     try {
+      const finalSpecialization = form.specialization === 'custom_other'
+        ? (customSpec.trim() || 'General')
+        : form.specialization;
+
       const payload = {
         full_name: form.full_name.trim(),
         phone: form.phone.trim(),
         email: form.email.trim() || null,
-        specialization: form.specialization,
+        specialization: finalSpecialization,
         hourly_rate: form.hourly_rate ? parseFloat(form.hourly_rate) : 0,
         status: form.status
       };
@@ -166,11 +168,26 @@ export default function AddTeacher() {
 
             <Field label={t('specialization')}>
               <select value={form.specialization} onChange={e => set('specialization', e.target.value)} style={{ ...INPUT_STYLE, cursor: 'pointer', colorScheme: 'light' }}>
-                <option value="english">{t('langEnglish')}</option>
-                <option value="french">{t('langFrench')}</option>
-                <option value="german">{t('langGerman')}</option>
-                <option value="spanish">{t('langSpanish')}</option>
+                {TEACHER_SPECIALIZATION_GROUPS.map(group => (
+                  <optgroup key={group.id} label={group.label[lang] || group.label.ar}>
+                    {group.options.map(opt => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label[lang] || opt.label.ar}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
               </select>
+              {form.specialization === 'custom_other' && (
+                <input
+                  type="text"
+                  value={customSpec}
+                  onChange={e => setCustomSpec(e.target.value)}
+                  placeholder={t('customSpecPlaceholder')}
+                  style={{ ...INPUT_STYLE, marginTop: 8 }}
+                  required
+                />
+              )}
             </Field>
 
             <Field label={t('hourlyRate')}>
