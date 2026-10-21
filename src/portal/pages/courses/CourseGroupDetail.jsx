@@ -7,7 +7,8 @@ import {
   UserCheck, Edit2, Receipt, Printer, Bell, AlertTriangle, Clock, 
   AlertCircle, CheckCircle2, Phone, CreditCard, Filter,
   ClipboardCheck, Award, FileText, CheckCircle, XCircle, AlertOctagon,
-  Sparkles, Save, ShieldAlert, CheckSquare, RefreshCw
+  Sparkles, Save, ShieldAlert, CheckSquare, RefreshCw,
+  Upload, Image, Eye, Trash2, Mail, MapPin, Download
 } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
 import { DAYS_KEY_MAP } from '../../utils/scheduleConflictEngine';
@@ -19,6 +20,13 @@ import {
   getTardinessStatus
 } from '../../utils/attendanceEngine';
 import CourseCertificateModal from '../../components/courses/CourseCertificateModal';
+import {
+  calculateStudentAge,
+  parseGroupPricing,
+  serializeGroupPricing,
+  resolveStudentPrice
+} from '../../utils/groupPricingEngine';
+import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/studentStorageEngine';
 
 const DAYS_AR = { sunday:'الأحد', monday:'الاثنين', tuesday:'الثلاثاء', wednesday:'الأربعاء', thursday:'الخميس', friday:'الجمعة', saturday:'السبت' };
 const DAYS_ALL = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
@@ -179,6 +187,10 @@ export default function CourseGroupDetail() {
     schedule_slots: [],
     total_sessions: '', location: '',
     min_students: 3, max_students: 15,
+    pricing_mode: 'age_tiered',
+    adult_price: '',
+    child_price: '',
+    age_threshold: 14,
     price: '', currency: 'DZD', status: 'open',
   });
 
@@ -186,6 +198,8 @@ export default function CourseGroupDetail() {
   const [eForm, setEForm] = useState({
     search: '', studentId: null,
     student_name: '', student_phone: '',
+    email: '', address: '',
+    date_of_birth: '',
     guardian_name: '', guardian_phone: '',
     status: 'confirmed',
     payment_status: 'unpaid',
@@ -193,9 +207,13 @@ export default function CourseGroupDetail() {
     payment_due_date: '',
     payment_method: 'cash',
     notes: '',
+    id_card_url: '', id_card_key: '',
   });
   const [studentSuggestions, setStudentSuggestions] = useState([]);
   const [guardianRequired, setGuardianRequired] = useState(false);
+  const [idCardFile, setIdCardFile] = useState(null);
+  const [idCardPreview, setIdCardPreview] = useState('');
+  const [idCardLightbox, setIdCardLightbox] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -477,6 +495,8 @@ export default function CourseGroupDetail() {
       }));
     }
 
+    const currentPricing = parseGroupPricing(group, course);
+
     setEditGroupForm({
       group_name: group.group_name || '',
       teacher_id: group.teacher_id || '',
@@ -490,8 +510,12 @@ export default function CourseGroupDetail() {
       location: group.location || '',
       min_students: group.min_students || 3,
       max_students: group.max_students || 15,
-      price: group.price || '',
-      currency: group.currency || 'DZD',
+      pricing_mode: currentPricing.pricingMode || 'standard',
+      adult_price: currentPricing.adultPrice || group.price || '',
+      child_price: currentPricing.childPrice || group.price || '',
+      age_threshold: currentPricing.ageThreshold || 14,
+      price: currentPricing.adultPrice || group.price || '',
+      currency: currentPricing.currency || group.currency || 'DZD',
       status: group.status || 'open',
     });
     setShowEditGroup(true);
@@ -517,6 +541,19 @@ export default function CourseGroupDetail() {
       const effectiveTime = effectiveSlots[0]?.start_time || editGroupForm.session_time || null;
       const effectiveDuration = parseFloat(effectiveSlots[0]?.duration_hours || editGroupForm.session_duration_hours) || 1.5;
 
+      const isAgeTiered = editGroupForm.pricing_mode === 'age_tiered';
+      const effectiveAdultPrice = parseFloat(isAgeTiered ? (editGroupForm.adult_price || editGroupForm.price) : editGroupForm.price) || 0;
+      const effectiveChildPrice = parseFloat(isAgeTiered ? (editGroupForm.child_price || effectiveAdultPrice) : effectiveAdultPrice) || 0;
+      const effectiveThreshold = parseInt(editGroupForm.age_threshold) || 14;
+
+      const serializedPricing = serializeGroupPricing({
+        pricingMode: editGroupForm.pricing_mode,
+        adultPrice: effectiveAdultPrice,
+        childPrice: effectiveChildPrice,
+        ageThreshold: effectiveThreshold,
+        currency: editGroupForm.currency || 'DZD',
+      });
+
       const payload = {
         group_name: editGroupForm.group_name,
         teacher_id: editGroupForm.teacher_id || null,
@@ -530,7 +567,8 @@ export default function CourseGroupDetail() {
         location: editGroupForm.location || null,
         min_students: parseInt(editGroupForm.min_students) || 3,
         max_students: parseInt(editGroupForm.max_students) || 15,
-        price: parseFloat(editGroupForm.price) || 0,
+        price: effectiveAdultPrice,
+        discount_info: serializedPricing,
         currency: editGroupForm.currency,
         status: editGroupForm.status,
       };
@@ -552,32 +590,45 @@ export default function CourseGroupDetail() {
   async function searchStudents(q) {
     if (!q || q.length < 2) { setStudentSuggestions([]); return; }
     const { data } = await portalClient.database.from('academy_students')
-      .select('id, full_name, phone, guardian_name, guardian_phone')
+      .select('id, full_name, phone, email, address, guardian_name, guardian_phone, date_of_birth, id_card_url, id_card_key')
       .or(`full_name.ilike.%${q}%,phone.ilike.%${q}%`)
       .limit(6);
     setStudentSuggestions(data || []);
   }
 
   function pickStudent(s) {
-    setEForm(prev => ({
-      ...prev,
-      studentId: s.id,
-      student_name: s.full_name || '',
-      student_phone: s.phone || '',
-      // Auto-fill guardian from emergency contact
-      guardian_name: s.guardian_name || '',
-      guardian_phone: s.guardian_phone || '',
-      search: s.full_name,
-    }));
+    const dob = s.date_of_birth || '';
+    const priceRes = resolveStudentPrice(group, course, dob, 'ar');
+    setEForm(prev => {
+      const autoAmount = prev.payment_status === 'paid'
+        ? priceRes.applicablePrice
+        : (prev.payment_status === 'partial' ? Math.round(priceRes.applicablePrice / 2) : 0);
+      return {
+        ...prev,
+        studentId: s.id,
+        student_name: s.full_name || '',
+        student_phone: s.phone || '',
+        email: s.email || '',
+        address: s.address || '',
+        date_of_birth: dob,
+        guardian_name: s.guardian_name || '',
+        guardian_phone: s.guardian_phone || '',
+        search: s.full_name,
+        amount_paid: autoAmount > 0 ? autoAmount : (prev.amount_paid || ''),
+        id_card_url: s.id_card_url || '',
+        id_card_key: s.id_card_key || '',
+      };
+    });
+    // If existing student has an ID card, show preview
+    if (s.id_card_url) setIdCardPreview(s.id_card_url);
     setStudentSuggestions([]);
   }
 
   function openQuickPayModal(enrollment) {
-    const total = parseFloat(group?.price) || 0;
     const currentPaid = parseFloat(enrollment.amount_paid) || 0;
     const currentRem = (enrollment.remaining_balance !== null && enrollment.remaining_balance !== undefined)
       ? parseFloat(enrollment.remaining_balance)
-      : Math.max(0, total - currentPaid);
+      : Math.max(0, (parseFloat(group?.price) || 0) - currentPaid);
 
     setQuickPayStudent(enrollment);
     setQuickPayForm({
@@ -599,8 +650,12 @@ export default function CourseGroupDetail() {
 
     setSavingQuickPay(true);
     try {
-      const totalFee = parseFloat(group?.price) || 0;
       const prevPaid = parseFloat(quickPayStudent.amount_paid) || 0;
+      const prevRem = (quickPayStudent.remaining_balance !== null && quickPayStudent.remaining_balance !== undefined)
+        ? parseFloat(quickPayStudent.remaining_balance)
+        : Math.max(0, (parseFloat(group?.price) || 0) - prevPaid);
+      const totalFee = prevPaid + prevRem || (parseFloat(group?.price) || 0);
+
       const newPaidTotal = prevPaid + payAmt;
       const newRem = Math.max(0, totalFee - newPaidTotal);
       const newStatus = newRem === 0 ? 'paid' : 'partial';
@@ -660,14 +715,25 @@ export default function CourseGroupDetail() {
   async function handleEnroll(e) {
     e.preventDefault();
     if (!eForm.student_name) { alert('يرجى إدخال أو اختيار اسم الطالب'); return; }
+    if (!eForm.date_of_birth) { alert('يرجى إدخال تاريخ ميلاد الطالب لتحديد الفئة العمرية والسعر المناسب للمجموعة'); return; }
     setSaving(true);
     try {
-      const groupPrice = parseFloat(group?.price) || 0;
+      // Upload ID card if a new file was selected
+      let finalIdCardUrl = eForm.id_card_url || '';
+      let finalIdCardKey = eForm.id_card_key || '';
+      if (idCardFile) {
+        const uploadResult = await uploadStudentIdCard(idCardFile, eForm.student_phone || eForm.student_name);
+        finalIdCardUrl = uploadResult.url;
+        finalIdCardKey = uploadResult.key;
+      }
+
+      const studentPriceInfo = resolveStudentPrice(group, course, eForm.date_of_birth, 'ar');
+      const studentPrice = studentPriceInfo.applicablePrice;
       let paidAmount = 0;
       let dueDate = null;
 
       if (eForm.payment_status === 'paid') {
-        paidAmount = parseFloat(eForm.amount_paid) || groupPrice;
+        paidAmount = parseFloat(eForm.amount_paid) || studentPrice;
       } else if (eForm.payment_status === 'partial') {
         paidAmount = parseFloat(eForm.amount_paid) || 0;
         dueDate = eForm.payment_due_date || getDateAfter(7);
@@ -677,7 +743,7 @@ export default function CourseGroupDetail() {
         dueDate = eForm.payment_due_date || (group?.start_date || getDateAfter(7));
       }
 
-      const remainingBalance = Math.max(0, groupPrice - paidAmount);
+      const remainingBalance = Math.max(0, studentPrice - paidAmount);
       const receiptNo = paidAmount > 0 ? `REC-${Date.now().toString().slice(-6)}` : null;
 
       let assignedStudentId = eForm.studentId || null;
@@ -685,7 +751,7 @@ export default function CourseGroupDetail() {
         try {
           const { data: existingStudent } = await portalClient.database
             .from('academy_students')
-            .select('id')
+            .select('id, date_of_birth')
             .eq('phone', eForm.student_phone)
             .maybeSingle();
           if (existingStudent?.id) {
@@ -696,8 +762,13 @@ export default function CourseGroupDetail() {
               .insert([{
                 student_name: eForm.student_name,
                 phone: eForm.student_phone,
+                email: eForm.email || null,
+                address: eForm.address || null,
+                date_of_birth: eForm.date_of_birth || null,
                 guardian_name: eForm.guardian_name || null,
                 guardian_phone: eForm.guardian_phone || null,
+                id_card_url: finalIdCardUrl || null,
+                id_card_key: finalIdCardKey || null,
                 target_language: course?.teaching_language || 'english',
                 level: course?.level || 'A1',
                 status: 'active',
@@ -710,6 +781,25 @@ export default function CourseGroupDetail() {
           console.warn('Sync student error:', syncErr);
         }
       }
+
+      // If existing student, update date_of_birth, email, address, id_card if provided
+      if (assignedStudentId) {
+        try {
+          const updateFields = { date_of_birth: eForm.date_of_birth || undefined };
+          if (eForm.email) updateFields.email = eForm.email;
+          if (eForm.address) updateFields.address = eForm.address;
+          if (finalIdCardUrl) { updateFields.id_card_url = finalIdCardUrl; updateFields.id_card_key = finalIdCardKey; }
+          await portalClient.database
+            .from('academy_students')
+            .update(updateFields)
+            .eq('id', assignedStudentId);
+        } catch (uErr) {
+          console.warn('Update student error:', uErr);
+        }
+      }
+
+      const tierNote = `[فئة السعر: ${studentPriceInfo.tierLabel} - ${studentPrice.toLocaleString()} ${group?.currency || 'د.ج'}]`;
+      const combinedNotes = eForm.notes ? `${tierNote} ${eForm.notes}` : tierNote;
 
       const payload = {
         group_id: gid,
@@ -724,7 +814,7 @@ export default function CourseGroupDetail() {
         amount_paid: paidAmount,
         remaining_balance: remainingBalance,
         receipt_number: receiptNo,
-        notes: eForm.notes,
+        notes: combinedNotes,
         enrolled_by: profile?.full_name || 'موظف',
       };
       const { error } = await portalClient.database.from('course_enrollments').insert([payload]);
@@ -735,15 +825,15 @@ export default function CourseGroupDetail() {
         try {
           await portalClient.database.from('academy_payments').insert([{
             receipt_number: receiptNo,
-            student_id: eForm.studentId || null,
+            student_id: assignedStudentId,
             student_name: eForm.student_name,
             student_phone: eForm.student_phone,
             course_name: `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
-            total_fee: groupPrice,
+            total_fee: studentPrice,
             amount_paid: paidAmount,
             remaining_balance: remainingBalance,
             payment_method: eForm.payment_method || 'cash',
-            notes: `تسجيل في المجموعة: ${group?.group_name || ''}. ${eForm.notes || ''}`.trim(),
+            notes: `تسجيل في المجموعة: ${group?.group_name || ''} (${studentPriceInfo.tierLabel}). ${eForm.notes || ''}`.trim(),
             received_by: profile?.full_name || 'موظف الاستقبال',
           }]);
         } catch (payErr) {
@@ -759,10 +849,14 @@ export default function CourseGroupDetail() {
       setShowEnrollModal(false);
       setEForm({ 
         search:'', studentId:null, student_name:'', student_phone:'', 
-        guardian_name:'', guardian_phone:'', status:'confirmed', 
+        email:'', address:'',
+        date_of_birth:'', guardian_name:'', guardian_phone:'', status:'confirmed', 
         payment_status:'unpaid', amount_paid:'', payment_due_date:'', 
-        payment_method:'cash', notes:'' 
+        payment_method:'cash', notes:'',
+        id_card_url:'', id_card_key:'',
       });
+      setIdCardFile(null);
+      setIdCardPreview('');
 
       // If payment was made, open printable receipt immediately!
       if (paidAmount > 0) {
@@ -771,7 +865,7 @@ export default function CourseGroupDetail() {
           student_name: eForm.student_name,
           student_phone: eForm.student_phone,
           course_name: `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
-          total_fee: groupPrice,
+          total_fee: studentPrice,
           amount_paid: paidAmount,
           remaining_balance: remainingBalance,
           payment_method: eForm.payment_method || 'cash',
@@ -858,7 +952,16 @@ export default function CourseGroupDetail() {
             { label: 'مدة الحصة', val: `${group.session_duration_hours} ساعة` },
             { label: 'عدد الحصص', val: group.total_sessions || '—' },
             { label: 'إجمالي الساعات', val: totalHours > 0 ? `${totalHours} ساعة` : '—' },
-            { label: 'السعر', val: group.price > 0 ? `${parseFloat(group.price).toLocaleString()} ${group.currency}` : 'مجاني' },
+            { 
+              label: 'السعر', 
+              val: (() => {
+                const grpPricing = parseGroupPricing(group, course);
+                if (grpPricing.pricingMode === 'age_tiered') {
+                  return `🧒 ${grpPricing.childPrice.toLocaleString()} (< ${grpPricing.ageThreshold}) / 🧑 ${grpPricing.adultPrice.toLocaleString()} (≥ ${grpPricing.ageThreshold}) ${group.currency || 'د.ج'}`;
+                }
+                return group.price > 0 ? `${parseFloat(group.price).toLocaleString()} ${group.currency || 'د.ج'}` : 'مجاني';
+              })()
+            },
             { label: 'رسوم التسجيل', val: group.registration_fee > 0 ? `${parseFloat(group.registration_fee).toLocaleString()} ${group.currency}` : '—' },
           ].map(({ label, val }) => (
             <div key={label} style={{ background: 'var(--cream)', borderRadius: 8, padding: '0.6rem 0.85rem' }}>
@@ -1156,7 +1259,7 @@ export default function CourseGroupDetail() {
                                       student_name: e.student_name,
                                       student_phone: e.student_phone,
                                       course_name: `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
-                                      total_fee: group.price,
+                                      total_fee: ((parseFloat(e.amount_paid) || 0) + (parseFloat(e.remaining_balance) || 0)) || group.price,
                                       amount_paid: e.amount_paid || group.price,
                                       remaining_balance: e.remaining_balance || 0,
                                       payment_method: 'نقداً / مسجل مسبقاً',
@@ -1776,15 +1879,157 @@ export default function CourseGroupDetail() {
               <div style={{ height: 1, background: 'var(--border)', margin: '0.25rem 0' }} />
               <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--ink-light)', fontWeight: 600 }}>— أو أدخل بيانات يدوياً —</p>
 
-              <div style={{ display: 'flex', gap: 10 }}>
-                <div style={{ flex: 1 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: 10 }}>
+                <div>
                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>اسم الطالب *</label>
                   <input required style={IS} value={eForm.student_name} onChange={e => setEForm(p => ({ ...p, student_name: e.target.value }))} />
                 </div>
-                <div style={{ flex: 1 }}>
+                <div>
                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>رقم الهاتف</label>
                   <input style={{ ...IS, direction: 'ltr' }} value={eForm.student_phone} onChange={e => setEForm(p => ({ ...p, student_phone: e.target.value }))} />
                 </div>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>تاريخ الميلاد *</label>
+                  <input
+                    type="date"
+                    required
+                    style={{ ...IS, direction: 'ltr' }}
+                    value={eForm.date_of_birth}
+                    onChange={e => {
+                      const newDob = e.target.value;
+                      const resolved = resolveStudentPrice(group, course, newDob, 'ar');
+                      setEForm(p => ({
+                        ...p,
+                        date_of_birth: newDob,
+                        amount_paid: p.payment_status === 'paid' ? resolved.applicablePrice : p.amount_paid,
+                      }));
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Age & Dynamic Tier Status Badge */}
+              {(() => {
+                const grpPricing = parseGroupPricing(group, course);
+                const priceInfo = resolveStudentPrice(group, course, eForm.date_of_birth, 'ar');
+                if (grpPricing.pricingMode === 'age_tiered') {
+                  const hasDob = Boolean(eForm.date_of_birth && priceInfo.age !== null);
+                  return (
+                    <div style={{
+                      background: hasDob ? (priceInfo.isChild ? 'rgba(59,130,246,0.08)' : 'rgba(16,185,129,0.08)') : 'rgba(245,158,11,0.08)',
+                      border: `1px solid ${hasDob ? (priceInfo.isChild ? 'rgba(59,130,246,0.3)' : 'rgba(16,185,129,0.3)') : 'rgba(245,158,11,0.3)'}`,
+                      borderRadius: 10,
+                      padding: '0.65rem 0.85rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontSize: '1.3rem' }}>{priceInfo.isChild ? '🧒' : (hasDob ? '🧑' : '📅')}</span>
+                        <div>
+                          <div style={{ fontWeight: 800, fontSize: '0.82rem', color: 'var(--navy)' }}>
+                            {priceInfo.badgeText}
+                          </div>
+                          <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                            {hasDob
+                              ? `العمر المحسوب: ${priceInfo.age} سنة (الحد الفاصل: ${grpPricing.ageThreshold} سنة)`
+                              : `الرجاء إدخال تاريخ ميلاد الطالب لتحديد السعر تلقائياً (الحد الفاصل: ${grpPricing.ageThreshold} سنة)`}
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'left', flexShrink: 0 }}>
+                        <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)', display: 'block' }}>السعر المستحق</span>
+                        <strong style={{ fontSize: '1.05rem', color: 'var(--navy)' }}>
+                          {priceInfo.applicablePrice.toLocaleString()} {group?.currency || 'د.ج'}
+                        </strong>
+                      </div>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
+
+              {/* ── Email & Address ── */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>البريد الإلكتروني</label>
+                  <div style={{ position: 'relative' }}>
+                    <Mail size={13} style={{ position: 'absolute', right: 9, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)' }} />
+                    <input
+                      type="email"
+                      style={{ ...IS, paddingRight: '2rem', direction: 'ltr' }}
+                      placeholder="example@email.com"
+                      value={eForm.email}
+                      onChange={e => setEForm(p => ({ ...p, email: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>عنوان السكن</label>
+                  <div style={{ position: 'relative' }}>
+                    <MapPin size={13} style={{ position: 'absolute', right: 9, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)' }} />
+                    <input
+                      type="text"
+                      style={{ ...IS, paddingRight: '2rem' }}
+                      placeholder="المدينة، الحي..."
+                      value={eForm.address}
+                      onChange={e => setEForm(p => ({ ...p, address: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* ── ID Card Upload ── */}
+              <div style={{ background: 'rgba(196,149,42,0.05)', border: '1px dashed rgba(196,149,42,0.4)', borderRadius: 10, padding: '0.9rem' }}>
+                <p style={{ margin: '0 0 0.6rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Image size={14} /> صورة بطاقة الهوية (اختياري)
+                </p>
+                {idCardPreview ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    {isPdfUrl(idCardPreview) ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '0.5rem 0.85rem' }}>
+                        <FileText size={20} color="#ef4444" />
+                        <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--ink)' }}>ملف PDF مرفوع</span>
+                      </div>
+                    ) : (
+                      <img
+                        src={idCardPreview}
+                        alt="بطاقة الهوية"
+                        style={{ width: 90, height: 60, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border)', cursor: 'pointer' }}
+                        onClick={() => setIdCardLightbox(true)}
+                      />
+                    )}
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button type="button" onClick={() => setIdCardLightbox(true)}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 6, background: 'var(--cream)', border: '1px solid var(--border)', fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit' }}>
+                        <Eye size={12} /> معاينة
+                      </button>
+                      <button type="button" onClick={() => { setIdCardFile(null); setIdCardPreview(''); setEForm(p => ({ ...p, id_card_url: '', id_card_key: '' })); }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 6, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#ef4444', fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit' }}>
+                        <Trash2 size={12} /> حذف
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', padding: '0.5rem', borderRadius: 7, background: 'var(--cream)', border: '1px solid var(--border)', width: 'fit-content' }}>
+                    <Upload size={14} color="var(--ink-muted)" />
+                    <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>اختر صورة أو ملف PDF</span>
+                    <input type="file" accept="image/*,.pdf" style={{ display: 'none' }}
+                      onChange={async e => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        setIdCardFile(f);
+                        if (!isPdfUrl(f.name)) {
+                          const preview = await fileToBase64(f);
+                          setIdCardPreview(preview);
+                        } else {
+                          setIdCardPreview('pdf:' + f.name);
+                        }
+                      }}
+                    />
+                  </label>
+                )}
               </div>
 
               {/* Guardian (auto-filled or required for school support) */}
@@ -1829,10 +2074,12 @@ export default function CourseGroupDetail() {
                     value={eForm.payment_status} 
                     onChange={e => {
                       const val = e.target.value;
+                      const resolved = resolveStudentPrice(group, course, eForm.date_of_birth, 'ar');
+                      const basePrice = resolved.applicablePrice;
                       setEForm(p => ({ 
                         ...p, 
                         payment_status: val,
-                        amount_paid: val === 'paid' ? (group?.price || '') : (val === 'partial' ? (Math.round((group?.price || 0) / 2) || '') : 0),
+                        amount_paid: val === 'paid' ? basePrice : (val === 'partial' ? (Math.round(basePrice / 2) || '') : 0),
                         payment_due_date: val === 'paid' ? '' : (p.payment_due_date || group?.start_date || getDateAfter(7)),
                       }));
                     }}
@@ -1845,144 +2092,150 @@ export default function CourseGroupDetail() {
               </div>
 
               {/* ── EXPANDED PAYMENT & DEFERRED DUE DATE SECTION ── */}
-              <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.85rem', border: '1px solid var(--border)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <DollarSign size={14} color="var(--gold)" />
-                    تفاصيل الرسوم والدفع (سعر المجموعة: {parseFloat(group?.price || 0).toLocaleString()} د.ج)
-                  </span>
-                </div>
-
-                {/* If Paid Full */}
-                {eForm.payment_status === 'paid' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div style={{ display: 'flex', gap: 10 }}>
-                      <div style={{ flex: 1 }}>
-                        <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>المبلغ المدفوع (د.ج) *</label>
-                        <input
-                          type="number"
-                          min={0}
-                          style={IS}
-                          value={eForm.amount_paid}
-                          onChange={e => setEForm(p => ({ ...p, amount_paid: e.target.value }))}
-                        />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>طريقة الدفع</label>
-                        <select
-                          style={IS}
-                          value={eForm.payment_method}
-                          onChange={e => setEForm(p => ({ ...p, payment_method: e.target.value }))}
-                        >
-                          <option value="cash">نقداً (Cash)</option>
-                          <option value="bank_transfer">تحويل بنكي / CCP</option>
-                          <option value="card">بطاقة دفع</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div style={{ fontSize: '0.75rem', color: '#16a34a', display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                      <Receipt size={14} /> سيتم إصدار وصل قبض رسمي فوراً بتأكيد التسجيل مع إمكانية الطباعة مباشرة.
-                    </div>
-                  </div>
-                )}
-
-                {/* If Partial Payment */}
-                {eForm.payment_status === 'partial' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div style={{ display: 'flex', gap: 10 }}>
-                      <div style={{ flex: 1 }}>
-                        <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>المدفوع حالياً (د.ج) *</label>
-                        <input
-                          type="number"
-                          min={1}
-                          max={parseFloat(group?.price || 0)}
-                          style={IS}
-                          value={eForm.amount_paid}
-                          onChange={e => setEForm(p => ({ ...p, amount_paid: e.target.value }))}
-                        />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>طريقة الدفع</label>
-                        <select
-                          style={IS}
-                          value={eForm.payment_method}
-                          onChange={e => setEForm(p => ({ ...p, payment_method: e.target.value }))}
-                        >
-                          <option value="cash">نقداً (Cash)</option>
-                          <option value="bank_transfer">تحويل بنكي / CCP</option>
-                          <option value="card">بطاقة دفع</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', background: 'var(--white)', padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: '0.78rem' }}>
-                      <span style={{ color: 'var(--ink-muted)' }}>المبلغ المتبقي المستحق:</span>
-                      <strong style={{ color: '#ef4444' }}>
-                        {Math.max(0, (parseFloat(group?.price || 0) - (parseFloat(eForm.amount_paid) || 0))).toLocaleString()} د.ج
-                      </strong>
-                    </div>
-
-                    <div>
-                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>
-                        موعد استحقاق المبلغ المتبقي (برمجة المنبه) *
-                      </label>
-                      <input
-                        type="date"
-                        required
-                        style={{ ...IS, direction: 'ltr' }}
-                        value={eForm.payment_due_date}
-                        onChange={e => setEForm(p => ({ ...p, payment_due_date: e.target.value }))}
-                      />
-                      <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-                        <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(7) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوع</button>
-                        <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(14) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوعين</button>
-                        {group?.start_date && (
-                          <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: group.start_date }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>أول يوم بالدورة</button>
-                        )}
-                        <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(30) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ شهر</button>
-                      </div>
-                    </div>
-
-                    <div style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                      <Receipt size={14} color="var(--gold)" />
-                      سيتم إصدار وصل بالمبلغ المدفوع حالياً، مع تفعيل منبه تلقائي لمتابعة المبلغ المتبقي في التاريخ المحدد.
-                    </div>
-                  </div>
-                )}
-
-                {/* If Unpaid (Deferred Payment) */}
-                {eForm.payment_status === 'unpaid' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div>
-                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>
-                        تاريخ الدفع المتفق عليه (تاريخ الاستحقاق والمنبه) *
-                      </label>
-                      <input
-                        type="date"
-                        required
-                        style={{ ...IS, direction: 'ltr' }}
-                        value={eForm.payment_due_date}
-                        onChange={e => setEForm(p => ({ ...p, payment_due_date: e.target.value }))}
-                      />
-                      <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-                        <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(7) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوع</button>
-                        <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(14) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوعين</button>
-                        {group?.start_date && (
-                          <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: group.start_date }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>أول يوم بالدورة</button>
-                        )}
-                        <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(30) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ شهر</button>
-                      </div>
-                    </div>
-
-                    <div style={{ background: 'rgba(217, 119, 6, 0.08)', border: '1px solid rgba(217, 119, 6, 0.25)', borderRadius: 8, padding: '0.5rem 0.75rem', fontSize: '0.74rem', color: '#b45309', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Bell size={15} color="#d97706" style={{ flexShrink: 0 }} />
-                      <span>
-                        <strong>الدفعة مؤجلة:</strong> لن يتم إصدار وصل قبض الآن، وسيتم برمجة منبه تلقائي لتنبيه الإدارة ومتابعة الطالب عند حلول الموعد.
+              {(() => {
+                const resolved = resolveStudentPrice(group, course, eForm.date_of_birth, 'ar');
+                const targetStudentPrice = resolved.applicablePrice;
+                return (
+                  <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.85rem', border: '1px solid var(--border)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                      <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <DollarSign size={14} color="var(--gold)" />
+                        تفاصيل الرسوم والدفع (سعر المجموعة للطالب: {targetStudentPrice.toLocaleString()} {group?.currency || 'د.ج'})
                       </span>
                     </div>
+
+                    {/* If Paid Full */}
+                    {eForm.payment_status === 'paid' && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <div style={{ display: 'flex', gap: 10 }}>
+                          <div style={{ flex: 1 }}>
+                            <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>المبلغ المدفوع (د.ج) *</label>
+                            <input
+                              type="number"
+                              min={0}
+                              style={IS}
+                              value={eForm.amount_paid}
+                              onChange={e => setEForm(p => ({ ...p, amount_paid: e.target.value }))}
+                            />
+                          </div>
+                          <div style={{ flex: 1 }}>
+                            <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>طريقة الدفع</label>
+                            <select
+                              style={IS}
+                              value={eForm.payment_method}
+                              onChange={e => setEForm(p => ({ ...p, payment_method: e.target.value }))}
+                            >
+                              <option value="cash">نقداً (Cash)</option>
+                              <option value="bank_transfer">تحويل بنكي / CCP</option>
+                              <option value="card">بطاقة دفع</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div style={{ fontSize: '0.75rem', color: '#16a34a', display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                          <Receipt size={14} /> سيتم إصدار وصل قبض رسمي فوراً بتأكيد التسجيل مع إمكانية الطباعة مباشرة.
+                        </div>
+                      </div>
+                    )}
+
+                    {/* If Partial Payment */}
+                    {eForm.payment_status === 'partial' && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <div style={{ display: 'flex', gap: 10 }}>
+                          <div style={{ flex: 1 }}>
+                            <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>المدفوع حالياً (د.ج) *</label>
+                            <input
+                              type="number"
+                              min={1}
+                              max={targetStudentPrice}
+                              style={IS}
+                              value={eForm.amount_paid}
+                              onChange={e => setEForm(p => ({ ...p, amount_paid: e.target.value }))}
+                            />
+                          </div>
+                          <div style={{ flex: 1 }}>
+                            <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>طريقة الدفع</label>
+                            <select
+                              style={IS}
+                              value={eForm.payment_method}
+                              onChange={e => setEForm(p => ({ ...p, payment_method: e.target.value }))}
+                            >
+                              <option value="cash">نقداً (Cash)</option>
+                              <option value="bank_transfer">تحويل بنكي / CCP</option>
+                              <option value="card">بطاقة دفع</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', background: 'var(--white)', padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: '0.78rem' }}>
+                          <span style={{ color: 'var(--ink-muted)' }}>المبلغ المتبقي المستحق:</span>
+                          <strong style={{ color: '#ef4444' }}>
+                            {Math.max(0, (targetStudentPrice - (parseFloat(eForm.amount_paid) || 0))).toLocaleString()} {group?.currency || 'د.ج'}
+                          </strong>
+                        </div>
+
+                        <div>
+                          <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>
+                            موعد استحقاق المبلغ المتبقي (برمجة المنبه) *
+                          </label>
+                          <input
+                            type="date"
+                            required
+                            style={{ ...IS, direction: 'ltr' }}
+                            value={eForm.payment_due_date}
+                            onChange={e => setEForm(p => ({ ...p, payment_due_date: e.target.value }))}
+                          />
+                          <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                            <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(7) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوع</button>
+                            <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(14) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوعين</button>
+                            {group?.start_date && (
+                              <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: group.start_date }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>أول يوم بالدورة</button>
+                            )}
+                            <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(30) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ شهر</button>
+                          </div>
+                        </div>
+
+                        <div style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                          <Receipt size={14} color="var(--gold)" />
+                          سيتم إصدار وصل بالمبلغ المدفوع حالياً، مع تفعيل منبه تلقائي لمتابعة المبلغ المتبقي في التاريخ المحدد.
+                        </div>
+                      </div>
+                    )}
+
+                    {/* If Unpaid (Deferred Payment) */}
+                    {eForm.payment_status === 'unpaid' && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <div>
+                          <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>
+                            تاريخ الدفع المتفق عليه (تاريخ الاستحقاق والمنبه) *
+                          </label>
+                          <input
+                            type="date"
+                            required
+                            style={{ ...IS, direction: 'ltr' }}
+                            value={eForm.payment_due_date}
+                            onChange={e => setEForm(p => ({ ...p, payment_due_date: e.target.value }))}
+                          />
+                          <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                            <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(7) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوع</button>
+                            <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(14) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوعين</button>
+                            {group?.start_date && (
+                              <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: group.start_date }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>أول يوم بالدورة</button>
+                            )}
+                            <button type="button" onClick={() => setEForm(p => ({ ...p, payment_due_date: getDateAfter(30) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ شهر</button>
+                          </div>
+                        </div>
+
+                        <div style={{ background: 'rgba(217, 119, 6, 0.08)', border: '1px solid rgba(217, 119, 6, 0.25)', borderRadius: 8, padding: '0.5rem 0.75rem', fontSize: '0.74rem', color: '#b45309', display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <Bell size={15} color="#d97706" style={{ flexShrink: 0 }} />
+                          <span>
+                            <strong>الدفعة مؤجلة:</strong> لن يتم إصدار وصل قبض الآن، وسيتم برمجة منبه تلقائي لتنبيه الإدارة ومتابعة الطالب عند حلول الموعد.
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+                );
+              })()}
 
               <div>
                 <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>ملاحظات</label>
@@ -1997,6 +2250,27 @@ export default function CourseGroupDetail() {
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {/* ── ID CARD LIGHTBOX (in-enrollment preview) ── */}
+      {idCardLightbox && idCardPreview && !isPdfUrl(idCardPreview) && (
+        <div
+          onClick={() => setIdCardLightbox(false)}
+          style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', cursor: 'zoom-out' }}
+        >
+          <img
+            src={idCardPreview}
+            alt="بطاقة الهوية - معاينة"
+            style={{ maxWidth: '90vw', maxHeight: '90vh', objectFit: 'contain', borderRadius: 10, boxShadow: '0 8px 40px rgba(0,0,0,0.6)' }}
+            onClick={ev => ev.stopPropagation()}
+          />
+          <button
+            onClick={() => setIdCardLightbox(false)}
+            style={{ position: 'absolute', top: 16, right: 16, background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: '50%', width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff' }}
+          >
+            <X size={18} />
+          </button>
         </div>
       )}
 
@@ -2089,15 +2363,110 @@ export default function CourseGroupDetail() {
                 />
               </div>
 
-              <div style={{ display: 'flex', gap: 12 }}>
-                <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>السعر (د.ج)</label>
-                  <input type="number" min={0} style={IS} value={editGroupForm.price} onChange={e => setEditGroupForm(p => ({ ...p, price: e.target.value }))} />
+              {/* Pricing Mode Selection */}
+              <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.85rem', border: '1px solid var(--border)' }}>
+                <label style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--navy)', display: 'block', marginBottom: 8 }}>
+                  نظام تسعير المجموعة
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+                  <label style={{
+                    display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
+                    borderRadius: 8, border: `1.5px solid ${editGroupForm.pricing_mode === 'age_tiered' ? 'var(--gold)' : 'var(--border)'}`,
+                    background: editGroupForm.pricing_mode === 'age_tiered' ? 'rgba(196,149,42,0.08)' : '#fff',
+                    cursor: 'pointer', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)'
+                  }}>
+                    <input
+                      type="radio"
+                      name="edit_grp_pricing_mode"
+                      value="age_tiered"
+                      checked={editGroupForm.pricing_mode === 'age_tiered'}
+                      onChange={() => setEditGroupForm(p => ({ ...p, pricing_mode: 'age_tiered' }))}
+                    />
+                    <span>تسعير مرن حسب الفئات العمرية</span>
+                  </label>
+                  <label style={{
+                    display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
+                    borderRadius: 8, border: `1.5px solid ${editGroupForm.pricing_mode === 'standard' ? 'var(--gold)' : 'var(--border)'}`,
+                    background: editGroupForm.pricing_mode === 'standard' ? 'rgba(196,149,42,0.08)' : '#fff',
+                    cursor: 'pointer', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)'
+                  }}>
+                    <input
+                      type="radio"
+                      name="edit_grp_pricing_mode"
+                      value="standard"
+                      checked={editGroupForm.pricing_mode === 'standard'}
+                      onChange={() => setEditGroupForm(p => ({ ...p, pricing_mode: 'standard' }))}
+                    />
+                    <span>سعر موحد لجميع الأعمار</span>
+                  </label>
                 </div>
-                <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>الحد الأقصى للطلاب</label>
-                  <input type="number" min={1} style={IS} value={editGroupForm.max_students} onChange={e => setEditGroupForm(p => ({ ...p, max_students: e.target.value }))} />
-                </div>
+
+                {editGroupForm.pricing_mode === 'age_tiered' ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1.1fr 0.9fr', gap: 8 }}>
+                    <div>
+                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>
+                        🧒 سعر الصغار (&lt; {editGroupForm.age_threshold || 14} سنة)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        style={{ ...IS, background: '#fff' }}
+                        value={editGroupForm.child_price}
+                        onChange={e => setEditGroupForm(p => ({ ...p, child_price: e.target.value }))}
+                        placeholder="12000"
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>
+                        🧑 سعر الكبار (≥ {editGroupForm.age_threshold || 14} سنة)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        style={{ ...IS, background: '#fff' }}
+                        value={editGroupForm.adult_price}
+                        onChange={e => {
+                          const val = e.target.value;
+                          setEditGroupForm(p => ({ ...p, adult_price: val, price: val }));
+                        }}
+                        placeholder="15000"
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>
+                        الحد الفاصل (سنة)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={100}
+                        style={{ ...IS, background: '#fff' }}
+                        value={editGroupForm.age_threshold}
+                        onChange={e => setEditGroupForm(p => ({ ...p, age_threshold: e.target.value }))}
+                        placeholder="14"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>
+                      السعر الموحد لجميع الطلاب (د.ج) *
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      style={{ ...IS, background: '#fff' }}
+                      value={editGroupForm.price}
+                      onChange={e => setEditGroupForm(p => ({ ...p, price: e.target.value, adult_price: e.target.value, child_price: e.target.value }))}
+                      placeholder="15000"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>الحد الأقصى للطلاب</label>
+                <input type="number" min={1} style={IS} value={editGroupForm.max_students} onChange={e => setEditGroupForm(p => ({ ...p, max_students: e.target.value }))} />
               </div>
 
               <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
@@ -2112,83 +2481,90 @@ export default function CourseGroupDetail() {
       )}
 
       {/* ── QUICK PAY MODAL (للدفعات المؤجلة أو المتبقية) ── */}
-      {quickPayStudent && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1050, background: 'rgba(0,19,38,0.5)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div style={{ background: 'var(--white)', borderRadius: 16, width: '100%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'rgba(22,163,74,0.1)', color: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Receipt size={18} />
-                </div>
-                <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.1rem' }}>تسجيل دفعة وسند قبض</h3>
-              </div>
-              <button onClick={() => setQuickPayStudent(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
-            </div>
+      {quickPayStudent && (() => {
+        const qpPaid = parseFloat(quickPayStudent.amount_paid) || 0;
+        const qpRem = (quickPayStudent.remaining_balance !== null && quickPayStudent.remaining_balance !== undefined)
+          ? parseFloat(quickPayStudent.remaining_balance)
+          : Math.max(0, (parseFloat(group?.price) || 0) - qpPaid);
+        const qpTotalFee = qpPaid + qpRem || (parseFloat(group?.price) || 0);
 
-            {/* Student & Balance Info */}
-            <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.85rem 1rem', marginBottom: '1rem', border: '1px solid var(--border)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>الطالب:</span>
-                <strong style={{ color: 'var(--navy)', fontSize: '0.9rem' }}>{quickPayStudent.student_name}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>المجموعة:</span>
-                <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{group?.group_name} ({parseFloat(group?.price || 0).toLocaleString()} د.ج)</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed var(--border)', paddingTop: 6, marginTop: 4 }}>
-                <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>المدفوع سابقاً:</span>
-                <span style={{ color: '#16a34a', fontWeight: 700 }}>{parseFloat(quickPayStudent.amount_paid || 0).toLocaleString()} د.ج</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 3 }}>
-                <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>المبلغ المتبقي حالياً:</span>
-                <strong style={{ color: '#ef4444', fontSize: '0.95rem' }}>
-                  {Math.max(0, (parseFloat(group?.price || 0) - (parseFloat(quickPayStudent.amount_paid) || 0))).toLocaleString()} د.ج
-                </strong>
-              </div>
-            </div>
-
-            <form onSubmit={handleQuickPaySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المبلغ المدفوع الآن (د.ج) *</label>
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  max={Math.max(1, (parseFloat(group?.price || 0) - (parseFloat(quickPayStudent.amount_paid) || 0)))}
-                  style={IS}
-                  value={quickPayForm.amount_paid}
-                  onChange={e => setQuickPayForm(p => ({ ...p, amount_paid: e.target.value }))}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>طريقة الدفع</label>
-                <select style={IS} value={quickPayForm.payment_method} onChange={e => setQuickPayForm(p => ({ ...p, payment_method: e.target.value }))}>
-                  <option value="cash">نقداً (Cash)</option>
-                  <option value="bank_transfer">تحويل بنكي / CCP</option>
-                  <option value="card">بطاقة دفع</option>
-                </select>
-              </div>
-
-              {/* If paying less than full balance, allow setting new due date */}
-              {parseFloat(quickPayForm.amount_paid || 0) < (parseFloat(group?.price || 0) - (parseFloat(quickPayStudent.amount_paid) || 0)) && (
-                <div>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
-                    تاريخ استحقاق المبلغ المتبقي الجديد (تحديث المنبه)
-                  </label>
-                  <input
-                    type="date"
-                    style={{ ...IS, direction: 'ltr' }}
-                    value={quickPayForm.new_due_date || quickPayStudent.payment_due_date || ''}
-                    onChange={e => setQuickPayForm(p => ({ ...p, new_due_date: e.target.value }))}
-                  />
-                  <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-                    <button type="button" onClick={() => setQuickPayForm(p => ({ ...p, new_due_date: getDateAfter(7) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوع</button>
-                    <button type="button" onClick={() => setQuickPayForm(p => ({ ...p, new_due_date: getDateAfter(14) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوعين</button>
-                    <button type="button" onClick={() => setQuickPayForm(p => ({ ...p, new_due_date: getDateAfter(30) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ شهر</button>
+        return (
+          <div style={{ position: 'fixed', inset: 0, zIndex: 1050, background: 'rgba(0,19,38,0.5)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+            <div style={{ background: 'var(--white)', borderRadius: 16, width: '100%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'rgba(22,163,74,0.1)', color: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Receipt size={18} />
                   </div>
+                  <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.1rem' }}>تسجيل دفعة وسند قبض</h3>
                 </div>
-              )}
+                <button onClick={() => setQuickPayStudent(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
+              </div>
+
+              {/* Student & Balance Info */}
+              <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.85rem 1rem', marginBottom: '1rem', border: '1px solid var(--border)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>الطالب:</span>
+                  <strong style={{ color: 'var(--navy)', fontSize: '0.9rem' }}>{quickPayStudent.student_name}</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>المجموعة:</span>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{group?.group_name} ({qpTotalFee.toLocaleString()} {group?.currency || 'د.ج'})</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed var(--border)', paddingTop: 6, marginTop: 4 }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>المدفوع سابقاً:</span>
+                  <span style={{ color: '#16a34a', fontWeight: 700 }}>{qpPaid.toLocaleString()} {group?.currency || 'د.ج'}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 3 }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>المبلغ المتبقي حالياً:</span>
+                  <strong style={{ color: '#ef4444', fontSize: '0.95rem' }}>
+                    {qpRem.toLocaleString()} {group?.currency || 'د.ج'}
+                  </strong>
+                </div>
+              </div>
+
+              <form onSubmit={handleQuickPaySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المبلغ المدفوع الآن (د.ج) *</label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    max={Math.max(1, qpRem)}
+                    style={IS}
+                    value={quickPayForm.amount_paid}
+                    onChange={e => setQuickPayForm(p => ({ ...p, amount_paid: e.target.value }))}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>طريقة الدفع</label>
+                  <select style={IS} value={quickPayForm.payment_method} onChange={e => setQuickPayForm(p => ({ ...p, payment_method: e.target.value }))}>
+                    <option value="cash">نقداً (Cash)</option>
+                    <option value="bank_transfer">تحويل بنكي / CCP</option>
+                    <option value="card">بطاقة دفع</option>
+                  </select>
+                </div>
+
+                {/* If paying less than full balance, allow setting new due date */}
+                {parseFloat(quickPayForm.amount_paid || 0) < qpRem && (
+                  <div>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                      تاريخ استحقاق المبلغ المتبقي الجديد (تحديث المنبه)
+                    </label>
+                    <input
+                      type="date"
+                      style={{ ...IS, direction: 'ltr' }}
+                      value={quickPayForm.new_due_date || quickPayStudent.payment_due_date || ''}
+                      onChange={e => setQuickPayForm(p => ({ ...p, new_due_date: e.target.value }))}
+                    />
+                    <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                      <button type="button" onClick={() => setQuickPayForm(p => ({ ...p, new_due_date: getDateAfter(7) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوع</button>
+                      <button type="button" onClick={() => setQuickPayForm(p => ({ ...p, new_due_date: getDateAfter(14) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ أسبوعين</button>
+                      <button type="button" onClick={() => setQuickPayForm(p => ({ ...p, new_due_date: getDateAfter(30) }))} style={{ padding: '2px 8px', borderRadius: 4, border: '1px solid var(--border)', background: '#fff', fontSize: '0.7rem', cursor: 'pointer' }}>+ شهر</button>
+                    </div>
+                  </div>
+                )}
 
               <div>
                 <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>ملاحظات الدفعة</label>
@@ -2219,7 +2595,8 @@ export default function CourseGroupDetail() {
             </form>
           </div>
         </div>
-      )}
+      );
+    })()}
 
       {/* ── PRINTABLE OFFICIAL RECEIPT MODAL ── */}
       {selectedReceipt && (

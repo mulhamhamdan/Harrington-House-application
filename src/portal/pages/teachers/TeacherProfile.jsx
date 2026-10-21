@@ -3,15 +3,27 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
-import { ArrowRight, User, Phone, Mail, Award, DollarSign, Calendar, Clock, Edit2, Save, X, Loader2, MapPin } from 'lucide-react';
+import { useToast } from '../../../context/ToastContext';
+import {
+  ArrowRight, User, Phone, Mail, Award, DollarSign, Calendar,
+  Clock, Edit2, Save, X, Loader2, MapPin, Upload, Image, FileText,
+  Trash2, Eye, Download, CheckCircle2, AlertTriangle, FileCheck
+} from 'lucide-react';
 
-import { TEACHER_SPECIALIZATION_GROUPS, getSpecializationLabel, getSpecializationColor, TEACHER_SPECIALIZATIONS_MAP } from '../../constants/teacherSpecializations';
+import {
+  TEACHER_SPECIALIZATION_GROUPS,
+  getSpecializationLabel,
+  getSpecializationColor,
+  TEACHER_SPECIALIZATIONS_MAP
+} from '../../constants/teacherSpecializations';
+import { uploadTeacherDocument, isPdfUrl, fileToBase64 } from '../../utils/teacherStorageEngine';
 
 export default function TeacherProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { profile } = useAuth();
   const { language, isRtl } = useLanguage();
+  const { showToast } = useToast();
   const isAdmin = profile?.role === 'admin';
 
   const [teacher, setTeacher] = useState(null);
@@ -21,6 +33,15 @@ export default function TeacherProfile() {
   const [saving, setSaving] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [customSpec, setCustomSpec] = useState('');
+
+  // Attached files edit state
+  const [idCardFile, setIdCardFile] = useState(null);
+  const [idCardPreview, setIdCardPreview] = useState('');
+  const [certFile, setCertFile] = useState(null);
+  const [certPreview, setCertPreview] = useState('');
+
+  // Lightbox for image preview
+  const [lightboxUrl, setLightboxUrl] = useState(null);
 
   async function loadData() {
     setLoading(true);
@@ -57,6 +78,10 @@ export default function TeacherProfile() {
       specializationSelect: isKnown ? t.specialization : (t.specialization ? 'custom_other' : '')
     });
     setCustomSpec(isKnown ? '' : (t.specialization || ''));
+    setIdCardFile(null);
+    setIdCardPreview('');
+    setCertFile(null);
+    setCertPreview('');
   }
 
   function startEditing() {
@@ -70,11 +95,11 @@ export default function TeacherProfile() {
 
   async function handleSave() {
     if (!editForm.full_name?.trim()) {
-      alert(language === 'en' ? 'Full name is required' : language === 'fr' ? 'Le nom complet est obligatoire' : 'الاسم الكامل مطلوب');
+      showToast(language === 'en' ? 'Full name is required' : language === 'fr' ? 'Le nom complet est obligatoire' : 'الاسم الكامل مطلوب', 'warning');
       return;
     }
     if (!editForm.phone?.trim()) {
-      alert(language === 'en' ? 'Phone number is required' : language === 'fr' ? 'Le numéro de téléphone est obligatoire' : 'رقم الهاتف مطلوب');
+      showToast(language === 'en' ? 'Phone number is required' : language === 'fr' ? 'Le numéro de téléphone est obligatoire' : 'رقم الهاتف مطلوب', 'warning');
       return;
     }
 
@@ -84,13 +109,36 @@ export default function TeacherProfile() {
         ? (customSpec || '').trim()
         : (editForm.specializationSelect || '');
 
+      let finalIdCardUrl = editForm.id_card_url !== undefined ? editForm.id_card_url : (teacher?.id_card_url || null);
+      let finalIdCardKey = editForm.id_card_key !== undefined ? editForm.id_card_key : (teacher?.id_card_key || null);
+      if (idCardFile) {
+        const uploadRes = await uploadTeacherDocument(idCardFile, 'id_card', teacher?.phone || id);
+        finalIdCardUrl = uploadRes.url;
+        finalIdCardKey = uploadRes.key;
+      }
+
+      let finalCertUrl = editForm.certificate_url !== undefined ? editForm.certificate_url : (teacher?.certificate_url || null);
+      let finalCertKey = editForm.certificate_key !== undefined ? editForm.certificate_key : (teacher?.certificate_key || null);
+      if (certFile) {
+        const uploadRes = await uploadTeacherDocument(certFile, 'certificate', teacher?.phone || id);
+        finalCertUrl = uploadRes.url;
+        finalCertKey = uploadRes.key;
+      }
+
       const payload = {
         full_name: editForm.full_name.trim(),
         phone: editForm.phone.trim(),
         email: editForm.email?.trim() || null,
         specialization: finalSpec || null,
         hourly_rate: parseFloat(editForm.hourly_rate || 0),
-        status: editForm.status || 'active'
+        status: editForm.status || 'active',
+        address: editForm.address?.trim() || null,
+        date_of_birth: editForm.date_of_birth || null,
+        notes: editForm.notes?.trim() || null,
+        id_card_url: finalIdCardUrl,
+        id_card_key: finalIdCardKey,
+        certificate_url: finalCertUrl,
+        certificate_key: finalCertKey
       };
 
       const { error } = await portalClient.database
@@ -100,10 +148,14 @@ export default function TeacherProfile() {
 
       if (error) throw error;
 
-      setTeacher({ ...teacher, ...payload });
+      setTeacher(prev => ({ ...prev, ...payload }));
       setEditing(false);
+      showToast(
+        language === 'en' ? 'Teacher updated successfully' : language === 'fr' ? 'Enseignant mis à jour avec succès' : 'تم تحديث بيانات المعلم ومستنداته بنجاح',
+        'success'
+      );
     } catch (e) {
-      alert(e.message || (language === 'en' ? 'Error updating teacher details' : language === 'fr' ? 'Erreur lors de la mise à jour' : 'خطأ أثناء تحديث بيانات المعلم'));
+      showToast(e.message || (language === 'en' ? 'Error updating teacher details' : language === 'fr' ? 'Erreur lors de la mise à jour' : 'خطأ أثناء تحديث بيانات المعلم'), 'error');
     } finally {
       setSaving(false);
     }
@@ -143,148 +195,551 @@ export default function TeacherProfile() {
         </button>
         <div>
           <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
-            {language === 'en' ? `Teacher Profile: ${teacher.full_name}` : language === 'fr' ? `Profil Enseignant: ${teacher.full_name}` : `ملف المعلم: ${teacher.full_name}`}
+            {language === 'en' ? `Teacher Profile: ${teacher.full_name}` : language === 'fr' ? `Profil Enseignant: ${teacher.full_name}` : `ملف الأستاذ: ${teacher.full_name}`}
           </h1>
           <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.85rem' }}>
-            {language === 'en' ? 'Academic details and assigned class schedules' : language === 'fr' ? 'Détails académiques et plannings attribués' : 'المعلومات الأكاديمية وجداول الحصص المنسوبة'}
+            {language === 'en' ? 'Academic details, verified documents, and assigned class schedules' : language === 'fr' ? 'Détails académiques, documents vérifiés et plannings attribués' : 'المعلومات المهنية، الوثائق المرفقة، وجداول الحصص المنسوبة'}
           </p>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1.5rem', alignItems: 'start' }}>
-        {/* Left Column: Teacher Card */}
-        <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-            <div style={{
-              width: 70, height: 70, borderRadius: '50%',
-              background: `${specColor}15`, border: `3px solid ${specColor}35`,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: specColor, fontWeight: 800, fontSize: '1.75rem', margin: '0 auto 1rem'
-            }}>
-              {teacher.full_name?.[0]?.toUpperCase() || '?'}
-            </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.6fr', gap: '1.5rem', alignItems: 'start' }}>
+        {/* Left Column: Teacher Identity & Details */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          {/* Main Card */}
+          <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+            <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+              <div style={{
+                width: 76, height: 76, borderRadius: '50%',
+                background: `${specColor}15`, border: `3px solid ${specColor}35`,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: specColor, fontWeight: 800, fontSize: '1.85rem', margin: '0 auto 1rem'
+              }}>
+                {teacher.full_name?.[0]?.toUpperCase() || '?'}
+              </div>
 
-            <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
-              {teacher.full_name}
-            </h2>
+              <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
+                {teacher.full_name}
+              </h2>
 
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-              <span style={{ background: `${specColor}15`, border: `1px solid ${specColor}40`, color: specColor, padding: '3px 12px', borderRadius: 100, fontSize: '0.8rem', fontWeight: 700 }}>
-                {specLabel}
-              </span>
-              <span style={{ background: teacher.status === 'active' ? 'rgba(22,163,74,0.1)' : 'rgba(100,116,139,0.1)', color: teacher.status === 'active' ? '#16a34a' : '#64748b', padding: '3px 12px', borderRadius: 100, fontSize: '0.8rem', fontWeight: 700 }}>
-                {teacher.status === 'active' ? (language === 'en' ? 'Active' : language === 'fr' ? 'Actif' : 'نشط') : (language === 'en' ? 'Inactive' : language === 'fr' ? 'Inactif' : 'متوقف')}
-              </span>
-            </div>
-          </div>
-
-          {isAdmin && !editing && (
-            <button
-              onClick={startEditing}
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', marginBottom: '1.5rem', padding: '0.55rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--gold)', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', fontFamily: 'inherit' }}
-            >
-              <Edit2 size={14} /> {language === 'en' ? 'Edit Details' : language === 'fr' ? 'Modifier' : 'تعديل بيانات المعلم'}
-            </button>
-          )}
-
-          {editing ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)' }}>{language === 'en' ? 'Full Name *' : language === 'fr' ? 'Nom Complet *' : 'الاسم الكامل *'}</label>
-                <input type="text" value={editForm.full_name || ''} onChange={e => setEditForm({ ...editForm, full_name: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--border)', boxSizing: 'border-box' }} />
-              </div>
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)' }}>{language === 'en' ? 'Phone *' : language === 'fr' ? 'Téléphone *' : 'الهاتف *'}</label>
-                <input type="text" value={editForm.phone || ''} onChange={e => setEditForm({ ...editForm, phone: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--border)', boxSizing: 'border-box', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} />
-              </div>
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)' }}>{language === 'en' ? 'Email' : language === 'fr' ? 'Email' : 'البريد الإلكتروني'}</label>
-                <input type="email" value={editForm.email || ''} onChange={e => setEditForm({ ...editForm, email: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--border)', boxSizing: 'border-box', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} />
-              </div>
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)' }}>{language === 'en' ? 'Specialization' : language === 'fr' ? 'Spécialité' : 'مجال التخصص'}</label>
-                <select
-                  value={editForm.specializationSelect || ''}
-                  onChange={e => setEditForm({ ...editForm, specializationSelect: e.target.value })}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--border)', boxSizing: 'border-box', background: 'var(--white)' }}
-                >
-                  <option value="">{language === 'en' ? '-- Select Specialization --' : language === 'fr' ? '-- Choisir une spécialité --' : '-- اختر التخصص --'}</option>
-                  {TEACHER_SPECIALIZATION_GROUPS.map((grp) => (
-                    <optgroup key={grp.id} label={grp.label[language] || grp.label.ar}>
-                      {grp.options.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label[language] || opt.label.ar}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-                {editForm.specializationSelect === 'custom_other' && (
-                  <input
-                    type="text"
-                    value={customSpec}
-                    onChange={e => setCustomSpec(e.target.value)}
-                    placeholder={language === 'en' ? 'Type custom specialization...' : language === 'fr' ? 'Saisir la spécialité...' : 'اكتب التخصص يدوياً هنا...'}
-                    style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--gold)', marginTop: 6, boxSizing: 'border-box' }}
-                  />
-                )}
-              </div>
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)' }}>{language === 'en' ? 'Hourly Rate (DZD)' : language === 'fr' ? 'Taux Horaire (DZD)' : 'الأجر بالساعة (د.ج)'}</label>
-                <input type="number" value={editForm.hourly_rate ?? ''} onChange={e => setEditForm({ ...editForm, hourly_rate: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--border)', boxSizing: 'border-box' }} />
-              </div>
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)' }}>{language === 'en' ? 'Status' : language === 'fr' ? 'Statut' : 'الحالة'}</label>
-                <select
-                  value={editForm.status || 'active'}
-                  onChange={e => setEditForm({ ...editForm, status: e.target.value })}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--border)', boxSizing: 'border-box', background: 'var(--white)' }}
-                >
-                  <option value="active">{language === 'en' ? 'Active' : language === 'fr' ? 'Actif' : 'نشط'}</option>
-                  <option value="inactive">{language === 'en' ? 'Inactive' : language === 'fr' ? 'Inactif' : 'متوقف'}</option>
-                </select>
-              </div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                <button onClick={handleSave} disabled={saving} style={{ flex: 1, padding: '0.5rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                  {saving && <Loader2 size={14} className="spin" />}
-                  {language === 'en' ? 'Save' : language === 'fr' ? 'Enregistrer' : 'حفظ'}
-                </button>
-                <button onClick={() => setEditing(false)} style={{ padding: '0.5rem 1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 6, cursor: 'pointer' }}>
-                  {language === 'en' ? 'Cancel' : language === 'fr' ? 'Annuler' : 'إلغاء'}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', borderTop: '1px solid var(--border)', paddingTop: '1rem', fontSize: '0.88rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--ink-muted)' }}>{language === 'en' ? 'Phone Number:' : language === 'fr' ? 'Téléphone:' : 'رقم الهاتف:'}</span>
-                <span style={{ fontWeight: 700, color: 'var(--navy)', direction: 'ltr' }}>{teacher.phone || '—'}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--ink-muted)' }}>{language === 'en' ? 'Email:' : language === 'fr' ? 'Email:' : 'البريد الإلكتروني:'}</span>
-                <span style={{ fontWeight: 600, color: 'var(--navy)' }}>{teacher.email || '—'}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--ink-muted)' }}>{language === 'en' ? 'Hourly Rate:' : language === 'fr' ? 'Taux Horaire:' : 'معدل الأجر بالساعة:'}</span>
-                <span style={{ fontWeight: 800, color: 'var(--gold)' }}>
-                  {teacher.hourly_rate ? `${teacher.hourly_rate} ${language === 'en' ? 'DZD' : language === 'fr' ? 'DZD' : 'د.ج'}` : '—'}
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                <span style={{ background: `${specColor}15`, border: `1px solid ${specColor}40`, color: specColor, padding: '3px 12px', borderRadius: 100, fontSize: '0.8rem', fontWeight: 700 }}>
+                  {specLabel}
+                </span>
+                <span style={{ background: teacher.status === 'active' ? 'rgba(22,163,74,0.1)' : 'rgba(100,116,139,0.1)', color: teacher.status === 'active' ? '#16a34a' : '#64748b', padding: '3px 12px', borderRadius: 100, fontSize: '0.8rem', fontWeight: 700 }}>
+                  {teacher.status === 'active' ? (language === 'en' ? 'Active' : language === 'fr' ? 'Actif' : 'نشط') : (language === 'en' ? 'Inactive' : language === 'fr' ? 'Inactif' : 'متوقف')}
                 </span>
               </div>
             </div>
-          )}
+
+            {isAdmin && !editing && (
+              <button
+                onClick={startEditing}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', marginBottom: '1.5rem', padding: '0.65rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--gold)', cursor: 'pointer', fontWeight: 700, fontSize: '0.88rem', fontFamily: 'inherit' }}
+              >
+                <Edit2 size={15} /> {language === 'en' ? 'Edit Details & Documents' : language === 'fr' ? 'Modifier profil et documents' : 'تعديل بيانات ومستندات الأستاذ'}
+              </button>
+            )}
+
+            {editing ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    {language === 'en' ? 'Full Name *' : language === 'fr' ? 'Nom Complet *' : 'الاسم الكامل *'}
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.full_name || ''}
+                    onChange={e => setEditForm({ ...editForm, full_name: e.target.value })}
+                    style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    {language === 'en' ? 'Phone Number *' : language === 'fr' ? 'Téléphone *' : 'رقم الهاتف *'}
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.phone || ''}
+                    onChange={e => setEditForm({ ...editForm, phone: e.target.value })}
+                    style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    {language === 'en' ? 'Email' : language === 'fr' ? 'Email' : 'البريد الإلكتروني'}
+                  </label>
+                  <input
+                    type="email"
+                    value={editForm.email || ''}
+                    onChange={e => setEditForm({ ...editForm, email: e.target.value })}
+                    style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    {language === 'en' ? 'Specialization' : language === 'fr' ? 'Spécialité' : 'مجال التخصص'}
+                  </label>
+                  <select
+                    value={editForm.specializationSelect || ''}
+                    onChange={e => setEditForm({ ...editForm, specializationSelect: e.target.value })}
+                    style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', background: 'var(--white)' }}
+                  >
+                    <option value="">{language === 'en' ? '-- Select Specialization --' : language === 'fr' ? '-- Choisir une spécialité --' : '-- اختر التخصص --'}</option>
+                    {TEACHER_SPECIALIZATION_GROUPS.map((grp) => (
+                      <optgroup key={grp.id} label={grp.label[language] || grp.label.ar}>
+                        {grp.options.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label[language] || opt.label.ar}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  {editForm.specializationSelect === 'custom_other' && (
+                    <input
+                      type="text"
+                      value={customSpec}
+                      onChange={e => setCustomSpec(e.target.value)}
+                      placeholder={language === 'en' ? 'Type custom specialization...' : language === 'fr' ? 'Saisir la spécialité...' : 'اكتب التخصص يدوياً هنا...'}
+                      style={{ width: '100%', padding: '0.55rem', borderRadius: 7, border: '1px solid var(--gold)', marginTop: 6, boxSizing: 'border-box' }}
+                    />
+                  )}
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                      {language === 'en' ? 'Hourly Rate (DZD)' : language === 'fr' ? 'Taux Horaire (DZD)' : 'الأجر بالساعة (د.ج)'}
+                    </label>
+                    <input
+                      type="number"
+                      value={editForm.hourly_rate ?? ''}
+                      onChange={e => setEditForm({ ...editForm, hourly_rate: e.target.value })}
+                      style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                      {language === 'en' ? 'Status' : language === 'fr' ? 'Statut' : 'الحالة'}
+                    </label>
+                    <select
+                      value={editForm.status || 'active'}
+                      onChange={e => setEditForm({ ...editForm, status: e.target.value })}
+                      style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', background: 'var(--white)' }}
+                    >
+                      <option value="active">{language === 'en' ? 'Active' : language === 'fr' ? 'Actif' : 'نشط'}</option>
+                      <option value="inactive">{language === 'en' ? 'Inactive' : language === 'fr' ? 'Inactif' : 'متوقف'}</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    {language === 'en' ? 'Address / Location' : language === 'fr' ? 'Adresse' : 'عنوان السكن والإقامة'}
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.address || ''}
+                    onChange={e => setEditForm({ ...editForm, address: e.target.value })}
+                    placeholder={language === 'en' ? 'City, district...' : language === 'fr' ? 'Ville, quartier...' : 'المدينة، الحي...'}
+                    style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    {language === 'en' ? 'Internal Notes' : language === 'fr' ? 'Notes Internes' : 'ملاحظات إدارية'}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={editForm.notes || ''}
+                    onChange={e => setEditForm({ ...editForm, notes: e.target.value })}
+                    placeholder={language === 'en' ? 'Notes on experience or contracts...' : language === 'fr' ? 'Notes administratives...' : 'ملاحظات حول الخبرة، العقود، أو التوفر...'}
+                    style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
+                  />
+                </div>
+
+                {/* Document replacement inputs in edit mode */}
+                <div style={{ borderTop: '1px solid var(--border)', paddingTop: '0.85rem', marginTop: '0.5rem' }}>
+                  <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.85rem', color: 'var(--navy)', fontWeight: 800 }}>
+                    {language === 'en' ? 'Manage Attached Documents' : language === 'fr' ? 'Gérer les documents attachés' : 'إدارة الوثائق والمستندات المرفقة'}
+                  </h4>
+
+                  {/* ID Card in edit mode */}
+                  <div style={{ marginBottom: '1rem', background: 'var(--cream)', borderRadius: 9, padding: '0.75rem', border: '1px solid var(--border)' }}>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 6 }}>
+                      🪪 {language === 'en' ? 'ID Card / Passport' : language === 'fr' ? "Carte d'identité" : 'بطاقة الهوية الوطنية أو جواز السفر'}
+                    </div>
+
+                    {(idCardPreview || editForm.id_card_url) ? (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          {isPdfUrl(idCardPreview || editForm.id_card_url) ? (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(239,68,68,0.1)', padding: '4px 8px', borderRadius: 6, color: '#ef4444', fontSize: '0.75rem', fontWeight: 700 }}>
+                              <FileText size={15} /> PDF
+                            </div>
+                          ) : (
+                            <img
+                              src={idCardPreview || editForm.id_card_url}
+                              alt="ID"
+                              style={{ width: 48, height: 34, objectFit: 'cover', borderRadius: 5, border: '1px solid var(--border)' }}
+                            />
+                          )}
+                          <span style={{ fontSize: '0.78rem', color: 'var(--ink)' }}>
+                            {idCardFile ? idCardFile.name : (language === 'en' ? 'Uploaded document' : 'مستند مرفق مسبقاً')}
+                          </span>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 6, background: 'var(--white)', border: '1px solid var(--border)', fontSize: '0.72rem', cursor: 'pointer', fontWeight: 600 }}>
+                            <Upload size={12} /> {language === 'en' ? 'Replace' : 'استبدال'}
+                            <input
+                              type="file"
+                              accept="image/*,.pdf"
+                              style={{ display: 'none' }}
+                              onChange={async e => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                setIdCardFile(f);
+                                if (!isPdfUrl(f.name)) {
+                                  setIdCardPreview(await fileToBase64(f));
+                                } else {
+                                  setIdCardPreview('pdf:' + f.name);
+                                }
+                              }}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIdCardFile(null);
+                              setIdCardPreview('');
+                              setEditForm(p => ({ ...p, id_card_url: '', id_card_key: '' }));
+                            }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 6, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#ef4444', fontSize: '0.72rem', cursor: 'pointer' }}
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer', padding: '0.6rem', borderRadius: 7, background: 'var(--white)', border: '1px dashed var(--gold)', fontSize: '0.78rem', color: 'var(--gold)', fontWeight: 600 }}>
+                        <Upload size={14} /> {language === 'en' ? 'Upload ID Card (Image or PDF)' : 'رفع صورة أو PDF لبطاقة الهوية'}
+                        <input
+                          type="file"
+                          accept="image/*,.pdf"
+                          style={{ display: 'none' }}
+                          onChange={async e => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            setIdCardFile(f);
+                            if (!isPdfUrl(f.name)) {
+                              setIdCardPreview(await fileToBase64(f));
+                            } else {
+                              setIdCardPreview('pdf:' + f.name);
+                            }
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+
+                  {/* Certificate in edit mode */}
+                  <div style={{ background: 'var(--cream)', borderRadius: 9, padding: '0.75rem', border: '1px solid var(--border)' }}>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 6 }}>
+                      🎓 {language === 'en' ? 'Degree / Academic Certificate' : language === 'fr' ? 'Diplôme' : 'الشهادة الأكاديمية / المؤهل العلمي'}
+                    </div>
+
+                    {(certPreview || editForm.certificate_url) ? (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          {isPdfUrl(certPreview || editForm.certificate_url) ? (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(239,68,68,0.1)', padding: '4px 8px', borderRadius: 6, color: '#ef4444', fontSize: '0.75rem', fontWeight: 700 }}>
+                              <FileText size={15} /> PDF
+                            </div>
+                          ) : (
+                            <img
+                              src={certPreview || editForm.certificate_url}
+                              alt="Certificate"
+                              style={{ width: 48, height: 34, objectFit: 'cover', borderRadius: 5, border: '1px solid var(--border)' }}
+                            />
+                          )}
+                          <span style={{ fontSize: '0.78rem', color: 'var(--ink)' }}>
+                            {certFile ? certFile.name : (language === 'en' ? 'Uploaded document' : 'مستند مرفق مسبقاً')}
+                          </span>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 6, background: 'var(--white)', border: '1px solid var(--border)', fontSize: '0.72rem', cursor: 'pointer', fontWeight: 600 }}>
+                            <Upload size={12} /> {language === 'en' ? 'Replace' : 'استبدال'}
+                            <input
+                              type="file"
+                              accept="image/*,.pdf"
+                              style={{ display: 'none' }}
+                              onChange={async e => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                setCertFile(f);
+                                if (!isPdfUrl(f.name)) {
+                                  setCertPreview(await fileToBase64(f));
+                                } else {
+                                  setCertPreview('pdf:' + f.name);
+                                }
+                              }}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCertFile(null);
+                              setCertPreview('');
+                              setEditForm(p => ({ ...p, certificate_url: '', certificate_key: '' }));
+                            }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 6, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#ef4444', fontSize: '0.72rem', cursor: 'pointer' }}
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer', padding: '0.6rem', borderRadius: 7, background: 'var(--white)', border: '1px dashed var(--gold)', fontSize: '0.78rem', color: 'var(--gold)', fontWeight: 600 }}>
+                        <Upload size={14} /> {language === 'en' ? 'Upload Certificate (Image or PDF)' : 'رفع صورة أو PDF للشهادة الأكاديمية'}
+                        <input
+                          type="file"
+                          accept="image/*,.pdf"
+                          style={{ display: 'none' }}
+                          onChange={async e => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            setCertFile(f);
+                            if (!isPdfUrl(f.name)) {
+                              setCertPreview(await fileToBase64(f));
+                            } else {
+                              setCertPreview('pdf:' + f.name);
+                            }
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                  <button
+                    onClick={handleSave}
+                    disabled={saving}
+                    style={{ flex: 1, padding: '0.65rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 7, cursor: saving ? 'not-allowed' : 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: 'inherit' }}
+                  >
+                    {saving ? <Loader2 size={16} className="spin" /> : <Save size={16} />}
+                    {saving ? (language === 'en' ? 'Saving...' : 'جاري الحفظ...') : (language === 'en' ? 'Save Changes' : 'حفظ التعديلات')}
+                  </button>
+                  <button
+                    onClick={() => { setEditing(false); initEditState(teacher); }}
+                    style={{ padding: '0.65rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 7, cursor: 'pointer', fontFamily: 'inherit' }}
+                  >
+                    {language === 'en' ? 'Cancel' : language === 'fr' ? 'Annuler' : 'إلغاء'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', borderTop: '1px solid var(--border)', paddingTop: '1rem', fontSize: '0.88rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Phone size={14} /> {language === 'en' ? 'Phone:' : language === 'fr' ? 'Téléphone:' : 'رقم الهاتف:'}
+                  </span>
+                  <span style={{ fontWeight: 700, color: 'var(--navy)', direction: 'ltr' }}>{teacher.phone || '—'}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Mail size={14} /> {language === 'en' ? 'Email:' : language === 'fr' ? 'Email:' : 'البريد الإلكتروني:'}
+                  </span>
+                  <span style={{ fontWeight: 600, color: 'var(--navy)' }}>{teacher.email || '—'}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <DollarSign size={14} /> {language === 'en' ? 'Hourly Rate:' : language === 'fr' ? 'Taux Horaire:' : 'الأجر بالساعة:'}
+                  </span>
+                  <span style={{ fontWeight: 800, color: 'var(--gold)' }}>
+                    {teacher.hourly_rate ? `${teacher.hourly_rate} ${language === 'en' ? 'DZD' : language === 'fr' ? 'DZD' : 'د.ج'}` : '—'}
+                  </span>
+                </div>
+                {teacher.address && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <MapPin size={14} /> {language === 'en' ? 'Address:' : 'العنوان:'}
+                    </span>
+                    <span style={{ fontWeight: 600, color: 'var(--navy)' }}>{teacher.address}</span>
+                  </div>
+                )}
+                {teacher.notes && (
+                  <div style={{ marginTop: 6, padding: '0.6rem 0.85rem', background: 'var(--cream)', borderRadius: 8, border: '1px solid var(--border)', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                    <span style={{ fontWeight: 700, display: 'block', color: 'var(--navy)', marginBottom: 2 }}>{language === 'en' ? 'Notes:' : 'ملاحظات إدارية:'}</span>
+                    {teacher.notes}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Official Documents Card in View Mode */}
+          <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <FileCheck size={18} color="var(--gold)" />
+                <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1rem', fontWeight: 800, fontFamily: 'var(--font-display)' }}>
+                  {language === 'en' ? 'Official Documents & Degree' : language === 'fr' ? 'Documents officiels et diplôme' : 'الوثائق الرسمية والمؤهلات الأكاديمية'}
+                </h3>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {/* ID Card Display */}
+              <div style={{ background: 'rgba(196,149,42,0.04)', border: '1px solid rgba(196,149,42,0.2)', borderRadius: 12, padding: '1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Image size={15} color="var(--gold)" />
+                    <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--navy)' }}>
+                      {language === 'en' ? 'National ID Card / Passport' : language === 'fr' ? "Carte d'identité" : 'بطاقة الهوية الوطنية / جواز السفر'}
+                    </span>
+                  </div>
+                  {teacher.id_card_url ? (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'rgba(22,163,74,0.1)', color: '#16a34a', padding: '2px 8px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700 }}>
+                      <CheckCircle2 size={12} /> {language === 'en' ? 'Verified' : 'مرفقة'}
+                    </span>
+                  ) : (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'rgba(239,68,68,0.1)', color: '#ef4444', padding: '2px 8px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700 }}>
+                      <AlertTriangle size={12} /> {language === 'en' ? 'Missing' : 'غير مرفوعة'}
+                    </span>
+                  )}
+                </div>
+
+                {teacher.id_card_url ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                    {isPdfUrl(teacher.id_card_url) ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '0.6rem 0.9rem' }}>
+                        <FileText size={22} color="#ef4444" />
+                        <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink)' }}>مستند PDF</span>
+                      </div>
+                    ) : (
+                      <img
+                        src={teacher.id_card_url}
+                        alt="بطاقة الهوية"
+                        style={{ width: 110, height: 72, objectFit: 'cover', borderRadius: 8, border: '2px solid var(--border)', cursor: 'zoom-in', boxShadow: 'var(--shadow-sm)' }}
+                        onClick={() => setLightboxUrl(teacher.id_card_url)}
+                      />
+                    )}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {!isPdfUrl(teacher.id_card_url) && (
+                        <button
+                          type="button"
+                          onClick={() => setLightboxUrl(teacher.id_card_url)}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 7, background: 'var(--cream)', border: '1px solid var(--border)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', color: 'var(--navy)' }}
+                        >
+                          <Eye size={13} /> {language === 'en' ? 'Preview & Zoom' : 'معاينة وتكبير'}
+                        </button>
+                      )}
+                      <a
+                        href={teacher.id_card_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        download
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 7, background: 'rgba(22,163,74,0.08)', border: '1px solid rgba(22,163,74,0.2)', fontSize: '0.78rem', fontWeight: 700, color: '#16a34a', textDecoration: 'none', fontFamily: 'inherit' }}
+                      >
+                        <Download size={13} /> {language === 'en' ? 'Open / Download' : 'تحميل / فتح المستند'}
+                      </a>
+                    </div>
+                  </div>
+                ) : (
+                  <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                    {language === 'en' ? 'No ID card on file. Click edit to upload.' : 'لم يتم إرفاق بطاقة الهوية بعد. اضغط على زر التعديل لرفعها.'}
+                  </p>
+                )}
+              </div>
+
+              {/* Certificate Display */}
+              <div style={{ background: 'rgba(59,130,246,0.04)', border: '1px solid rgba(59,130,246,0.2)', borderRadius: 12, padding: '1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Award size={16} color="#3b82f6" />
+                    <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--navy)' }}>
+                      {language === 'en' ? 'Degree / Academic Qualification' : language === 'fr' ? 'Diplôme académique' : 'الشهادة الأكاديمية والمؤهل العلمي'}
+                    </span>
+                  </div>
+                  {teacher.certificate_url ? (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'rgba(22,163,74,0.1)', color: '#16a34a', padding: '2px 8px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700 }}>
+                      <CheckCircle2 size={12} /> {language === 'en' ? 'Verified' : 'مرفقة'}
+                    </span>
+                  ) : (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'rgba(239,68,68,0.1)', color: '#ef4444', padding: '2px 8px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700 }}>
+                      <AlertTriangle size={12} /> {language === 'en' ? 'Missing' : 'غير مرفوعة'}
+                    </span>
+                  )}
+                </div>
+
+                {teacher.certificate_url ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                    {isPdfUrl(teacher.certificate_url) ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '0.6rem 0.9rem' }}>
+                        <FileText size={22} color="#ef4444" />
+                        <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink)' }}>مستند PDF</span>
+                      </div>
+                    ) : (
+                      <img
+                        src={teacher.certificate_url}
+                        alt="الشهادة الأكاديمية"
+                        style={{ width: 110, height: 72, objectFit: 'cover', borderRadius: 8, border: '2px solid var(--border)', cursor: 'zoom-in', boxShadow: 'var(--shadow-sm)' }}
+                        onClick={() => setLightboxUrl(teacher.certificate_url)}
+                      />
+                    )}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {!isPdfUrl(teacher.certificate_url) && (
+                        <button
+                          type="button"
+                          onClick={() => setLightboxUrl(teacher.certificate_url)}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 7, background: 'var(--cream)', border: '1px solid var(--border)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', color: 'var(--navy)' }}
+                        >
+                          <Eye size={13} /> {language === 'en' ? 'Preview & Zoom' : 'معاينة وتكبير'}
+                        </button>
+                      )}
+                      <a
+                        href={teacher.certificate_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        download
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 7, background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)', fontSize: '0.78rem', fontWeight: 700, color: '#2563eb', textDecoration: 'none', fontFamily: 'inherit' }}
+                      >
+                        <Download size={13} /> {language === 'en' ? 'Open / Download' : 'تحميل / فتح المستند'}
+                      </a>
+                    </div>
+                  </div>
+                ) : (
+                  <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                    {language === 'en' ? 'No certificate on file. Click edit to upload.' : 'لم يتم إرفاق الشهادة الأكاديمية بعد. اضغط على زر التعديل لرفعها.'}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Right Column: Assigned Classes */}
+        {/* Right Column: Assigned Classes & Schedules */}
         <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
-          <h3 style={{ margin: '0 0 1.25rem', color: 'var(--navy)', fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-display)' }}>
+          <h3 style={{ margin: '0 0 1.25rem', color: 'var(--navy)', fontSize: '1.1rem', fontWeight: 800, fontFamily: 'var(--font-display)' }}>
             {language === 'en' ? `Assigned Schedules (${schedules.length})` : language === 'fr' ? `Plannings Attribués (${schedules.length})` : `جداول الحصص المنسوبة للمعلم (${schedules.length})`}
           </h3>
 
           {schedules.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--ink-light)', background: 'var(--cream)', borderRadius: 10, border: '1px solid var(--border)' }}>
-              <Calendar size={36} style={{ marginBottom: 8, opacity: 0.3 }} />
-              <p style={{ margin: 0 }}>
+            <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--ink-light)', background: 'var(--cream)', borderRadius: 12, border: '1px solid var(--border)' }}>
+              <Calendar size={40} style={{ marginBottom: 10, opacity: 0.35, color: 'var(--gold)' }} />
+              <p style={{ margin: 0, fontWeight: 600, fontSize: '0.92rem' }}>
                 {language === 'en' ? 'No schedules currently assigned to this teacher' : language === 'fr' ? 'Aucun cours attribué à cet enseignant actuellement' : 'لا توجد حصص جدولية منسوبة لهذا المعلم حالياً'}
+              </p>
+              <p style={{ margin: '6px 0 0', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                {language === 'en' ? 'Classes can be linked via the Schedule Management page.' : 'يمكن ربط المعلم بالحصص الدراسية عبر صفحة إدارة الجداول والقاعات.'}
               </p>
             </div>
           ) : (
@@ -292,17 +747,17 @@ export default function TeacherProfile() {
               {schedules.map((s, idx) => (
                 <div key={idx} style={{ background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 10, padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <h4 style={{ margin: 0, color: 'var(--navy)', fontSize: '0.95rem', fontWeight: 700 }}>
+                    <h4 style={{ margin: 0, color: 'var(--navy)', fontSize: '0.98rem', fontWeight: 800 }}>
                       {s.course_name} ({s.level})
                     </h4>
-                    <div style={{ display: 'flex', gap: 12, marginTop: 4, fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Calendar size={12} /> {s.day_of_week}</span>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={12} /> {s.time_start} - {s.time_end}</span>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><MapPin size={12} /> {s.academy_classrooms?.room_name || (language === 'en' ? 'Unassigned Room' : language === 'fr' ? 'Salle non définie' : 'قاعة غير حددة')}</span>
+                    <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: '0.82rem', color: 'var(--ink-muted)', flexWrap: 'wrap' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Calendar size={13} color="var(--gold)" /> {s.day_of_week}</span>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={13} color="var(--gold)" /> {s.time_start} - {s.time_end}</span>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><MapPin size={13} color="var(--gold)" /> {s.academy_classrooms?.room_name || (language === 'en' ? 'Unassigned Room' : language === 'fr' ? 'Salle non définie' : 'قاعة غير محددة')}</span>
                     </div>
                   </div>
 
-                  <span style={{ background: 'var(--gold)', color: '#fff', padding: '3px 10px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700 }}>
+                  <span style={{ background: 'var(--gold)', color: '#fff', padding: '4px 12px', borderRadius: 100, fontSize: '0.78rem', fontWeight: 700 }}>
                     {getSpecializationLabel(s.language, language)}
                   </span>
                 </div>
@@ -311,7 +766,35 @@ export default function TeacherProfile() {
           )}
         </div>
       </div>
+
+      {/* ── LIGHTBOX MODAL ── */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,0,0,0.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', cursor: 'zoom-out' }}
+        >
+          <img
+            src={lightboxUrl}
+            alt="معاينة المستند"
+            style={{ maxWidth: '92vw', maxHeight: '92vh', objectFit: 'contain', borderRadius: 10, boxShadow: '0 10px 50px rgba(0,0,0,0.7)' }}
+            onClick={ev => ev.stopPropagation()}
+          />
+          <button
+            onClick={() => setLightboxUrl(null)}
+            style={{ position: 'absolute', top: 16, right: 16, background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: '50%', width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff' }}
+          >
+            <X size={20} />
+          </button>
+          <a
+            href={lightboxUrl}
+            download
+            onClick={ev => ev.stopPropagation()}
+            style={{ position: 'absolute', bottom: 20, left: '50%', transform: 'translateX(-50%)', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0.55rem 1.25rem', background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 9, color: '#fff', fontWeight: 700, fontSize: '0.85rem', textDecoration: 'none' }}
+          >
+            <Download size={15} /> {language === 'en' ? 'Download Image' : 'تحميل الصورة'}
+          </a>
+        </div>
+      )}
     </div>
   );
 }
-

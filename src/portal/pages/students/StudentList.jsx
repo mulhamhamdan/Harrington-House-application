@@ -11,6 +11,7 @@ import {
   UserCheck, ShieldAlert, Award, Calendar, RefreshCw, X, ArrowUpRight, Check
 } from 'lucide-react';
 import { ABSENCE_LIMIT } from '../../utils/attendanceEngine';
+import { resolveStudentPrice, parseGroupPricing } from '../../utils/groupPricingEngine';
 
 const LANG_COLORS = {
   english: '#3b82f6',
@@ -91,7 +92,7 @@ export default function StudentList() {
       // 2. Also load all open groups for the Quick Enroll modal
       const { data: grpData } = await portalClient.database
         .from('course_groups')
-        .select('id, group_name, price, start_date, courses(id, title_ar, title_en)')
+        .select('id, group_name, price, discount_info, currency, start_date, courses(id, title_ar, title_en, extra_fields)')
         .eq('status', 'open')
         .order('start_date');
 
@@ -245,12 +246,13 @@ export default function StudentList() {
     setEnrolling(true);
     try {
       const group = openGroups.find(g => g.id === selectedGroup);
-      const groupPrice = parseFloat(group?.price) || 0;
+      const priceInfo = resolveStudentPrice(group, group?.courses, enrollModalStudent.date_of_birth, 'ar');
+      const studentPrice = priceInfo.applicablePrice;
       let paid = 0;
       let due = null;
 
       if (enrollPayStatus === 'paid') {
-        paid = parseFloat(enrollAmountPaid) || groupPrice;
+        paid = parseFloat(enrollAmountPaid) || studentPrice;
       } else if (enrollPayStatus === 'partial') {
         paid = parseFloat(enrollAmountPaid) || 0;
         due = enrollDueDate || new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
@@ -259,8 +261,10 @@ export default function StudentList() {
         due = enrollDueDate || new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
       }
 
-      const remaining = Math.max(0, groupPrice - paid);
+      const remaining = Math.max(0, studentPrice - paid);
       const receiptNo = paid > 0 ? `REC-${Date.now().toString().slice(-6)}` : null;
+
+      const tierNote = `[فئة السعر: ${priceInfo.tierLabel} - ${studentPrice.toLocaleString()} ${group?.currency || 'د.ج'}]`;
 
       const payload = {
         group_id: selectedGroup,
@@ -275,11 +279,33 @@ export default function StudentList() {
         amount_paid: paid,
         remaining_balance: remaining,
         receipt_number: receiptNo,
+        notes: tierNote,
         enrolled_by: profile?.full_name || 'موظف الاستقبال',
       };
 
       const { error } = await portalClient.database.from('course_enrollments').insert([payload]);
       if (error) throw error;
+
+      // If paid, also record in academy_payments
+      if (paid > 0) {
+        try {
+          await portalClient.database.from('academy_payments').insert([{
+            receipt_number: receiptNo,
+            student_id: enrollModalStudent.id,
+            student_name: enrollModalStudent.student_name,
+            student_phone: enrollModalStudent.phone,
+            course_name: `${group?.courses?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
+            total_fee: studentPrice,
+            amount_paid: paid,
+            remaining_balance: remaining,
+            payment_method: 'cash',
+            notes: `تسجيل سريع من قائمة الطلاب (${priceInfo.tierLabel})`,
+            received_by: profile?.full_name || 'موظف الاستقبال',
+          }]);
+        } catch (payErr) {
+          console.warn('Payment insert error:', payErr);
+        }
+      }
 
       // Update enrolled count in group
       await portalClient.database
@@ -1345,9 +1371,13 @@ export default function StudentList() {
               <select
                 value={selectedGroup}
                 onChange={e => {
-                  setSelectedGroup(e.target.value);
-                  const grp = openGroups.find(g => g.id === e.target.value);
-                  if (grp) setEnrollAmountPaid(grp.price?.toString() || '');
+                  const gId = e.target.value;
+                  setSelectedGroup(gId);
+                  const grp = openGroups.find(g => g.id === gId);
+                  if (grp) {
+                    const pInfo = resolveStudentPrice(grp, grp?.courses, enrollModalStudent.date_of_birth, 'ar');
+                    setEnrollAmountPaid(pInfo.applicablePrice.toString());
+                  }
                 }}
                 style={{
                   width: '100%', padding: '0.7rem', borderRadius: 8,
@@ -1363,6 +1393,51 @@ export default function StudentList() {
                 ))}
               </select>
             </div>
+
+            {/* Selected Group Dynamic Price Tier Banner */}
+            {selectedGroup && (() => {
+              const selGrp = openGroups.find(g => g.id === selectedGroup);
+              if (!selGrp) return null;
+              const grpPricing = parseGroupPricing(selGrp, selGrp?.courses);
+              const pInfo = resolveStudentPrice(selGrp, selGrp?.courses, enrollModalStudent.date_of_birth, 'ar');
+              const hasDob = Boolean(enrollModalStudent.date_of_birth && pInfo.age !== null);
+
+              return (
+                <div style={{
+                  background: grpPricing.pricingMode === 'age_tiered'
+                    ? (hasDob ? (pInfo.isChild ? 'rgba(59,130,246,0.08)' : 'rgba(16,185,129,0.08)') : 'rgba(245,158,11,0.08)')
+                    : 'rgba(196,149,42,0.08)',
+                  border: `1px solid ${grpPricing.pricingMode === 'age_tiered' ? (hasDob ? (pInfo.isChild ? 'rgba(59,130,246,0.3)' : 'rgba(16,185,129,0.3)') : 'rgba(245,158,11,0.3)') : 'rgba(196,149,42,0.3)'}`,
+                  borderRadius: 10,
+                  padding: '0.65rem 0.85rem',
+                  marginBottom: '1rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: '1.25rem' }}>{pInfo.isChild ? '🧒' : (hasDob ? '🧑' : '💵')}</span>
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: '0.82rem', color: 'var(--navy)' }}>
+                        {pInfo.badgeText}
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                        {hasDob
+                          ? `العمر: ${pInfo.age} سنة (محسوب بناء على تاريخ الميلاد بالسجل)`
+                          : `لم يتم تسجيل تاريخ ميلاد الطالب بالسجل (تم اعتماد السعر الافتراضي)`}
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'left', flexShrink: 0 }}>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)', display: 'block' }}>المبلغ المستحق</span>
+                    <strong style={{ fontSize: '1rem', color: 'var(--navy)' }}>
+                      {pInfo.applicablePrice.toLocaleString()} {selGrp.currency || 'د.ج'}
+                    </strong>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Payment Choice */}
             {selectedGroup && (
@@ -1381,8 +1456,10 @@ export default function StudentList() {
                         onClick={() => {
                           setEnrollPayStatus(st.key);
                           const grp = openGroups.find(g => g.id === selectedGroup);
-                          if (st.key === 'paid') setEnrollAmountPaid(grp?.price?.toString() || '');
+                          const pInfo = resolveStudentPrice(grp, grp?.courses, enrollModalStudent.date_of_birth, 'ar');
+                          if (st.key === 'paid') setEnrollAmountPaid(pInfo.applicablePrice.toString());
                           else if (st.key === 'unpaid') setEnrollAmountPaid('0');
+                          else if (st.key === 'partial') setEnrollAmountPaid((Math.round(pInfo.applicablePrice / 2)).toString());
                         }}
                         style={{
                           padding: '0.55rem', borderRadius: 8, fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',

@@ -17,6 +17,10 @@ import {
   TEACHER_SPECIALIZATION_GROUPS,
   getSpecializationLabel,
 } from '../../constants/teacherSpecializations';
+import {
+  serializeGroupPricing,
+  parseGroupPricing,
+} from '../../utils/groupPricingEngine';
 
 // ── Global in-memory cache to eliminate network delay ─────────────
 const memoryCache = {
@@ -159,12 +163,19 @@ const TEXT = {
   maxStudents: { ar: 'الحد الأقصى للطلاب', en: 'Maximum Students', fr: "Nombre maximum d'étudiants" },
   deadlineLabel: { ar: 'آخر موعد للتسجيل', en: 'Enrollment Deadline', fr: "Date limite d'inscription" },
 
-  secPricing: { ar: 'التسعير', en: 'Pricing', fr: 'Tarification' },
-  priceLabel: { ar: 'سعر الكورس', en: 'Course Price', fr: 'Prix du cours' },
+  secPricing: { ar: 'التسعير ورسوم المجموعة', en: 'Group Pricing & Fees', fr: 'Tarification et frais du groupe' },
+  priceLabel: { ar: 'سعر الكورس / المجموعة', en: 'Course / Group Price', fr: 'Prix du cours / groupe' },
+  pricingModeLabel: { ar: 'نمط تسعير المجموعة', en: 'Group Pricing Mode', fr: 'Mode de tarification du groupe' },
+  pricingModeStandard: { ar: 'سعر موحد لجميع الأعمار', en: 'Single Standard Price', fr: 'Tarif unique standard' },
+  pricingModeAgeTiered: { ar: 'تسعير مرن حسب الفئات العمرية (أطفال / كبار)', en: 'Flexible Age-Tiered Pricing (Kids / Adults)', fr: 'Tarification par tranche d’âge (Enfants / Adultes)' },
+  ageThresholdLabel: { ar: 'الحد الفاصل للسن (سنة)', en: 'Age Cutoff (Years)', fr: 'Seuil d’âge (Ans)' },
+  ageThresholdHelp: { ar: 'الأقل من هذا السن فئة الصغار، وهذا السن فما فوق فئة الكبار (الافتراضي 14)', en: 'Under this age = kids, this age and above = adults (Default 14)', fr: 'Moins de cet âge = enfants, cet âge et plus = adultes (Par défaut 14)' },
+  childPriceLabel: { ar: 'سعر فئة الصغار والأطفال (< الحد العمري)', en: 'Kids / Child Price (< Cutoff)', fr: 'Tarif Enfants (< Seuil)' },
+  adultPriceLabel: { ar: 'سعر فئة الكبار واليافعين (≥ الحد العمري)', en: 'Adult / Teen Price (≥ Cutoff)', fr: 'Tarif Adultes (≥ Seuil)' },
   currencyLabel: { ar: 'العملة', en: 'Currency', fr: 'Devise' },
   regFeeLabel: { ar: 'رسوم التسجيل', en: 'Registration Fee', fr: "Frais d'inscription" },
   installmentOpt: { ar: 'متاح الدفع بالتقسيط', en: 'Installment Payment Available', fr: 'Paiement échelonné disponible' },
-  discountInfoLabel: { ar: 'معلومات الخصم (اختياري)', en: 'Discount Info (Optional)', fr: 'Information de réduction (Optionnel)' },
+  discountInfoLabel: { ar: 'ملاحظات الخصم أو العروض (اختياري)', en: 'Discount Info / Offers (Optional)', fr: 'Information de réduction (Optionnel)' },
 
   // Step 3
   secLangDetails: { ar: 'بيانات خاصة بكورسات اللغات', en: 'Language Course Details', fr: 'Détails du cours de langue' },
@@ -313,6 +324,10 @@ export default function CreateCourse() {
     total_sessions: '', location: '',
     min_students: 3, max_students: 15,
     enrollment_deadline: '',
+    pricing_mode: 'age_tiered',
+    adult_price: '',
+    child_price: '',
+    age_threshold: 14,
     price: '', currency: 'DZD',
     installment_available: false, registration_fee: '',
     discount_info: '',
@@ -517,6 +532,18 @@ export default function CreateCourse() {
 
     setSaving(true);
     try {
+      const isAgeTiered = form.pricing_mode === 'age_tiered';
+      const effectiveAdultPrice = parseFloat(isAgeTiered ? (form.adult_price || form.price) : form.price) || 0;
+      const effectiveChildPrice = parseFloat(isAgeTiered ? (form.child_price || effectiveAdultPrice) : effectiveAdultPrice) || 0;
+      const effectiveThreshold = parseInt(form.age_threshold, 10) || 14;
+
+      const pricingMeta = serializeGroupPricing({
+        isAgeTiered,
+        adultPrice: effectiveAdultPrice,
+        childPrice: effectiveChildPrice,
+        ageThreshold: effectiveThreshold,
+      });
+
       // 1. Insert course
       // Fallback: if English/French titles are empty, use Arabic title to satisfy NOT NULL constraints
       const coursePayload = {
@@ -543,7 +570,15 @@ export default function CreateCourse() {
         objectives: form.objectives?.trim() || '',
         prerequisites: form.prerequisites?.trim() || '',
         placement_test_required: !!form.placement_test_required,
-        extra_fields: form.extra || {},
+        extra_fields: {
+          ...(form.extra || {}),
+          pricing_config: {
+            pricing_mode: form.pricing_mode,
+            adult_price: effectiveAdultPrice,
+            child_price: effectiveChildPrice,
+            age_threshold: effectiveThreshold,
+          }
+        },
         created_by: profile?.full_name || 'موظف',
       };
       const { data: course, error: cErr } = await portalClient.database
@@ -572,11 +607,11 @@ export default function CreateCourse() {
           min_students: parseInt(form.min_students) || 3,
           max_students: parseInt(form.max_students) || 15,
           enrollment_deadline: form.enrollment_deadline || null,
-          price: parseFloat(form.price) || 0,
+          price: effectiveAdultPrice,
           currency: form.currency || 'DZD',
           installment_available: !!form.installment_available,
           registration_fee: parseFloat(form.registration_fee) || 0,
-          discount_info: form.discount_info?.trim() || '',
+          discount_info: pricingMeta,
           status: 'open',
         };
 
@@ -1402,21 +1437,146 @@ export default function CreateCourse() {
                 </Section>
 
                 <Section title={t('secPricing')}>
-                  <Row>
-                    <Field half>
-                      <Label>{t('priceLabel')}</Label>
-                      <input style={IS} type="number" min={0} value={form.price} onChange={e => setF('price', e.target.value)} placeholder="15000" />
-                    </Field>
-                    <Field half>
-                      <Label>{t('currencyLabel')}</Label>
-                      <select style={IS} value={form.currency} onChange={e => setF('currency', e.target.value)}>
-                        <option value="DZD">DZD</option>
-                        <option value="EUR">EUR</option>
-                        <option value="USD">USD</option>
-                      </select>
-                    </Field>
-                  </Row>
-                  <Row>
+                  {/* Pricing Mode Toggle */}
+                  <Field>
+                    <Label>{t('pricingModeLabel')}</Label>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10, marginTop: 4 }}>
+                      <label style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        padding: '0.75rem 1rem',
+                        borderRadius: 10,
+                        border: `1.5px solid ${form.pricing_mode === 'age_tiered' ? 'var(--gold)' : 'var(--border)'}`,
+                        background: form.pricing_mode === 'age_tiered' ? 'rgba(196,149,42,0.08)' : 'var(--cream)',
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease',
+                      }}>
+                        <input
+                          type="radio"
+                          name="pricing_mode"
+                          value="age_tiered"
+                          checked={form.pricing_mode === 'age_tiered'}
+                          onChange={() => setF('pricing_mode', 'age_tiered')}
+                          style={{ accentColor: 'var(--gold)', width: 18, height: 18, cursor: 'pointer' }}
+                        />
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--navy)' }}>
+                            {t('pricingModeAgeTiered')}
+                          </div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 2 }}>
+                            {lang === 'en' ? 'Set two prices (Kids under cutoff / Adults above cutoff)' : lang === 'fr' ? 'Définir deux tarifs (Enfants sous le seuil / Adultes au-dessus)' : 'تحديد سعرين (أطفال دون الحد الفاصل / كبار فوق الحد الفاصل)'}
+                          </div>
+                        </div>
+                      </label>
+
+                      <label style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        padding: '0.75rem 1rem',
+                        borderRadius: 10,
+                        border: `1.5px solid ${form.pricing_mode === 'standard' ? 'var(--gold)' : 'var(--border)'}`,
+                        background: form.pricing_mode === 'standard' ? 'rgba(196,149,42,0.08)' : 'var(--cream)',
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease',
+                      }}>
+                        <input
+                          type="radio"
+                          name="pricing_mode"
+                          value="standard"
+                          checked={form.pricing_mode === 'standard'}
+                          onChange={() => setF('pricing_mode', 'standard')}
+                          style={{ accentColor: 'var(--gold)', width: 18, height: 18, cursor: 'pointer' }}
+                        />
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--navy)' }}>
+                            {t('pricingModeStandard')}
+                          </div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 2 }}>
+                            {lang === 'en' ? 'Single fixed price for all students regardless of age' : lang === 'fr' ? 'Tarif unique pour tous les étudiants quel que soit l’âge' : 'سعر موحد ثابت لجميع الطلاب بغض النظر عن العمر'}
+                          </div>
+                        </div>
+                      </label>
+                    </div>
+                  </Field>
+
+                  {/* If Age-Tiered Pricing */}
+                  {form.pricing_mode === 'age_tiered' ? (
+                    <div style={{ background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 12, padding: '1.1rem', marginTop: 10 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem 1rem' }}>
+                        <div>
+                          <Label required>{t('childPriceLabel')}</Label>
+                          <input
+                            style={{ ...IS, background: 'var(--white)' }}
+                            type="number"
+                            min={0}
+                            value={form.child_price}
+                            onChange={e => setF('child_price', e.target.value)}
+                            placeholder="12000"
+                          />
+                        </div>
+
+                        <div>
+                          <Label required>{t('adultPriceLabel')}</Label>
+                          <input
+                            style={{ ...IS, background: 'var(--white)' }}
+                            type="number"
+                            min={0}
+                            value={form.adult_price}
+                            onChange={e => {
+                              setF('adult_price', e.target.value);
+                              setF('price', e.target.value);
+                            }}
+                            placeholder="15000"
+                          />
+                        </div>
+
+                        <div>
+                          <Label>{t('ageThresholdLabel')}</Label>
+                          <input
+                            style={{ ...IS, background: 'var(--white)' }}
+                            type="number"
+                            min={1}
+                            max={60}
+                            value={form.age_threshold}
+                            onChange={e => setF('age_threshold', e.target.value)}
+                            placeholder="14"
+                          />
+                          <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', display: 'block', marginTop: 4 }}>
+                            {t('ageThresholdHelp')}
+                          </span>
+                        </div>
+
+                        <div>
+                          <Label>{t('currencyLabel')}</Label>
+                          <select style={{ ...IS, background: 'var(--white)' }} value={form.currency} onChange={e => setF('currency', e.target.value)}>
+                            <option value="DZD">DZD ({lang === 'en' ? 'Algerian Dinar' : lang === 'fr' ? 'Dinar Algérien' : 'دينار جزائري'})</option>
+                            <option value="EUR">EUR (€)</option>
+                            <option value="USD">USD ($)</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    /* Standard Single Price */
+                    <Row style={{ marginTop: 10 }}>
+                      <Field half>
+                        <Label required>{t('priceLabel')}</Label>
+                        <input style={IS} type="number" min={0} value={form.price} onChange={e => setF('price', e.target.value)} placeholder="15000" />
+                      </Field>
+                      <Field half>
+                        <Label>{t('currencyLabel')}</Label>
+                        <select style={IS} value={form.currency} onChange={e => setF('currency', e.target.value)}>
+                          <option value="DZD">DZD</option>
+                          <option value="EUR">EUR</option>
+                          <option value="USD">USD</option>
+                        </select>
+                      </Field>
+                    </Row>
+                  )}
+
+                  <Row style={{ marginTop: '0.85rem' }}>
                     <Field half>
                       <Label>{t('regFeeLabel')}</Label>
                       <input style={IS} type="number" min={0} value={form.registration_fee} onChange={e => setF('registration_fee', e.target.value)} placeholder="1000" />
@@ -1429,9 +1589,10 @@ export default function CreateCourse() {
                       </label>
                     </Field>
                   </Row>
+
                   <Field>
                     <Label>{t('discountInfoLabel')}</Label>
-                    <input style={IS} value={form.discount_info} onChange={e => setF('discount_info', e.target.value)} />
+                    <input style={IS} value={form.discount_info} onChange={e => setF('discount_info', e.target.value)} placeholder={lang === 'en' ? 'Sibling discount 10%, annual offer...' : lang === 'fr' ? 'Réduction fratrie 10%, offre annuelle...' : 'تخفيض الإخوة 10%، عروض التسجيل المبكر...'} />
                   </Field>
                 </Section>
               </>

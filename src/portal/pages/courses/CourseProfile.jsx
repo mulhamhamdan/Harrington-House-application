@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
 import { DAYS_KEY_MAP } from '../../utils/scheduleConflictEngine';
+import { serializeGroupPricing, parseGroupPricing } from '../../utils/groupPricingEngine';
 
 const DAYS_AR = { sunday:'الأحد', monday:'الاثنين', tuesday:'الثلاثاء', wednesday:'الأربعاء', thursday:'الخميس', friday:'الجمعة', saturday:'السبت' };
 const AUDIENCE_OPTIONS = [
@@ -189,6 +190,35 @@ export default function CourseProfile() {
     }
   }
 
+  function handleOpenAddGroup() {
+    const coursePricing = parseGroupPricing(null, course);
+    setGroupForm({
+      group_name: '',
+      teacher_id: '',
+      start_date: '',
+      end_date: '',
+      days_of_week: [],
+      session_time: '',
+      session_duration_hours: 1.5,
+      schedule_slots: [],
+      total_sessions: '',
+      location: '',
+      min_students: 3,
+      max_students: 15,
+      enrollment_deadline: '',
+      pricing_mode: coursePricing.pricingMode || 'age_tiered',
+      adult_price: coursePricing.adultPrice || '',
+      child_price: coursePricing.childPrice || '',
+      age_threshold: coursePricing.ageThreshold || 14,
+      price: coursePricing.adultPrice || '',
+      currency: coursePricing.currency || 'DZD',
+      installment_available: false,
+      registration_fee: '',
+      status: 'open',
+    });
+    setShowAddGroup(true);
+  }
+
   async function handleSaveGroup(e) {
     e.preventDefault();
     if (groupHasConflict) {
@@ -201,6 +231,18 @@ export default function CourseProfile() {
       const effectiveDays = effectiveSlots.length > 0 ? effectiveSlots.map(s => s.day) : groupForm.days_of_week;
       const effectiveTime = effectiveSlots[0]?.start_time || groupForm.session_time || null;
       const effectiveDuration = parseFloat(effectiveSlots[0]?.duration_hours || groupForm.session_duration_hours) || 1.5;
+
+      const isAgeTiered = groupForm.pricing_mode === 'age_tiered';
+      const effectiveAdultPrice = parseFloat(isAgeTiered ? (groupForm.adult_price || groupForm.price) : groupForm.price) || 0;
+      const effectiveChildPrice = parseFloat(isAgeTiered ? (groupForm.child_price || effectiveAdultPrice) : effectiveAdultPrice) || 0;
+      const effectiveThreshold = parseInt(groupForm.age_threshold, 10) || 14;
+
+      const pricingMeta = serializeGroupPricing({
+        isAgeTiered,
+        adultPrice: effectiveAdultPrice,
+        childPrice: effectiveChildPrice,
+        ageThreshold: effectiveThreshold,
+      });
 
       const payload = {
         course_id: id,
@@ -217,16 +259,17 @@ export default function CourseProfile() {
         min_students: parseInt(groupForm.min_students) || 3,
         max_students: parseInt(groupForm.max_students) || 15,
         enrollment_deadline: groupForm.enrollment_deadline || null,
-        price: parseFloat(groupForm.price) || 0,
+        price: effectiveAdultPrice,
         currency: groupForm.currency,
         installment_available: groupForm.installment_available,
         registration_fee: parseFloat(groupForm.registration_fee) || 0,
+        discount_info: pricingMeta,
         status: groupForm.status,
       };
       const { error } = await portalClient.database.from('course_groups').insert([payload]);
       if (error) throw error;
       setShowAddGroup(false);
-      setGroupForm({ group_name:'',teacher_id:'',start_date:'',end_date:'',days_of_week:[],session_time:'',session_duration_hours:1.5,schedule_slots:[],total_sessions:'',location:'',min_students:3,max_students:15,enrollment_deadline:'',price:'',currency:'DZD',installment_available:false,registration_fee:'',status:'open' });
+      setGroupForm({ group_name:'',teacher_id:'',start_date:'',end_date:'',days_of_week:[],session_time:'',session_duration_hours:1.5,schedule_slots:[],total_sessions:'',location:'',min_students:3,max_students:15,enrollment_deadline:'',pricing_mode:'age_tiered',adult_price:'',child_price:'',age_threshold:14,price:'',currency:'DZD',installment_available:false,registration_fee:'',status:'open' });
       load();
     } catch (err) { alert(err.message); }
     finally { setSavingGroup(false); }
@@ -321,7 +364,7 @@ export default function CourseProfile() {
           ))}
         </div>
         {canManage && activeTab === 'groups' && (
-          <button onClick={() => setShowAddGroup(true)}
+          <button onClick={handleOpenAddGroup}
             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.25rem', background: 'var(--gold)', border: 'none', borderRadius: 9, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>
             <Plus size={15} /> إنشاء مجموعة جديدة
           </button>
@@ -334,7 +377,7 @@ export default function CourseProfile() {
           <div style={{ background: 'var(--white)', border: '1px dashed var(--border)', borderRadius: 14, textAlign: 'center', padding: '3.5rem', color: 'var(--ink-light)' }}>
             <Calendar size={36} style={{ marginBottom: 10, opacity: 0.3 }} />
             <p style={{ margin: 0, fontWeight: 600 }}>لا توجد مجموعات بعد</p>
-            {canManage && <button onClick={() => setShowAddGroup(true)} style={{ marginTop: 14, padding: '0.6rem 1.5rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>إنشاء المجموعة الأولى</button>}
+            {canManage && <button onClick={handleOpenAddGroup} style={{ marginTop: 14, padding: '0.6rem 1.5rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>إنشاء المجموعة الأولى</button>}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -372,8 +415,26 @@ export default function CourseProfile() {
                     )}
                     {g.start_date && <span><strong>البدء:</strong> {new Date(g.start_date).toLocaleDateString('ar-DZ')}</span>}
                     {g.end_date && <span><strong>النهاية:</strong> {new Date(g.end_date).toLocaleDateString('ar-DZ')}</span>}
-                    {g.location && <span><strong>المكان:</strong> {g.location}</span>}
-                    {g.price > 0 && <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--navy)', fontWeight: 700 }}><DollarSign size={13} style={{ color: 'var(--gold)' }} />{parseFloat(g.price).toLocaleString()} {g.currency}</span>}
+                    {(() => {
+                      const grpPricing = parseGroupPricing(g, course);
+                      return (
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--navy)', fontWeight: 700, flexWrap: 'wrap' }}>
+                          <DollarSign size={13} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                          {grpPricing.isAgeTiered ? (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem' }}>
+                              <span style={{ color: '#059669', background: 'rgba(5,150,105,0.08)', padding: '2px 7px', borderRadius: 4, border: '1px solid rgba(5,150,105,0.2)' }}>
+                                🧒 {grpPricing.childPrice.toLocaleString()} {g.currency} (&lt; {grpPricing.ageThreshold})
+                              </span>
+                              <span style={{ color: '#2563eb', background: 'rgba(37,99,235,0.08)', padding: '2px 7px', borderRadius: 4, border: '1px solid rgba(37,99,235,0.2)' }}>
+                                🧑 {grpPricing.adultPrice.toLocaleString()} {g.currency} (≥ {grpPricing.ageThreshold})
+                              </span>
+                            </span>
+                          ) : (
+                            <span>{parseFloat(g.price || 0).toLocaleString()} {g.currency}</span>
+                          )}
+                        </span>
+                      );
+                    })()}
                   </div>
 
                   {/* Capacity bar */}
@@ -517,14 +578,67 @@ export default function CourseProfile() {
                   defaultDuration={parseFloat(groupForm.session_duration_hours) || 1.5}
                 />
               </div>
+              {/* Group Pricing Mode */}
+              <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.85rem', border: '1px solid var(--border)' }}>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--navy)', display: 'block', marginBottom: 8 }}>
+                  💰 نظام تسعير المجموعة
+                </label>
+                <div style={{ display: 'flex', gap: 16, marginBottom: 10, flexWrap: 'wrap' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>
+                    <input
+                      type="radio"
+                      name="profile_grp_pricing_mode"
+                      value="age_tiered"
+                      checked={groupForm.pricing_mode === 'age_tiered'}
+                      onChange={() => setGF('pricing_mode', 'age_tiered')}
+                      style={{ accentColor: 'var(--gold)' }}
+                    />
+                    تسعير مرن حسب العمر (صغار / كبار)
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>
+                    <input
+                      type="radio"
+                      name="profile_grp_pricing_mode"
+                      value="standard"
+                      checked={groupForm.pricing_mode === 'standard'}
+                      onChange={() => setGF('pricing_mode', 'standard')}
+                      style={{ accentColor: 'var(--gold)' }}
+                    />
+                    سعر موحد لجميع الأعمار
+                  </label>
+                </div>
+
+                {groupForm.pricing_mode === 'age_tiered' ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8 }}>
+                    <div>
+                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>سعر الصغار (&lt; الحد)</label>
+                      <input type="number" min={0} style={{ ...IS, background: '#fff' }} value={groupForm.child_price} onChange={e => setGF('child_price', e.target.value)} placeholder="12000" />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>سعر الكبار (≥ الحد)</label>
+                      <input type="number" min={0} style={{ ...IS, background: '#fff' }} value={groupForm.adult_price} onChange={e => { setGF('adult_price', e.target.value); setGF('price', e.target.value); }} placeholder="15000" />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>الحد الفاصل (سنة)</label>
+                      <input type="number" min={1} max={60} style={{ ...IS, background: '#fff' }} value={groupForm.age_threshold} onChange={e => setGF('age_threshold', e.target.value)} placeholder="14" />
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>السعر الموحد (د.ج)</label>
+                    <input type="number" min={0} style={{ ...IS, background: '#fff' }} value={groupForm.price} onChange={e => setGF('price', e.target.value)} placeholder="15000" />
+                  </div>
+                )}
+              </div>
+
               <div style={{ display: 'flex', gap: 12 }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>السعر (د.ج)</label>
-                  <input type="number" min={0} style={IS} value={groupForm.price} onChange={e => setGF('price', e.target.value)} />
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>الحد الأقصى للطلاب</label>
+                  <input type="number" min={1} style={IS} value={groupForm.max_students} onChange={e => setGF('max_students', e.target.value)} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>الحد الأقصى</label>
-                  <input type="number" min={1} style={IS} value={groupForm.max_students} onChange={e => setGF('max_students', e.target.value)} />
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>الحد الأدنى للطلاب</label>
+                  <input type="number" min={1} style={IS} value={groupForm.min_students} onChange={e => setGF('min_students', e.target.value)} />
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>

@@ -3,8 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { portalClient } from '../../../lib/portalClient';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../../context/ToastContext';
-import { ArrowRight, ArrowLeft, Save, User, Loader2, CheckCircle2 } from 'lucide-react';
+import {
+  ArrowRight, ArrowLeft, Save, User, Loader2, CheckCircle2,
+  Upload, Image, FileText, Trash2, Eye, Award, FileCheck, X
+} from 'lucide-react';
 import { TEACHER_SPECIALIZATION_GROUPS } from '../../constants/teacherSpecializations';
+import { uploadTeacherDocument, isPdfUrl, fileToBase64 } from '../../utils/teacherStorageEngine';
 
 function Field({ label, children }) {
   return (
@@ -26,27 +30,35 @@ const INPUT_STYLE = {
 };
 
 const TEXT = {
-  pageTitle: { ar: 'إضافة معلم جديد', en: 'Add New Teacher', fr: 'Ajouter un nouvel enseignant' },
-  pageSubtitle: { ar: 'إدخال بيانات المحاضر الأكاديمية والشخصية في النظام', en: 'Enter academic and personal details for the instructor', fr: "Saisir les détails académiques et personnels de l'enseignant" },
-  sectionPersonal: { ar: 'البيانات الشخصية والأكاديمية', en: 'Personal & Academic Info', fr: 'Informations personnelles et académiques' },
+  pageTitle: { ar: 'إضافة أستاذ جديد', en: 'Add New Teacher', fr: 'Ajouter un nouvel enseignant' },
+  pageSubtitle: { ar: 'إدخال بيانات الأستاذ الشخصية والأكاديمية وإرفاق الوثائق الرسمية', en: 'Enter instructor details and upload official documents', fr: "Saisir les détails de l'enseignant et joindre les documents" },
+  sectionPersonal: { ar: 'البيانات الشخصية والمهنية', en: 'Personal & Professional Info', fr: 'Informations personnelles et professionnelles' },
+  sectionDocuments: { ar: 'الوثائق الرسمية والمستندات (إلزامية)', en: 'Official Documents (Required)', fr: 'Documents officiels (Requis)' },
   fullName: { ar: 'الاسم الكامل *', en: 'Full Name *', fr: 'Nom complet *' },
-  fullNamePlaceholder: { ar: 'أدخل اسم المعلم الثلاثي', en: 'Enter instructor full name', fr: "Saisir le nom complet de l'enseignant" },
+  fullNamePlaceholder: { ar: 'أدخل اسم الأستاذ الثلاثي', en: 'Enter instructor full name', fr: "Saisir le nom complet de l'enseignant" },
   phone: { ar: 'رقم الهاتف *', en: 'Phone Number *', fr: 'Numéro de téléphone *' },
   email: { ar: 'البريد الإلكتروني', en: 'Email Address', fr: 'Adresse e-mail' },
   specialization: { ar: 'التخصص / المادة المدرّسة', en: 'Specialization / Taught Subject', fr: 'Spécialité / Matière enseignée' },
   hourlyRate: { ar: 'الأجر بالساعة (د.ج)', en: 'Hourly Rate (DZD)', fr: 'Taux horaire (DZD)' },
-  teacherStatus: { ar: 'حالة المعلم', en: 'Teacher Status', fr: "Statut de l'enseignant" },
+  teacherStatus: { ar: 'حالة الأستاذ', en: 'Teacher Status', fr: "Statut de l'enseignant" },
   customSpecPlaceholder: { ar: 'اكتب التخصص المحدد هنا...', en: 'Type custom specialization...', fr: 'Saisir la spécialité personnalisée...' },
+
+  idCardTitle: { ar: 'بطاقة الهوية الوطنية أو جواز السفر *', en: 'National ID Card or Passport *', fr: "Carte d'identité ou Passeport *" },
+  idCardDesc: { ar: 'يرجى إرفاق صورة واضحة لبطاقة الهوية أو ملف PDF', en: 'Attach a clear photo of ID or PDF file', fr: "Joindre une photo claire de la pièce d'identité ou un PDF" },
+  certTitle: { ar: 'الشهادة الحاصل عليها / المؤهل العلمي *', en: 'Degree / Academic Certificate *', fr: 'Diplôme ou Certificat académique *' },
+  certDesc: { ar: 'يرجى إرفاق صورة الشهادة الجامعية أو الماستر أو المؤهل المهني', en: 'Attach diploma, degree, or professional certificate', fr: 'Joindre le diplôme universitaire ou le certificat' },
 
   statusActive: { ar: 'نشط', en: 'Active', fr: 'Actif' },
   statusInactive: { ar: 'غير نشط', en: 'Inactive', fr: 'Inactif' },
 
   valRequired: { ar: 'الاسم الكامل ورقم الهاتف مطلوبان.', en: 'Full name and phone number are required.', fr: 'Le nom complet et le numéro de téléphone sont obligatoires.' },
-  saveSuccess: { ar: 'تم إضافة المعلم بنجاح! جاري التوجيه...', en: 'Teacher added successfully! Redirecting...', fr: 'Enseignant ajouté avec succès ! Redirection...' },
-  saveError: { ar: 'حدث خطأ أثناء حفظ بيانات المعلم.', en: 'An error occurred while saving teacher data.', fr: "Une erreur est survenue lors de l'enregistrement de l'enseignant." },
+  valIdCardRequired: { ar: 'يرجى إرفاق بطاقة الهوية الخاصة بالأستاذ.', en: 'Teacher ID card is required.', fr: "La pièce d'identité de l'enseignant est obligatoire." },
+  valCertRequired: { ar: 'يرجى إرفاق الشهادة الحاصل عليها الأستاذ.', en: 'Teacher certificate/degree is required.', fr: "Le diplôme de l'enseignant est obligatoire." },
+  saveSuccess: { ar: 'تم تسجيل الأستاذ ورفع مستنداته بنجاح! جاري التوجيه...', en: 'Teacher registered with documents successfully! Redirecting...', fr: 'Enseignant enregistré avec succès ! Redirection...' },
+  saveError: { ar: 'حدث خطأ أثناء حفظ بيانات الأستاذ.', en: 'An error occurred while saving teacher data.', fr: "Une erreur est survenue lors de l'enregistrement de l'enseignant." },
   
-  save: { ar: 'حفظ بيانات المعلم', en: 'Save Teacher', fr: "Enregistrer l'enseignant" },
-  saving: { ar: 'جاري الحفظ...', en: 'Saving...', fr: 'Enregistrement...' },
+  save: { ar: 'حفظ بيانات الأستاذ', en: 'Save Teacher', fr: "Enregistrer l'enseignant" },
+  saving: { ar: 'جاري رفع الملفات والحفظ...', en: 'Uploading files and saving...', fr: 'Téléversement et enregistrement...' },
   cancel: { ar: 'إلغاء', en: 'Cancel', fr: 'Annuler' },
 };
 
@@ -61,6 +73,7 @@ export default function AddTeacher() {
   const [success, setSuccess] = useState(false);
   const [customSpec, setCustomSpec] = useState('');
 
+  // Form fields
   const [form, setForm] = useState({
     full_name: '',
     phone: '',
@@ -69,6 +82,15 @@ export default function AddTeacher() {
     hourly_rate: '',
     status: 'active'
   });
+
+  // Attached files
+  const [idCardFile, setIdCardFile] = useState(null);
+  const [idCardPreview, setIdCardPreview] = useState('');
+
+  const [certFile, setCertFile] = useState(null);
+  const [certPreview, setCertPreview] = useState('');
+
+  const [lightboxUrl, setLightboxUrl] = useState(null);
 
   function set(key, val) {
     setForm(prev => ({ ...prev, [key]: val }));
@@ -83,6 +105,16 @@ export default function AddTeacher() {
       showToast(t('valRequired'), 'warning');
       return;
     }
+    if (!idCardFile) {
+      setError(t('valIdCardRequired'));
+      showToast(t('valIdCardRequired'), 'warning');
+      return;
+    }
+    if (!certFile) {
+      setError(t('valCertRequired'));
+      showToast(t('valCertRequired'), 'warning');
+      return;
+    }
 
     setSaving(true);
     setError('');
@@ -91,13 +123,24 @@ export default function AddTeacher() {
         ? (customSpec.trim() || 'General')
         : form.specialization;
 
+      // 1. Upload both documents to 'teacher-documents' bucket
+      const [idUpload, certUpload] = await Promise.all([
+        uploadTeacherDocument(idCardFile, 'id_card', form.phone.trim() || form.full_name.trim()),
+        uploadTeacherDocument(certFile, 'certificate', form.phone.trim() || form.full_name.trim()),
+      ]);
+
+      // 2. Build teacher payload
       const payload = {
         full_name: form.full_name.trim(),
         phone: form.phone.trim(),
         email: form.email.trim() || null,
         specialization: finalSpecialization,
         hourly_rate: form.hourly_rate ? parseFloat(form.hourly_rate) : 0,
-        status: form.status
+        status: form.status,
+        id_card_url: idUpload.url || null,
+        id_card_key: idUpload.key || null,
+        certificate_url: certUpload.url || null,
+        certificate_key: certUpload.key || null,
       };
 
       const { data, error: err } = await portalClient.database
@@ -108,12 +151,7 @@ export default function AddTeacher() {
 
       if (err) throw err;
 
-      showToast(
-        language === 'en' ? 'Teacher added successfully!' :
-        language === 'fr' ? 'Enseignant ajouté avec succès !' :
-        'تم إضافة المعلم بنجاح!',
-        'success'
-      );
+      showToast(t('saveSuccess'), 'success');
       setSuccess(true);
       setTimeout(() => navigate('/portal/teachers'), 1200);
     } catch (e) {
@@ -132,7 +170,7 @@ export default function AddTeacher() {
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
 
   return (
-    <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)', maxWidth: 800, margin: '0 auto' }}>
+    <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)', maxWidth: 860, margin: '0 auto' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: '2rem' }}>
         <button
@@ -148,6 +186,7 @@ export default function AddTeacher() {
       </div>
 
       <form onSubmit={handleSubmit}>
+        {/* Section 1: Personal & Academic Info */}
         <div style={sectionStyle}>
           <h3 style={{ margin: '0 0 1.5rem', color: 'var(--gold)', fontSize: '0.9rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-ui)' }}>
             <User size={16} /> {t('sectionPersonal')}
@@ -203,6 +242,210 @@ export default function AddTeacher() {
           </div>
         </div>
 
+        {/* Section 2: Official Documents (ID Card & Certificate) */}
+        <div style={sectionStyle}>
+          <h3 style={{ margin: '0 0 0.5rem', color: 'var(--navy)', fontSize: '0.95rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-ui)' }}>
+            <FileCheck size={18} color="var(--gold)" /> {t('sectionDocuments')}
+          </h3>
+          <p style={{ margin: '0 0 1.5rem', color: 'var(--ink-muted)', fontSize: '0.82rem' }}>
+            {lang === 'en' ? 'Both documents are required to complete the instructor registration.' : 'إرفاق بطاقة الهوية والشهادة إلزامي لإتمام تسجيل الأستاذ في النظام.'}
+          </p>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+            
+            {/* 1. ID Card Upload Box */}
+            <div style={{
+              background: 'var(--cream)',
+              border: idCardFile ? '2px solid var(--gold)' : '1px dashed var(--border)',
+              borderRadius: 12, padding: '1.25rem',
+              display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+              transition: 'all 0.2s'
+            }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                  <Image size={17} color="var(--gold)" />
+                  <strong style={{ fontSize: '0.9rem', color: 'var(--navy)' }}>{t('idCardTitle')}</strong>
+                </div>
+                <p style={{ margin: '0 0 1rem', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                  {t('idCardDesc')}
+                </p>
+              </div>
+
+              {idCardFile ? (
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--white)', padding: '0.65rem', borderRadius: 8, border: '1px solid var(--border)', marginBottom: 10 }}>
+                    {isPdfUrl(idCardFile.name) ? (
+                      <div style={{ width: 44, height: 44, borderRadius: 6, background: 'rgba(239,68,68,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <FileText size={22} color="#ef4444" />
+                      </div>
+                    ) : (
+                      <img
+                        src={idCardPreview}
+                        alt="ID Card"
+                        style={{ width: 55, height: 44, objectFit: 'cover', borderRadius: 6, cursor: 'zoom-in', border: '1px solid var(--border)' }}
+                        onClick={() => setLightboxUrl(idCardPreview)}
+                      />
+                    )}
+                    <div style={{ flex: 1, minWidth: 0, textAlign: isRtl ? 'right' : 'left' }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--navy)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {idCardFile.name}
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 600, marginTop: 2 }}>
+                        ✓ {lang === 'en' ? 'File ready' : 'تم اختيار الملف'} ({(idCardFile.size / 1024).toFixed(0)} KB)
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {!isPdfUrl(idCardFile.name) && (
+                      <button
+                        type="button"
+                        onClick={() => setLightboxUrl(idCardPreview)}
+                        style={{ flex: 1, padding: '0.45rem', background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 6, color: 'var(--navy)', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
+                      >
+                        <Eye size={13} /> {lang === 'en' ? 'Preview' : 'معاينة'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => { setIdCardFile(null); setIdCardPreview(''); }}
+                      style={{ padding: '0.45rem 0.85rem', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 6, color: '#ef4444', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                    >
+                      <Trash2 size={13} /> {lang === 'en' ? 'Remove' : 'حذف'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <label style={{
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                  padding: '1.5rem 1rem', background: 'var(--white)', border: '1px dashed var(--border)',
+                  borderRadius: 10, cursor: 'pointer', transition: 'border-color 0.2s', textAlign: 'center'
+                }}>
+                  <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(196,149,42,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+                    <Upload size={18} color="var(--gold)" />
+                  </div>
+                  <strong style={{ fontSize: '0.85rem', color: 'var(--navy)', marginBottom: 2 }}>
+                    {lang === 'en' ? 'Choose ID Card File' : 'انقر لاختيار بطاقة الهوية'}
+                  </strong>
+                  <span style={{ fontSize: '0.73rem', color: 'var(--ink-muted)' }}>JPG, PNG, WebP أو PDF (أقصى 10MB)</span>
+                  <input
+                    id="teacher-idcard-input"
+                    type="file"
+                    accept="image/*,.pdf"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      setIdCardFile(f);
+                      if (!isPdfUrl(f.name)) {
+                        setIdCardPreview(await fileToBase64(f));
+                      } else {
+                        setIdCardPreview('pdf:' + f.name);
+                      }
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+
+            {/* 2. Certificate / Degree Upload Box */}
+            <div style={{
+              background: 'var(--cream)',
+              border: certFile ? '2px solid var(--gold)' : '1px dashed var(--border)',
+              borderRadius: 12, padding: '1.25rem',
+              display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+              transition: 'all 0.2s'
+            }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                  <Award size={17} color="var(--gold)" />
+                  <strong style={{ fontSize: '0.9rem', color: 'var(--navy)' }}>{t('certTitle')}</strong>
+                </div>
+                <p style={{ margin: '0 0 1rem', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                  {t('certDesc')}
+                </p>
+              </div>
+
+              {certFile ? (
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--white)', padding: '0.65rem', borderRadius: 8, border: '1px solid var(--border)', marginBottom: 10 }}>
+                    {isPdfUrl(certFile.name) ? (
+                      <div style={{ width: 44, height: 44, borderRadius: 6, background: 'rgba(239,68,68,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <FileText size={22} color="#ef4444" />
+                      </div>
+                    ) : (
+                      <img
+                        src={certPreview}
+                        alt="Certificate"
+                        style={{ width: 55, height: 44, objectFit: 'cover', borderRadius: 6, cursor: 'zoom-in', border: '1px solid var(--border)' }}
+                        onClick={() => setLightboxUrl(certPreview)}
+                      />
+                    )}
+                    <div style={{ flex: 1, minWidth: 0, textAlign: isRtl ? 'right' : 'left' }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--navy)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {certFile.name}
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 600, marginTop: 2 }}>
+                        ✓ {lang === 'en' ? 'File ready' : 'تم اختيار الملف'} ({(certFile.size / 1024).toFixed(0)} KB)
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {!isPdfUrl(certFile.name) && (
+                      <button
+                        type="button"
+                        onClick={() => setLightboxUrl(certPreview)}
+                        style={{ flex: 1, padding: '0.45rem', background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 6, color: 'var(--navy)', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
+                      >
+                        <Eye size={13} /> {lang === 'en' ? 'Preview' : 'معاينة'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => { setCertFile(null); setCertPreview(''); }}
+                      style={{ padding: '0.45rem 0.85rem', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 6, color: '#ef4444', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                    >
+                      <Trash2 size={13} /> {lang === 'en' ? 'Remove' : 'حذف'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <label style={{
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                  padding: '1.5rem 1rem', background: 'var(--white)', border: '1px dashed var(--border)',
+                  borderRadius: 10, cursor: 'pointer', transition: 'border-color 0.2s', textAlign: 'center'
+                }}>
+                  <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(196,149,42,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+                    <Upload size={18} color="var(--gold)" />
+                  </div>
+                  <strong style={{ fontSize: '0.85rem', color: 'var(--navy)', marginBottom: 2 }}>
+                    {lang === 'en' ? 'Choose Certificate File' : 'انقر لاختيار الشهادة الأكاديمية'}
+                  </strong>
+                  <span style={{ fontSize: '0.73rem', color: 'var(--ink-muted)' }}>JPG, PNG, WebP أو PDF (أقصى 10MB)</span>
+                  <input
+                    id="teacher-cert-input"
+                    type="file"
+                    accept="image/*,.pdf"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      setCertFile(f);
+                      if (!isPdfUrl(f.name)) {
+                        setCertPreview(await fileToBase64(f));
+                      } else {
+                        setCertPreview('pdf:' + f.name);
+                      }
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+
+          </div>
+        </div>
+
         {error && (
           <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444', borderRadius: 8, padding: '0.85rem 1rem', marginBottom: '1.5rem', fontSize: '0.875rem' }}>
             {error}
@@ -222,8 +465,8 @@ export default function AddTeacher() {
             style={{
               display: 'flex', alignItems: 'center', gap: 8,
               background: 'var(--gold)', border: 'none', borderRadius: 10,
-              color: 'var(--white)', fontWeight: 700, fontSize: '0.9rem',
-              padding: '0.75rem 2rem', cursor: saving ? 'not-allowed' : 'pointer',
+              color: 'var(--white)', fontWeight: 700, fontSize: '0.95rem',
+              padding: '0.8rem 2.25rem', cursor: saving ? 'not-allowed' : 'pointer',
               fontFamily: 'inherit', boxShadow: 'var(--shadow-sm)'
             }}
           >
@@ -235,7 +478,7 @@ export default function AddTeacher() {
             type="button"
             onClick={() => navigate('/portal/teachers')}
             style={{
-              padding: '0.75rem 1.5rem', background: 'var(--white)',
+              padding: '0.8rem 1.5rem', background: 'var(--white)',
               border: '1px solid var(--border)', borderRadius: 10,
               color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem'
             }}
@@ -244,6 +487,36 @@ export default function AddTeacher() {
           </button>
         </div>
       </form>
+
+      {/* Lightbox Modal */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 9999,
+            background: 'rgba(0,19,38,0.85)', backdropFilter: 'blur(5px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: '2rem'
+          }}
+        >
+          <div style={{ position: 'relative', maxWidth: '90vw', maxHeight: '90vh' }} onClick={e => e.stopPropagation()}>
+            <button
+              onClick={() => setLightboxUrl(null)}
+              style={{
+                position: 'absolute', top: -14, right: isRtl ? 'auto' : -14, left: isRtl ? -14 : 'auto',
+                width: 32, height: 32, borderRadius: '50%', background: '#ef4444',
+                color: '#fff', border: 'none', cursor: 'pointer', display: 'flex',
+                alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
+              }}
+            >
+              <X size={18} />
+            </button>
+            <img src={lightboxUrl} alt="Document Preview" style={{ maxWidth: '85vw', maxHeight: '85vh', objectFit: 'contain', borderRadius: 10, boxShadow: '0 10px 40px rgba(0,0,0,0.5)' }} />
+          </div>
+        </div>
+      )}
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

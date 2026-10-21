@@ -5,8 +5,11 @@ import { useAuth } from '../../context/AuthContext';
 import {
   ArrowRight, Edit2, Save, X, User, Phone, Mail, Globe,
   Calendar, Award, ClipboardList, FileText, CheckCircle, Clock,
-  Loader2, Trash2, AlertTriangle, BookMarked, Search, ChevronLeft
+  Loader2, Trash2, AlertTriangle, BookMarked, Search, ChevronLeft,
+  MapPin, Upload, Image, Eye, Download
 } from 'lucide-react';
+import { resolveStudentPrice, parseGroupPricing } from '../../utils/groupPricingEngine';
+import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/studentStorageEngine';
 
 const LANG_MAP = { english: 'الإنجليزية', french: 'الفرنسية', german: 'الألمانية', spanish: 'الإسبانية' };
 const LANG_COLORS = { english: '#3b82f6', french: '#8b5cf6', german: '#f59e0b', spanish: '#ec4899' };
@@ -41,6 +44,11 @@ export default function StudentProfile() {
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('profile'); // profile | exams | payments
 
+  // ID card upload state
+  const [idCardFile, setIdCardFile] = useState(null);
+  const [idCardPreview, setIdCardPreview] = useState('');
+  const [idCardLightbox, setIdCardLightbox] = useState(false);
+
   // Course enrollment
   const [showEnrollPicker, setShowEnrollPicker] = useState(false);
   const [openGroups, setOpenGroups] = useState([]);
@@ -61,6 +69,10 @@ export default function StudentProfile() {
     setEnrolling(group.id);
     try {
       const guardianRequired = !!group.courses?.extra_fields?.guardian_required;
+      const priceInfo = resolveStudentPrice(group, group.courses, student?.date_of_birth, 'ar');
+      const studentPrice = priceInfo.applicablePrice;
+      const tierNote = `[فئة السعر: ${priceInfo.tierLabel} - ${studentPrice.toLocaleString()} ${group.currency || 'د.ج'}]`;
+
       const payload = {
         group_id: group.id,
         student_id: student.id,
@@ -71,6 +83,9 @@ export default function StudentProfile() {
         guardian_phone: guardianRequired ? (student.guardian_phone || '') : '',
         status: 'confirmed',
         payment_status: 'unpaid',
+        amount_paid: 0,
+        remaining_balance: studentPrice,
+        notes: tierNote,
         enrolled_by: profile?.full_name || 'موظف',
       };
       const { error } = await portalClient.database.from('course_enrollments').insert([payload]);
@@ -114,27 +129,60 @@ export default function StudentProfile() {
 
   async function handleSave() {
     setSaving(true);
-    const { error } = await portalClient.database
-      .from('academy_students')
-      .update({
-        student_name: editForm.student_name,
-        phone: editForm.phone,
-        email: editForm.email,
-        date_of_birth: editForm.date_of_birth || null,
-        nationality: editForm.nationality || null,
-        address: editForm.address || null,
-        guardian_name: editForm.guardian_name || null,
-        guardian_phone: editForm.guardian_phone || null,
-        target_language: editForm.target_language,
-        level: editForm.level,
-        status: editForm.status,
-        notes: editForm.notes || null,
-      })
-      .eq('id', id);
-    setSaving(false);
-    if (!error) {
-      setStudent({ ...student, ...editForm });
-      setEditing(false);
+    try {
+      let finalIdCardUrl = editForm.id_card_url || student?.id_card_url || null;
+      let finalIdCardKey = editForm.id_card_key || student?.id_card_key || null;
+      if (idCardFile) {
+        const uploadResult = await uploadStudentIdCard(idCardFile, student.phone || student.id);
+        finalIdCardUrl = uploadResult.url;
+        finalIdCardKey = uploadResult.key;
+      }
+
+      const { error } = await portalClient.database
+        .from('academy_students')
+        .update({
+          student_name: editForm.student_name,
+          phone: editForm.phone,
+          email: editForm.email,
+          date_of_birth: editForm.date_of_birth || null,
+          nationality: editForm.nationality || null,
+          address: editForm.address || null,
+          guardian_name: editForm.guardian_name || null,
+          guardian_phone: editForm.guardian_phone || null,
+          target_language: editForm.target_language,
+          level: editForm.level,
+          status: editForm.status,
+          notes: editForm.notes || null,
+          id_card_url: finalIdCardUrl,
+          id_card_key: finalIdCardKey,
+        })
+        .eq('id', id);
+      if (!error) {
+        const updated = { ...student, ...editForm, id_card_url: finalIdCardUrl, id_card_key: finalIdCardKey };
+        setStudent(updated);
+        setEditForm(updated);
+        setIdCardFile(null);
+        setIdCardPreview('');
+        setEditing(false);
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleQuickStatusChange(newStatus) {
+    if (!newStatus || newStatus === student?.status) return;
+    try {
+      const { error } = await portalClient.database
+        .from('academy_students')
+        .update({ status: newStatus })
+        .eq('id', id);
+      if (!error) {
+        setStudent(prev => ({ ...prev, status: newStatus }));
+        setEditForm(prev => ({ ...prev, status: newStatus }));
+      }
+    } catch (e) {
+      console.warn('Status update error:', e);
     }
   }
 
@@ -184,16 +232,24 @@ export default function StudentProfile() {
               {student.student_name?.[0]?.toUpperCase() || '?'}
             </div>
             <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.1rem', fontWeight: 700, color: 'var(--navy)' }}>{student.student_name}</h2>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginBottom: '1rem' }}>
-              <span style={{ background: `${langColor}10`, border: `1px solid ${langColor}30`, color: langColor, padding: '3px 12px', borderRadius: 100, fontSize: '0.8rem', fontWeight: 600 }}>
-                {LANG_MAP[student.target_language] || student.target_language}
-              </span>
-              <span style={{ background: 'var(--cream)', border: '1px solid var(--border)', color: 'var(--gold)', padding: '3px 12px', borderRadius: 100, fontWeight: 700, fontSize: '0.8rem' }}>
-                {student.level}
-              </span>
-              <span style={{ background: st.bg, color: st.color, padding: '3px 12px', borderRadius: 100, fontSize: '0.8rem', fontWeight: 600 }}>
-                {st.label}
-              </span>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginBottom: '1.25rem' }}>
+              <select
+                id="student-status-select"
+                value={student.status || 'active'}
+                onChange={e => handleQuickStatusChange(e.target.value)}
+                style={{
+                  background: st.bg, color: st.color, padding: '5px 14px',
+                  borderRadius: 100, fontSize: '0.82rem', fontWeight: 700,
+                  border: `1.5px solid ${st.color}60`, cursor: 'pointer', outline: 'none',
+                  fontFamily: 'inherit'
+                }}
+                title="انقر لتغيير حالة الطالب مباشرة"
+              >
+                <option value="active">🟢 نشط</option>
+                <option value="inactive">⚪ غير نشط</option>
+                <option value="graduated">🎓 متخرج</option>
+                <option value="suspended">🔴 موقوف</option>
+              </select>
             </div>
 
             {(isAdmin || isReceptionist) && !editing && (
@@ -285,27 +341,79 @@ export default function StudentProfile() {
                       { key: 'date_of_birth', label: 'تاريخ الميلاد', type: 'date' },
                       { key: 'nationality', label: 'الجنسية', type: 'text' },
                       { key: 'address', label: 'العنوان', type: 'text' },
-                      { key: 'guardian_name', label: 'اسم جهة الاتصال للطوارئ', type: 'text' },
-                      { key: 'guardian_phone', label: 'رقم هاتف الطوارئ', type: 'tel' },
+                      { key: 'guardian_name', label: 'ولي الأمر / جهة الاتصال للطوارئ', type: 'text' },
+                      { key: 'guardian_phone', label: 'هاتف ولي الأمر / الطوارئ', type: 'tel' },
                     ].map(f => (
                       <div key={f.key} style={{ marginBottom: '1rem' }}>
                         <label style={{ display: 'block', color: 'var(--ink-muted)', fontSize: '0.75rem', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-ui)', fontWeight: 600 }}>{f.label}</label>
                         <input type={f.type} value={editForm[f.key] || ''} onChange={e => setEditForm(p => ({ ...p, [f.key]: e.target.value }))} style={INPUT_S} />
                       </div>
                     ))}
-                    {[
-                      { key: 'target_language', label: 'اللغة', options: [['english','الإنجليزية'],['french','الفرنسية'],['german','الألمانية'],['spanish','الإسبانية']] },
-                      { key: 'level', label: 'المستوى', options: [['A1','A1'],['A2','A2'],['B1','B1'],['B2','B2'],['C1','C1'],['C2','C2']] },
-                      { key: 'status', label: 'الحالة', options: [['active','نشط'],['inactive','غير نشط'],['graduated','متخرج'],['suspended','موقوف']] },
-                    ].map(f => (
-                      <div key={f.key} style={{ marginBottom: '1rem' }}>
-                        <label style={{ display: 'block', color: 'var(--ink-muted)', fontSize: '0.75rem', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-ui)', fontWeight: 600 }}>{f.label}</label>
-                        <select value={editForm[f.key] || ''} onChange={e => setEditForm(p => ({ ...p, [f.key]: e.target.value }))} style={{ ...INPUT_S, cursor: 'pointer', colorScheme: 'light' }}>
-                          {f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                        </select>
-                      </div>
-                    ))}
+                    <div style={{ marginBottom: '1rem' }}>
+                      <label style={{ display: 'block', color: 'var(--ink-muted)', fontSize: '0.75rem', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-ui)', fontWeight: 600 }}>حالة الطالب</label>
+                      <select value={editForm.status || 'active'} onChange={e => setEditForm(p => ({ ...p, status: e.target.value }))} style={{ ...INPUT_S, cursor: 'pointer', colorScheme: 'light' }}>
+                        <option value="active">نشط</option>
+                        <option value="inactive">غير نشط</option>
+                        <option value="graduated">متخرج</option>
+                        <option value="suspended">موقوف</option>
+                      </select>
+                    </div>
                   </div>
+
+                  {/* ID Card upload in edit mode */}
+                  <div style={{ marginBottom: '1rem', background: 'rgba(196,149,42,0.05)', border: '1px dashed rgba(196,149,42,0.4)', borderRadius: 10, padding: '0.9rem' }}>
+                    <p style={{ margin: '0 0 0.6rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Image size={14} /> صورة بطاقة الهوية
+                    </p>
+                    {(idCardPreview || student.id_card_url) ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                        {(() => {
+                          const src = idCardPreview || student.id_card_url;
+                          return isPdfUrl(src) ? (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '0.5rem 0.85rem' }}>
+                              <FileText size={20} color="#ef4444" />
+                              <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>ملف PDF</span>
+                            </div>
+                          ) : (
+                            <img src={src} alt="بطاقة الهوية" style={{ width: 90, height: 60, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border)', cursor: 'zoom-in' }} onClick={() => setIdCardLightbox(true)} />
+                          );
+                        })()}
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 6, background: 'var(--cream)', border: '1px solid var(--border)', fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit' }}>
+                            <Upload size={12} /> تغيير الصورة
+                            <input type="file" accept="image/*,.pdf" style={{ display: 'none' }}
+                              onChange={async e => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                setIdCardFile(f);
+                                if (!isPdfUrl(f.name)) { setIdCardPreview(await fileToBase64(f)); }
+                                else setIdCardPreview('pdf:' + f.name);
+                              }}
+                            />
+                          </label>
+                          <button type="button" onClick={() => { setIdCardFile(null); setIdCardPreview(''); setEditForm(p => ({ ...p, id_card_url: '', id_card_key: '' })); }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 6, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#ef4444', fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit' }}>
+                            <Trash2 size={12} /> حذف
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', padding: '0.5rem', borderRadius: 7, background: 'var(--cream)', border: '1px solid var(--border)', width: 'fit-content' }}>
+                        <Upload size={14} color="var(--ink-muted)" />
+                        <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>رفع صورة بطاقة الهوية</span>
+                        <input type="file" accept="image/*,.pdf" style={{ display: 'none' }}
+                          onChange={async e => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            setIdCardFile(f);
+                            if (!isPdfUrl(f.name)) { setIdCardPreview(await fileToBase64(f)); }
+                            else setIdCardPreview('pdf:' + f.name);
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+
                   <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
                     <button onClick={handleSave} disabled={saving} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '0.65rem 1.5rem', background: 'var(--gold)', border: 'none', borderRadius: 9, color: 'var(--white)', fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>
                       {saving ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Save size={16} />}
@@ -322,9 +430,54 @@ export default function StudentProfile() {
                   <InfoRow icon={Mail} label="البريد الإلكتروني" value={student.email} ltr />
                   <InfoRow icon={Calendar} label="تاريخ الميلاد" value={student.date_of_birth ? new Date(student.date_of_birth).toLocaleDateString('ar-DZ', { dateStyle: 'long' }) : null} />
                   <InfoRow icon={Globe} label="الجنسية" value={student.nationality} />
-                  <InfoRow icon={User} label="العنوان" value={student.address} />
-                  <InfoRow icon={User} label="اسم جهة الاتصال للطوارئ" value={student.guardian_name} />
-                  <InfoRow icon={Phone} label="رقم هاتف الطوارئ" value={student.guardian_phone} ltr />
+                  <InfoRow icon={MapPin} label="عنوان السكن" value={student.address} />
+                  <InfoRow icon={User} label="ولي الأمر / جهة الاتصال للطوارئ" value={student.guardian_name} />
+                  <InfoRow icon={Phone} label="هاتف ولي الأمر / الطوارئ" value={student.guardian_phone} ltr />
+
+                  {/* ── ID Card Preview Card ── */}
+                  {student.id_card_url && (
+                    <div style={{ marginTop: '1rem', background: 'rgba(196,149,42,0.05)', border: '1px solid rgba(196,149,42,0.25)', borderRadius: 12, padding: '1rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: '0.75rem' }}>
+                        <Image size={15} color="var(--gold)" />
+                        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>بطاقة الهوية</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                        {isPdfUrl(student.id_card_url) ? (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '0.6rem 1rem' }}>
+                            <FileText size={22} color="#ef4444" />
+                            <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ink)' }}>مستند PDF</span>
+                          </div>
+                        ) : (
+                          <img
+                            src={student.id_card_url}
+                            alt="بطاقة الهوية"
+                            style={{ width: 110, height: 70, objectFit: 'cover', borderRadius: 8, border: '2px solid var(--border)', cursor: 'zoom-in', boxShadow: 'var(--shadow-sm)' }}
+                            onClick={() => setIdCardLightbox(true)}
+                          />
+                        )}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          {!isPdfUrl(student.id_card_url) && (
+                            <button
+                              type="button"
+                              onClick={() => setIdCardLightbox(true)}
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 7, background: 'var(--cream)', border: '1px solid var(--border)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', color: 'var(--navy)' }}
+                            >
+                              <Eye size={13} /> معاينة وتكبير
+                            </button>
+                          )}
+                          <a
+                            href={student.id_card_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            download
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 7, background: 'rgba(22,163,74,0.07)', border: '1px solid rgba(22,163,74,0.2)', fontSize: '0.78rem', fontWeight: 600, color: '#16a34a', textDecoration: 'none', fontFamily: 'inherit' }}
+                          >
+                            <Download size={13} /> تحميل / فتح
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -464,7 +617,19 @@ export default function StudentProfile() {
                           <div style={{ fontSize: '0.78rem', color: 'var(--ink-light)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                             {g.days_of_week?.length > 0 && <span>{g.days_of_week.map(d => DAYS_AR[d] || d).join('، ')}{g.session_time ? ` ${g.session_time.slice(0,5)}` : ''}</span>}
                             {g.start_date && <span>البدء: {new Date(g.start_date).toLocaleDateString('ar-DZ')}</span>}
-                            {g.price > 0 && <span style={{ fontWeight: 700, color: 'var(--gold)' }}>{parseFloat(g.price).toLocaleString()} {g.currency}</span>}
+                            {(() => {
+                              const pInfo = resolveStudentPrice(g, g.courses, student?.date_of_birth, 'ar');
+                              const grpP = parseGroupPricing(g, g.courses);
+                              if (grpP.pricingMode === 'age_tiered') {
+                                return (
+                                  <span style={{ fontWeight: 700, color: 'var(--gold)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                    <span>{pInfo.badgeText}:</span>
+                                    <strong>{pInfo.applicablePrice.toLocaleString()} {g.currency || 'د.ج'}</strong>
+                                  </span>
+                                );
+                              }
+                              return g.price > 0 ? <span style={{ fontWeight: 700, color: 'var(--gold)' }}>{parseFloat(g.price).toLocaleString()} {g.currency || 'د.ج'}</span> : null;
+                            })()}
                           </div>
                           {/* Capacity bar */}
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
@@ -501,6 +666,39 @@ export default function StudentProfile() {
           </div>
         </div>
       )}
+
+      {/* ── ID CARD LIGHTBOX ── */}
+      {idCardLightbox && (student.id_card_url || idCardPreview) && (() => {
+        const src = idCardPreview && !idCardPreview.startsWith('pdf:') ? idCardPreview : student.id_card_url;
+        if (!src || isPdfUrl(src)) return null;
+        return (
+          <div
+            onClick={() => setIdCardLightbox(false)}
+            style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,0,0,0.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', cursor: 'zoom-out' }}
+          >
+            <img
+              src={src}
+              alt="بطاقة الهوية - معاينة كاملة"
+              style={{ maxWidth: '92vw', maxHeight: '92vh', objectFit: 'contain', borderRadius: 10, boxShadow: '0 10px 50px rgba(0,0,0,0.7)' }}
+              onClick={ev => ev.stopPropagation()}
+            />
+            <button
+              onClick={() => setIdCardLightbox(false)}
+              style={{ position: 'absolute', top: 16, right: 16, background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: '50%', width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff' }}
+            >
+              <X size={20} />
+            </button>
+            <a
+              href={src}
+              download
+              onClick={ev => ev.stopPropagation()}
+              style={{ position: 'absolute', bottom: 20, left: '50%', transform: 'translateX(-50%)', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0.55rem 1.25rem', background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 9, color: '#fff', fontWeight: 700, fontSize: '0.85rem', textDecoration: 'none' }}
+            >
+              <Download size={15} /> تحميل الصورة
+            </a>
+          </div>
+        );
+      })()}
     </div>
   );
 }

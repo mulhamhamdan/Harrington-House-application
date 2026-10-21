@@ -282,6 +282,28 @@ export default function TeacherList() {
                       <span style={{ textAlign: isRtl ? 'right' : 'left' }}>{t.email || '—'}</span>
                     </div>
                   </div>
+
+                  {/* Document Badges */}
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: '0.85rem' }}>
+                    <span style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 4,
+                      fontSize: '0.7rem', fontWeight: 600, padding: '2px 7px', borderRadius: 6,
+                      background: t.id_card_url ? 'rgba(22,163,74,0.08)' : 'rgba(239,68,68,0.08)',
+                      color: t.id_card_url ? '#16a34a' : '#ef4444',
+                      border: `1px solid ${t.id_card_url ? 'rgba(22,163,74,0.2)' : 'rgba(239,68,68,0.2)'}`
+                    }}>
+                      🪪 {language === 'en' ? 'ID Card' : language === 'fr' ? 'CNI' : 'الهوية'}: {t.id_card_url ? (language === 'en' ? 'Uploaded' : 'مرفقة') : (language === 'en' ? 'Missing' : 'ناقصة')}
+                    </span>
+                    <span style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 4,
+                      fontSize: '0.7rem', fontWeight: 600, padding: '2px 7px', borderRadius: 6,
+                      background: t.certificate_url ? 'rgba(59,130,246,0.08)' : 'rgba(239,68,68,0.08)',
+                      color: t.certificate_url ? '#2563eb' : '#ef4444',
+                      border: `1px solid ${t.certificate_url ? 'rgba(59,130,246,0.2)' : 'rgba(239,68,68,0.2)'}`
+                    }}>
+                      🎓 {language === 'en' ? 'Degree' : language === 'fr' ? 'Diplôme' : 'الشهادة'}: {t.certificate_url ? (language === 'en' ? 'Uploaded' : 'مرفقة') : (language === 'en' ? 'Missing' : 'ناقصة')}
+                    </span>
+                  </div>
                 </div>
 
                 <div style={{
