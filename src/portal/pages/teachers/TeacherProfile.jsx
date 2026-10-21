@@ -7,7 +7,8 @@ import { useToast } from '../../../context/ToastContext';
 import {
   ArrowRight, User, Phone, Mail, Award, DollarSign, Calendar,
   Clock, Edit2, Save, X, Loader2, MapPin, Upload, Image, FileText,
-  Trash2, Eye, Download, CheckCircle2, AlertTriangle, FileCheck
+  Trash2, Eye, Download, CheckCircle2, AlertTriangle, FileCheck,
+  ExternalLink, Printer, ShieldCheck
 } from 'lucide-react';
 
 import {
@@ -17,6 +18,7 @@ import {
   TEACHER_SPECIALIZATIONS_MAP
 } from '../../constants/teacherSpecializations';
 import { uploadTeacherDocument, isPdfUrl, fileToBase64 } from '../../utils/teacherStorageEngine';
+import TeacherCertificateModal from '../../components/teachers/TeacherCertificateModal';
 
 export default function TeacherProfile() {
   const { id } = useParams();
@@ -28,6 +30,7 @@ export default function TeacherProfile() {
 
   const [teacher, setTeacher] = useState(null);
   const [schedules, setSchedules] = useState([]);
+  const [certificates, setCertificates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -40,8 +43,10 @@ export default function TeacherProfile() {
   const [certFile, setCertFile] = useState(null);
   const [certPreview, setCertPreview] = useState('');
 
-  // Lightbox for image preview
+  // Modals state
   const [lightboxUrl, setLightboxUrl] = useState(null);
+  const [showCertModal, setShowCertModal] = useState(false);
+  const [selectedCert, setSelectedCert] = useState(null);
 
   async function loadData() {
     setLoading(true);
@@ -63,6 +68,15 @@ export default function TeacherProfile() {
         .eq('teacher_id', id);
 
       setSchedules(sData || []);
+
+      // Load issued teacher certificates
+      const { data: certData } = await portalClient.database
+        .from('teacher_certificates')
+        .select('*')
+        .eq('teacher_id', id)
+        .order('created_at', { ascending: false });
+
+      setCertificates(certData || []);
     } catch (e) {
       console.warn('Teacher load error:', e);
     } finally {
@@ -185,7 +199,7 @@ export default function TeacherProfile() {
 
   return (
     <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
-      {/* Header */}
+      {/* ── Page Header ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: '2rem' }}>
         <button
           onClick={() => navigate('/portal/teachers')}
@@ -726,44 +740,145 @@ export default function TeacherProfile() {
           </div>
         </div>
 
-        {/* Right Column: Assigned Classes & Schedules */}
-        <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
-          <h3 style={{ margin: '0 0 1.25rem', color: 'var(--navy)', fontSize: '1.1rem', fontWeight: 800, fontFamily: 'var(--font-display)' }}>
-            {language === 'en' ? `Assigned Schedules (${schedules.length})` : language === 'fr' ? `Plannings Attribués (${schedules.length})` : `جداول الحصص المنسوبة للمعلم (${schedules.length})`}
-          </h3>
+        {/* Right Column: Assigned Schedules & Official Certificate Registry */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          
+          {/* Card 1: Official Issued Teaching Certificates Archive */}
+          <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Award size={20} color="var(--gold)" />
+                <div>
+                  <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.1rem', fontWeight: 800, fontFamily: 'var(--font-display)' }}>
+                    {language === 'en' ? `Issued Teaching Certificates (${certificates.length})` : language === 'fr' ? `Attestations d'enseignement (${certificates.length})` : `سجل شهادات التدريس والاعتماد الصادرة (${certificates.length})`}
+                  </h3>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 2 }}>
+                    مقبولة ومعتمدة رسمياً لدى الإدارات والسفارات والقنصليات
+                  </div>
+                </div>
+              </div>
 
-          {schedules.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--ink-light)', background: 'var(--cream)', borderRadius: 12, border: '1px solid var(--border)' }}>
-              <Calendar size={40} style={{ marginBottom: 10, opacity: 0.35, color: 'var(--gold)' }} />
-              <p style={{ margin: 0, fontWeight: 600, fontSize: '0.92rem' }}>
-                {language === 'en' ? 'No schedules currently assigned to this teacher' : language === 'fr' ? 'Aucun cours attribué à cet enseignant actuellement' : 'لا توجد حصص جدولية منسوبة لهذا المعلم حالياً'}
-              </p>
-              <p style={{ margin: '6px 0 0', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                {language === 'en' ? 'Classes can be linked via the Schedule Management page.' : 'يمكن ربط المعلم بالحصص الدراسية عبر صفحة إدارة الجداول والقاعات.'}
-              </p>
+              <button
+                onClick={() => { setSelectedCert(null); setShowCertModal(true); }}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 6,
+                  padding: '0.5rem 1.1rem', borderRadius: 8,
+                  background: 'var(--gold)', color: '#fff', border: 'none',
+                  fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit'
+                }}
+              >
+                <Award size={15} />
+                {language === 'en' ? '+ Issue Certificate' : '+ إصدار شهادة جديدة'}
+              </button>
             </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              {schedules.map((s, idx) => (
-                <div key={idx} style={{ background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 10, padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <h4 style={{ margin: 0, color: 'var(--navy)', fontSize: '0.98rem', fontWeight: 800 }}>
-                      {s.course_name} ({s.level})
-                    </h4>
-                    <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: '0.82rem', color: 'var(--ink-muted)', flexWrap: 'wrap' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Calendar size={13} color="var(--gold)" /> {s.day_of_week}</span>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={13} color="var(--gold)" /> {s.time_start} - {s.time_end}</span>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><MapPin size={13} color="var(--gold)" /> {s.academy_classrooms?.room_name || (language === 'en' ? 'Unassigned Room' : language === 'fr' ? 'Salle non définie' : 'قاعة غير محددة')}</span>
+
+            {certificates.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--ink-light)', background: 'var(--cream)', borderRadius: 12, border: '1px solid var(--border)' }}>
+                <Award size={38} style={{ marginBottom: 8, opacity: 0.35, color: 'var(--gold)' }} />
+                <p style={{ margin: 0, fontWeight: 700, fontSize: '0.9rem', color: 'var(--navy)' }}>
+                  {language === 'en' ? 'No official certificates issued for this instructor yet' : 'لم يتم إصدار شهادة تدريس رسمية لهذا الأستاذ بعد'}
+                </p>
+                <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                  {language === 'en' ? 'You can generate an official teaching certificate accepted by embassies and ministries at any time.' : 'يمكنك إنشاء وطباعة شهادة خبرة وتدريس معتمدة ومقبولة لدى السفارات والإدارات فوراً.'}
+                </p>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {certificates.map(cert => (
+                  <div key={cert.id} style={{
+                    background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 10,
+                    padding: '0.9rem 1.1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10
+                  }}>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontFamily: 'monospace', fontWeight: 800, color: 'var(--navy)', fontSize: '0.9rem' }}>
+                          {cert.certificate_number}
+                        </span>
+                        <span style={{
+                          fontSize: '0.7rem', padding: '2px 8px', borderRadius: 100, fontWeight: 700,
+                          background: 'rgba(196,149,42,0.15)', color: 'var(--gold)', border: '1px solid rgba(196,149,42,0.3)'
+                        }}>
+                          {cert.language === 'en' ? '🇬🇧 English' : cert.language === 'fr' ? '🇫🇷 Français' : cert.language === 'ar' ? '🇩🇿 العربية' : '🌐 Bilingual'}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 4 }}>
+                        <strong style={{ color: 'var(--gold)' }}>{cert.total_hours}</strong> {language === 'en' ? 'Hours' : 'ساعة معتمدة'} &bull;{' '}
+                        <span>{cert.addressed_to}</span> &bull;{' '}
+                        <span style={{ color: 'var(--navy)', fontWeight: 600 }}>{cert.issue_date}</span>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <a
+                        href={`/verify/teacher/${cert.certificate_number}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 4,
+                          padding: '0.45rem 0.85rem', borderRadius: 7,
+                          background: 'var(--white)', border: '1px solid var(--border)',
+                          color: 'var(--navy)', fontSize: '0.76rem', fontWeight: 600, textDecoration: 'none'
+                        }}
+                      >
+                        <ExternalLink size={13} /> {language === 'en' ? 'Verify Link' : 'رابط التحقق'}
+                      </a>
+                      <button
+                        onClick={() => { setSelectedCert(cert); setShowCertModal(true); }}
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 4,
+                          padding: '0.45rem 0.95rem', borderRadius: 7,
+                          background: 'var(--navy)', color: '#fff', border: 'none',
+                          fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit'
+                        }}
+                      >
+                        <Printer size={13} /> {language === 'en' ? 'View & Print' : 'معاينة وطباعة'}
+                      </button>
                     </div>
                   </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-                  <span style={{ background: 'var(--gold)', color: '#fff', padding: '4px 12px', borderRadius: 100, fontSize: '0.78rem', fontWeight: 700 }}>
-                    {getSpecializationLabel(s.language, language)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+          {/* Card 2: Assigned Classes & Schedules */}
+          <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+            <h3 style={{ margin: '0 0 1.25rem', color: 'var(--navy)', fontSize: '1.1rem', fontWeight: 800, fontFamily: 'var(--font-display)' }}>
+              {language === 'en' ? `Assigned Schedules (${schedules.length})` : language === 'fr' ? `Plannings Attribués (${schedules.length})` : `جداول الحصص المنسوبة للمعلم (${schedules.length})`}
+            </h3>
+
+            {schedules.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--ink-light)', background: 'var(--cream)', borderRadius: 12, border: '1px solid var(--border)' }}>
+                <Calendar size={40} style={{ marginBottom: 10, opacity: 0.35, color: 'var(--gold)' }} />
+                <p style={{ margin: 0, fontWeight: 600, fontSize: '0.92rem' }}>
+                  {language === 'en' ? 'No schedules currently assigned to this teacher' : language === 'fr' ? 'Aucun cours attribué à cet enseignant actuellement' : 'لا توجد حصص جدولية منسوبة لهذا المعلم حالياً'}
+                </p>
+                <p style={{ margin: '6px 0 0', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                  {language === 'en' ? 'Classes can be linked via the Schedule Management page.' : 'يمكن ربط المعلم بالحصص الدراسية عبر صفحة إدارة الجداول والقاعات.'}
+                </p>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                {schedules.map((s, idx) => (
+                  <div key={idx} style={{ background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 10, padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <h4 style={{ margin: 0, color: 'var(--navy)', fontSize: '0.98rem', fontWeight: 800 }}>
+                        {s.course_name} ({s.level})
+                      </h4>
+                      <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: '0.82rem', color: 'var(--ink-muted)', flexWrap: 'wrap' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Calendar size={13} color="var(--gold)" /> {s.day_of_week}</span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={13} color="var(--gold)" /> {s.time_start} - {s.time_end}</span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><MapPin size={13} color="var(--gold)" /> {s.academy_classrooms?.room_name || (language === 'en' ? 'Unassigned Room' : language === 'fr' ? 'Salle non définie' : 'قاعة غير محددة')}</span>
+                      </div>
+                    </div>
+
+                    <span style={{ background: 'var(--gold)', color: '#fff', padding: '4px 12px', borderRadius: 100, fontSize: '0.78rem', fontWeight: 700 }}>
+                      {getSpecializationLabel(s.language, language)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -794,6 +909,19 @@ export default function TeacherProfile() {
             <Download size={15} /> {language === 'en' ? 'Download Image' : 'تحميل الصورة'}
           </a>
         </div>
+      )}
+
+      {/* ── TEACHER CERTIFICATE ISSUANCE & PRINT MODAL ── */}
+      {showCertModal && (
+        <TeacherCertificateModal
+          teacher={teacher}
+          schedules={schedules}
+          existingCertificate={selectedCert}
+          onClose={() => { setShowCertModal(false); setSelectedCert(null); }}
+          onCertificateIssued={() => {
+            loadData();
+          }}
+        />
       )}
     </div>
   );

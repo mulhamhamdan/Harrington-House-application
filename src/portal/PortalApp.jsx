@@ -8,6 +8,7 @@ import Topbar from './layout/Topbar';
 
 // Pages
 import Login from './pages/Login';
+import VerifyTeacherCertificate from './pages/teachers/VerifyTeacherCertificate';
 import DashboardOverview from './pages/DashboardOverview';
 import StudentList from './pages/students/StudentList';
 import AddStudent from './pages/students/AddStudent';
@@ -69,6 +70,7 @@ export default function PortalApp() {
             <Routes>
           {/* Public: Login */}
           <Route path="login" element={<Login />} />
+          <Route path="verify/teacher/:certNumber" element={<VerifyTeacherCertificate />} />
 
           {/* Protected: Dashboard shell wraps all authenticated pages */}
           <Route
