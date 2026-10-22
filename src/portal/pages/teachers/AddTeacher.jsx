@@ -5,10 +5,12 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../../context/ToastContext';
 import {
   ArrowRight, ArrowLeft, Save, User, Loader2, CheckCircle2,
-  Upload, Image, FileText, Trash2, Eye, Award, FileCheck, X
+  Upload, Image, FileText, Trash2, Eye, Award, FileCheck, X,
+  ShieldCheck, Printer
 } from 'lucide-react';
 import { TEACHER_SPECIALIZATION_GROUPS } from '../../constants/teacherSpecializations';
 import { uploadTeacherDocument, isPdfUrl, fileToBase64 } from '../../utils/teacherStorageEngine';
+import TeacherContractModal from '../../components/teachers/TeacherContractModal';
 
 function Field({ label, children }) {
   return (
@@ -54,10 +56,11 @@ const TEXT = {
   valRequired: { ar: 'الاسم الكامل ورقم الهاتف مطلوبان.', en: 'Full name and phone number are required.', fr: 'Le nom complet et le numéro de téléphone sont obligatoires.' },
   valIdCardRequired: { ar: 'يرجى إرفاق بطاقة الهوية الخاصة بالأستاذ.', en: 'Teacher ID card is required.', fr: "La pièce d'identité de l'enseignant est obligatoire." },
   valCertRequired: { ar: 'يرجى إرفاق الشهادة الحاصل عليها الأستاذ.', en: 'Teacher certificate/degree is required.', fr: "Le diplôme de l'enseignant est obligatoire." },
-  saveSuccess: { ar: 'تم تسجيل الأستاذ ورفع مستنداته بنجاح! جاري التوجيه...', en: 'Teacher registered with documents successfully! Redirecting...', fr: 'Enseignant enregistré avec succès ! Redirection...' },
+  saveSuccess: { ar: 'تم تسجيل الأستاذ ورفع مستنداته بنجاح!', en: 'Teacher registered with documents successfully!', fr: 'Enseignant enregistré avec succès !' },
   saveError: { ar: 'حدث خطأ أثناء حفظ بيانات الأستاذ.', en: 'An error occurred while saving teacher data.', fr: "Une erreur est survenue lors de l'enregistrement de l'enseignant." },
   
-  save: { ar: 'حفظ بيانات الأستاذ', en: 'Save Teacher', fr: "Enregistrer l'enseignant" },
+  saveAndContract: { ar: 'حفظ وإصدار عقد العمل فوراً للتوقيع', en: 'Save & Issue Employment Contract Now', fr: 'Enregistrer et Établir le Contrat' },
+  saveOnly: { ar: 'حفظ بيانات الأستاذ فقط', en: 'Save Teacher Only', fr: 'Enregistrer uniquement' },
   saving: { ar: 'جاري رفع الملفات والحفظ...', en: 'Uploading files and saving...', fr: 'Téléversement et enregistrement...' },
   cancel: { ar: 'إلغاء', en: 'Cancel', fr: 'Annuler' },
 };
@@ -72,6 +75,11 @@ export default function AddTeacher() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [customSpec, setCustomSpec] = useState('');
+  const [submitIntent, setSubmitIntent] = useState('contract'); // 'contract' | 'save_only'
+
+  // Contract issuance state
+  const [createdTeacher, setCreatedTeacher] = useState(null);
+  const [showContractModal, setShowContractModal] = useState(false);
 
   // Form fields
   const [form, setForm] = useState({
@@ -153,7 +161,12 @@ export default function AddTeacher() {
 
       showToast(t('saveSuccess'), 'success');
       setSuccess(true);
-      setTimeout(() => navigate('/portal/teachers'), 1200);
+      setCreatedTeacher(data);
+
+      if (submitIntent === 'contract') {
+        // Open Contract Modal immediately
+        setShowContractModal(true);
+      }
     } catch (e) {
       setError(e.message || t('saveError'));
       showToast(e.message || t('saveError'), 'error');
@@ -458,20 +471,45 @@ export default function AddTeacher() {
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: 12, justifyContent: isRtl ? 'flex-start' : 'flex-end' }}>
+        <div style={{ display: 'flex', gap: 12, justifyContent: isRtl ? 'flex-start' : 'flex-end', flexWrap: 'wrap' }}>
           <button
             type="submit"
+            onClick={() => setSubmitIntent('contract')}
             disabled={saving}
             style={{
               display: 'flex', alignItems: 'center', gap: 8,
-              background: 'var(--gold)', border: 'none', borderRadius: 10,
-              color: 'var(--white)', fontWeight: 700, fontSize: '0.95rem',
-              padding: '0.8rem 2.25rem', cursor: saving ? 'not-allowed' : 'pointer',
+              background: 'var(--navy, #001326)', border: '1.5px solid var(--gold, #C4952A)', borderRadius: 10,
+              color: 'var(--gold, #C4952A)', fontWeight: 800, fontSize: '0.92rem',
+              padding: '0.8rem 1.8rem', cursor: saving ? 'not-allowed' : 'pointer',
+              fontFamily: 'inherit', boxShadow: '0 4px 14px rgba(0,19,38,0.2)'
+            }}
+          >
+            {saving && submitIntent === 'contract' ? (
+              <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
+            ) : (
+              <ShieldCheck size={18} />
+            )}
+            {t('saveAndContract')}
+          </button>
+
+          <button
+            type="submit"
+            onClick={() => setSubmitIntent('save_only')}
+            disabled={saving}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              background: 'var(--gold, #C4952A)', border: 'none', borderRadius: 10,
+              color: 'var(--white)', fontWeight: 700, fontSize: '0.92rem',
+              padding: '0.8rem 1.75rem', cursor: saving ? 'not-allowed' : 'pointer',
               fontFamily: 'inherit', boxShadow: 'var(--shadow-sm)'
             }}
           >
-            {saving ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Save size={16} />}
-            {saving ? t('saving') : t('save')}
+            {saving && submitIntent === 'save_only' ? (
+              <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
+            ) : (
+              <Save size={16} />
+            )}
+            {t('saveOnly')}
           </button>
 
           <button
@@ -487,6 +525,88 @@ export default function AddTeacher() {
           </button>
         </div>
       </form>
+
+      {/* Post-Registration Success Action Dialog */}
+      {success && createdTeacher && !showContractModal && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 1200,
+          background: 'rgba(0,19,38,0.7)', backdropFilter: 'blur(5px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
+        }}>
+          <div style={{
+            background: '#ffffff', borderRadius: 16, padding: '2rem', maxWidth: 480, width: '100%',
+            textAlign: 'center', boxShadow: '0 20px 40px rgba(0,0,0,0.35)', border: '2px solid var(--gold, #C4952A)'
+          }}>
+            <div style={{
+              width: 56, height: 56, borderRadius: '50%', background: 'rgba(22,163,74,0.12)',
+              color: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem'
+            }}>
+              <CheckCircle2 size={32} />
+            </div>
+
+            <h3 style={{ margin: '0 0 0.5rem', color: 'var(--navy, #001326)', fontSize: '1.25rem', fontWeight: 800 }}>
+              {isRtl ? 'تم تسجيل الأستاذ بنجاح في النظام!' : 'Teacher Registered Successfully!'}
+            </h3>
+            <p style={{ margin: '0 0 1.5rem', color: '#64748b', fontSize: '0.88rem' }}>
+              {isRtl
+                ? `تم حفظ بيانات ومستندات الأستاذ (${createdTeacher.full_name}). هل ترغب بإصدار وتوقيع عقد العمل التدريسي الآن؟`
+                : `Details and documents for (${createdTeacher.full_name}) have been archived. Would you like to issue the teaching contract now?`}
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <button
+                onClick={() => setShowContractModal(true)}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                  padding: '0.85rem 1.25rem', borderRadius: 10,
+                  background: 'var(--navy, #001326)', color: 'var(--gold, #C4952A)',
+                  border: '1.5px solid var(--gold, #C4952A)', fontWeight: 800, fontSize: '0.92rem',
+                  cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                }}
+              >
+                <ShieldCheck size={18} /> {isRtl ? '📄 إصدار وتخصيص عقد العمل الآن' : 'Issue Teaching Contract Now'}
+              </button>
+
+              <button
+                onClick={() => navigate(`/portal/teachers/${createdTeacher.id}`)}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                  padding: '0.75rem 1.25rem', borderRadius: 10,
+                  background: 'var(--cream, #FDFBF7)', color: 'var(--navy, #001326)',
+                  border: '1px solid var(--border)', fontWeight: 700, fontSize: '0.88rem',
+                  cursor: 'pointer', fontFamily: 'inherit'
+                }}
+              >
+                <User size={16} /> {isRtl ? '👤 فتح الملف الأكاديمي للأستاذ' : 'View Teacher Profile'}
+              </button>
+
+              <button
+                onClick={() => navigate('/portal/teachers')}
+                style={{
+                  padding: '0.65rem 1rem', background: 'transparent', border: 'none',
+                  color: '#64748b', fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit'
+                }}
+              >
+                {isRtl ? 'العودة لقائمة الأساتذة' : 'Back to Teachers Directory'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Contract Issuance & Customization Modal */}
+      {showContractModal && createdTeacher && (
+        <TeacherContractModal
+          teacher={createdTeacher}
+          onClose={() => {
+            setShowContractModal(false);
+            navigate(`/portal/teachers/${createdTeacher.id}`);
+          }}
+          onContractSaved={(c) => {
+            showToast('تم حفظ وتوثيق العقد بالسجل الأكاديمي الرسمي', 'success');
+          }}
+        />
+      )}
 
       {/* Lightbox Modal */}
       {lightboxUrl && (

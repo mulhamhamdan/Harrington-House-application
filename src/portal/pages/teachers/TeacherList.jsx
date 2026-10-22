@@ -3,13 +3,14 @@ import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import EmptyState from '../../components/EmptyState';
-import { Users, Search, Plus, Phone, Mail, Award, DollarSign, Download, ChevronRight, Edit2, Trash2 } from 'lucide-react';
+import { Users, Search, Plus, Phone, Mail, Award, DollarSign, Download, ChevronRight, Edit2, Trash2, ShieldCheck, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
   TEACHER_SPECIALIZATION_GROUPS,
   getSpecializationLabel,
   getSpecializationColor,
 } from '../../constants/teacherSpecializations';
+import TeacherContractModal from '../../components/teachers/TeacherContractModal';
 
 export default function TeacherList() {
   const navigate = useNavigate();
@@ -22,6 +23,7 @@ export default function TeacherList() {
   const [search, setSearch] = useState('');
   const [filterLang, setFilterLang] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  const [contractTeacher, setContractTeacher] = useState(null);
 
   async function loadTeachers() {
     setLoading(true);
@@ -309,7 +311,7 @@ export default function TeacherList() {
                 <div style={{
                   borderTop: '1px solid var(--border)', paddingTop: '0.75rem',
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  fontSize: '0.82rem'
+                  fontSize: '0.82rem', gap: 8, flexWrap: 'wrap'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--navy)', fontWeight: 700 }}>
                     <DollarSign size={14} style={{ color: 'var(--gold)' }} />
@@ -319,15 +321,48 @@ export default function TeacherList() {
                         : (language === 'en' ? 'Monthly Salary' : language === 'fr' ? 'Salaire Mensuel' : 'راتب شهري')}
                     </span>
                   </div>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--gold)', fontWeight: 700, fontSize: '0.8rem' }}>
-                    {language === 'en' ? 'View Profile' : language === 'fr' ? 'Voir Profil' : 'عرض الملف'}
-                    <ChevronRight size={14} style={{ transform: isRtl ? 'rotate(180deg)' : 'none' }} />
-                  </span>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setContractTeacher(t);
+                      }}
+                      style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 4,
+                        padding: '4px 9px', borderRadius: 6,
+                        background: 'rgba(0,19,38,0.06)', border: '1px solid var(--border)',
+                        color: 'var(--navy)', fontSize: '0.74rem', fontWeight: 700,
+                        cursor: 'pointer', fontFamily: 'inherit'
+                      }}
+                      title={language === 'en' ? 'Issue / Print Employment Contract' : 'إصدار وطباعة عقد العمل'}
+                    >
+                      <ShieldCheck size={13} color="var(--gold)" />
+                      {language === 'en' ? 'Contract' : language === 'fr' ? 'Contrat' : 'عقد عمل'}
+                    </button>
+
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--gold)', fontWeight: 700, fontSize: '0.8rem' }}>
+                      {language === 'en' ? 'View' : language === 'fr' ? 'Voir' : 'الملف'}
+                      <ChevronRight size={14} style={{ transform: isRtl ? 'rotate(180deg)' : 'none' }} />
+                    </span>
+                  </div>
                 </div>
               </div>
             );
           })}
         </div>
+      )}
+
+      {/* ── TEACHER CONTRACT MODAL ── */}
+      {contractTeacher && (
+        <TeacherContractModal
+          teacher={contractTeacher}
+          onClose={() => setContractTeacher(null)}
+          onContractSaved={() => {
+            loadTeachers();
+          }}
+        />
       )}
     </div>
   );
