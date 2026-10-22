@@ -1521,3 +1521,330 @@ a:hover {
     page-break-inside: avoid !important;
   }
 }
+
+/* ============================================================
+   VOLUNTEER CALL ANNOUNCEMENT BANNER — RESPONSIVE STYLES
+   ============================================================ */
+.vol-hero-section {
+  position: relative;
+  background: url(/volunteer-header.png) center/cover no-repeat;
+  padding: 7rem 0 5rem;
+  border-bottom: 3px solid var(--gold);
+}
+
+.vol-call-section {
+  background: var(--navy);
+  border-bottom: 4px solid var(--gold);
+  position: relative;
+  overflow: hidden;
+}
+
+.vol-call-container {
+  position: relative;
+  z-index: 1;
+  padding: 4rem 1.5rem;
+}
+
+.vol-call-header {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.vol-call-title {
+  color: #ffffff;
+  margin-top: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: clamp(1.4rem, 4vw, 2.3rem);
+  line-height: 1.3;
+}
+
+.vol-call-tagline {
+  color: var(--gold);
+  font-style: italic;
+  font-size: clamp(1.05rem, 2.5vw, 1.2rem);
+  margin-top: 1.25rem;
+  font-family: var(--font-display);
+}
+
+.vol-call-body {
+  color: rgba(255, 255, 255, 0.78);
+  max-width: 760px;
+  margin: 1.25rem auto 0;
+  line-height: 1.8;
+  font-size: 1rem;
+}
+
+.vol-call-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+  margin-bottom: 3rem;
+}
+
+.vol-call-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 6px;
+  padding: 2rem;
+}
+
+.vol-call-offer-item {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  border-inline-start: 4px solid var(--gold);
+  border-radius: 4px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.vol-call-cta-box {
+  background: rgba(212, 175, 55, 0.1);
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  padding: 2rem 2.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vol-call-cta-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+[dir="rtl"] .vol-call-cta-actions {
+  align-items: flex-start;
+}
+
+.vol-call-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  text-align: center;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.vol-form-shortcut {
+  margin-top: 1.75rem;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--gold);
+  border-radius: 4px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Tablet & Mobile Breakpoints */
+@media (max-width: 900px) {
+  .vol-call-grid {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+    margin-bottom: 2rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .vol-hero-section {
+    padding: 4.5rem 0 3rem;
+  }
+
+  .vol-call-container {
+    padding: 2.75rem 1.25rem;
+  }
+
+  .vol-call-header {
+    margin-bottom: 2rem;
+  }
+
+  .vol-call-card {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .vol-call-offer-item {
+    padding: 1rem 1.15rem;
+  }
+
+  .vol-call-cta-box {
+    padding: 1.5rem 1.25rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .vol-call-cta-actions,
+  [dir="rtl"] .vol-call-cta-actions {
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .vol-call-cta-btn {
+    width: 100%;
+  }
+
+  .vol-form-shortcut {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1.25rem 1.15rem;
+  }
+
+  .vol-form-shortcut .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .vol-call-container {
+    padding: 2.25rem 1rem;
+  }
+
+  .vol-call-card {
+    padding: 1.25rem 0.9rem;
+  }
+
+  .vol-call-cta-box {
+    padding: 1.25rem 0.9rem;
+  }
+
+  .vol-call-body {
+    font-size: 0.95rem;
+    line-height: 1.65;
+  }
+}
+
+/* ============================================================
+   VOLUNTEER PHOTO SHOWCASE STYLES
+   ============================================================ */
+.vol-photo-showcase {
+  margin-bottom: 3.5rem;
+}
+
+.vol-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+.vol-photo-card {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: var(--navy-muted);
+  aspect-ratio: 4 / 3.3;
+  transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.vol-photo-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 18px rgba(212, 175, 55, 0.25);
+  border-color: var(--gold);
+}
+
+.vol-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.vol-photo-card:hover .vol-photo-img {
+  transform: scale(1.06);
+}
+
+.vol-photo-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1.25rem 1.15rem;
+  background: linear-gradient(to top, rgba(0, 18, 40, 0.92) 0%, rgba(0, 24, 55, 0.55) 50%, rgba(0, 0, 0, 0) 100%);
+  pointer-events: none;
+}
+
+.vol-photo-tag {
+  display: inline-block;
+  align-self: flex-start;
+  font-family: var(--font-ui);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  background: rgba(0, 33, 71, 0.78);
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  padding: 0.22rem 0.6rem;
+  border-radius: 3px;
+  margin-bottom: 0.35rem;
+  backdrop-filter: blur(4px);
+}
+
+[dir="rtl"] .vol-photo-tag {
+  align-self: flex-start;
+}
+
+.vol-photo-title {
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+@media (max-width: 900px) {
+  .vol-photo-showcase {
+    margin-bottom: 2.5rem;
+  }
+
+  .vol-photo-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+  }
+
+  .vol-photo-card:last-child {
+    grid-column: span 2;
+    aspect-ratio: 16 / 9;
+  }
+}
+
+@media (max-width: 600px) {
+  .vol-photo-showcase {
+    margin-bottom: 2rem;
+  }
+
+  .vol-photo-grid {
+    grid-template-columns: 1fr;
+    gap: 1.15rem;
+  }
+
+  .vol-photo-card,
+  .vol-photo-card:last-child {
+    grid-column: span 1;
+    aspect-ratio: 16 / 10;
+  }
+
+  .vol-photo-overlay {
+    padding: 1rem 0.9rem;
+  }
+
+  .vol-photo-title {
+    font-size: 0.96rem;
+  }
+}

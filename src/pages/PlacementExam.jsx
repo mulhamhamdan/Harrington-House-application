@@ -217,6 +217,7 @@ export default function PlacementExam({ onNavigateEnrol }) {
         totalQuestions,
         attemptsHistory: updatedHistory,
         certificateCode: certCode,
+        examDate: new Date().toISOString(),
         // Store questions + answers for error review page
         reviewQuestions: attemptQuestions || [],
         reviewAnswers: attemptAnswers || {}
@@ -389,7 +390,8 @@ export default function PlacementExam({ onNavigateEnrol }) {
                   score: cand.score,
                   totalQuestions: cand.total_questions || 50,
                   certificateCode: cand.certificate_code,
-                  attemptsHistory: cand.attempts_history || []
+                  attemptsHistory: cand.attempts_history || [],
+                  examDate: cand.created_at || null
                 });
                 const candLanguage = cand.subject_language ? cand.subject_language.toLowerCase() : (cand.total_questions === 35 ? 'spanish' : 'english');
                 setSubjectLanguage(candLanguage);
@@ -570,7 +572,8 @@ export default function PlacementExam({ onNavigateEnrol }) {
                 candidateData={{
                   ...candidateForm,
                   invigilatorName: staffUser?.invigilatorName || 'Official Invigilator',
-                  certificateCode: finalResult.certificateCode
+                  certificateCode: finalResult.certificateCode,
+                  examDate: finalResult.examDate || null
                 }}
                 assessmentResult={finalResult}
                 reviewQuestions={finalResult.reviewQuestions || []}

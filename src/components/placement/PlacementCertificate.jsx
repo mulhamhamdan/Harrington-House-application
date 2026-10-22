@@ -3,7 +3,7 @@ import { Award, Printer, ArrowRight, ShieldCheck, XCircle, CheckCircle, ChevronD
 import { LEVEL_LABELS } from '../../lib/adaptivePlacementEngine.js';
 
 export default function PlacementCertificate({ candidateData, assessmentResult, reviewQuestions = [], reviewAnswers = {}, subjectLanguage = 'english', onReset, onNavigateEnrol, isRtl, t }) {
-  const { studentName, studentPhone, invigilatorName, certificateCode } = candidateData;
+  const { studentName, studentPhone, invigilatorName, certificateCode, examDate } = candidateData;
   const { finalLevel, score, totalQuestions } = assessmentResult;
   const subjectName = subjectLanguage === 'spanish' ? 'Spanish' : subjectLanguage === 'german' ? 'German' : subjectLanguage === 'french' ? 'French' : 'English';
   const levelInfo = LEVEL_LABELS[finalLevel] || { title: finalLevel, desc: 'Assessed CEFR Proficiency Level' };
@@ -205,7 +205,7 @@ export default function PlacementCertificate({ candidateData, assessmentResult, 
               {certificateCode}
             </div>
             <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: '2px' }}>
-              Date: {new Date().toLocaleDateString('en-GB')}
+              Date: {new Date(examDate || Date.now()).toLocaleDateString('en-GB')}
             </div>
           </div>
 

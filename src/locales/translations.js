@@ -320,6 +320,42 @@ export const translations = {
       header_eyebrow: 'Make an Impact',
       header_title: 'Volunteering Opportunities',
       header_desc: 'Join our collaborative community in Sidi Bel Abbes. Contribute your skills, mentor others, and grow as a professional.',
+      call_eyebrow: 'Call for Volunteers',
+      call_title: 'Language Coaches, Assistants, Art Coaches & Activities Organisers',
+      call_tagline: 'Share your language, discover Algeria, and make an impact!',
+      call_body: 'Are you ready for an unforgettable cultural exchange? Harrington House, the premier language institute in Algeria, is a non-profit educational institution. We are seeking dynamic, enthusiastic individuals to join our international community as a Language Coach, Arts teacher (music, painting or theatre), or for Reception and Activities Organising. If you love meeting people from different horizons, exploring rich histories, and helping students achieve their dreams through language and arts — this is the perfect journey for you!',
+      call_looking_title: 'Who We Are Looking For',
+      call_looking_items: [
+        'Native or fluent speakers of: English, Spanish, Italian, Portuguese, French, Chinese, Turkish, Japanese, Vietnamese, and more.',
+        'Must be 20 years old or older.',
+        'Passionate about cultural exchange and eager to coach students in a lively, warm, and interactive atmosphere, or to help in the needed activities.',
+        'No formal teaching degree required — we value your personality, communication skills, and cultural perspective!'
+      ],
+      call_offers_title: 'What Harrington House Offers You',
+      call_offers: [
+        { icon: '🏠', title: 'Accommodation & Meals', desc: 'Comfortable living in a shared studio and 2 delicious local meals a day covered throughout your stay.' },
+        { icon: '🗺️', title: 'Guided Touristic Visits', desc: 'Explore Algeria with organised trips to the historic streets of Algiers, the vibrant coast of Oran, and the cultural jewel of Tlemcen.' },
+        { icon: '🤝', title: 'A Vibrant Community', desc: 'Immerse yourself in a welcoming environment, work with a brilliant team, and build lifelong friendships with students from diverse backgrounds.' }
+      ],
+      call_apply_title: 'How to Apply',
+      call_apply_desc: 'If you are ready to embark on this extraordinary adventure, send your CV and a brief introduction explaining why you\'d love to join us to:',
+      call_apply_contact: 'Huguette Normand',
+      call_apply_email: 'volunteer@theharrington.org',
+      call_apply_btn: 'Send Your Application by Email',
+      call_or_form: 'or use the application form below',
+      call_languages_label: 'Languages we\'re looking for:',
+      call_languages: ['English', 'Spanish', 'Italian', 'Portuguese', 'French', 'Chinese', 'Turkish', 'Japanese', 'Vietnamese', '& more'],
+      call_age_note: '20+ years old',
+      call_no_degree: 'No formal degree required',
+      call_intl_badge: 'International Volunteer',
+      call_local_badge: 'Local Volunteer',
+      call_or_form_separator: '— or fill in the form below —',
+      call_photo1_tag: 'Coaching & Mentorship',
+      call_photo1_title: 'Inspiring Language & Art Sessions',
+      call_photo2_tag: 'Cultural Heritage',
+      call_photo2_title: 'Exploring Historic Algeria',
+      call_photo3_tag: 'Vibrant Community',
+      call_photo3_title: 'Warm Algerian Hospitality & Friendships',
       why_eyebrow: 'Our Ecosystem',
       why_title: 'Why Volunteer with Harrington House?',
       why_dropcap: 'At Harrington House, we believe that volunteering is not a one-way exchange. When you give your time and skills to our community, you gain infinitely in return — in experience, in personal growth, in professional development, and in the profound satisfaction of knowing that your contribution has changed a life.',
@@ -397,6 +433,30 @@ export const translations = {
           req: 'Completed Harrington House Training of Trainers (TOT) certification.',
           benefit: 'Structured pathway directly into paid teaching roles within the centre.',
           desc: 'A prestigious opportunity for our TOT graduates to apply their skills in real classroom settings with a clear pathway to employment.'
+        },
+        langcoach: {
+          title: 'Language Coach',
+          summary: 'Native or fluent speakers coaching English, Spanish, French, Italian, and more.',
+          req: 'Native or fluent speaker of any language. 20 years old or older. No formal teaching degree required.',
+          benefit: 'Accommodation, 2 meals a day, guided touristic visits, and a vibrant international community.',
+          desc: 'Share your language and culture with passionate Algerian students in a lively, warm, and interactive setting. You will lead dynamic conversation sessions, cultural workshops, and language immersion activities tailored to your strengths.',
+          international: true
+        },
+        artscoach: {
+          title: 'Arts Coach',
+          summary: 'Teach music, painting, or theatre to motivated students in a creative environment.',
+          req: 'Experience or passion in music, painting, or theatre. 20 years old or older. No formal qualification required.',
+          benefit: 'Accommodation, 2 meals a day, guided touristic visits, and a welcoming international team.',
+          desc: 'Bring your artistic talent to Algeria. Whether you play an instrument, paint, or perform, you will inspire and guide students through creative expression and help build a richer cultural life at Harrington House.',
+          international: true
+        },
+        activities: {
+          title: 'Activities Organiser & Reception',
+          summary: 'Coordinate enriching activities and help manage day-to-day centre reception.',
+          req: 'Enthusiastic organiser with great communication skills. 20 years old or older. Any nationality welcome.',
+          benefit: 'Accommodation, 2 meals a day, guided touristic visits, and hands-on event management experience.',
+          desc: 'Plan and run cultural events, student activities, excursions, and help at the reception desk. A perfect role for someone who loves logistics, people, and creating memorable experiences for an international community.',
+          international: true
         }
       }
     },
@@ -851,6 +911,42 @@ export const translations = {
       header_eyebrow: 'اصنع فارقاً حقيقياً',
       header_title: 'فرص التطوع معنا',
       header_desc: 'انضم لأسرتنا التعليمية في سيدي بلعباس. ساهم بمهاراتك، وجه غيرك، وطور قدراتك المهنية والعملية.',
+      call_eyebrow: 'دعوة للتطوع',
+      call_title: 'مدربو لغات، مساعدون، مدربو فنون ومنظمو أنشطة',
+      call_tagline: 'شارك لغتك، اكتشف الجزائر، واصنع فارقاً حقيقياً!',
+      call_body: 'هل أنت مستعد لتجربة تبادل ثقافي لا تُنسى؟ هارينغتون هاوس، المؤسسة التعليمية الرائدة وغير الربحية في الجزائر، تفتح أبوابها لاستقبال أفراد حيويين وشغوفين للانضمام إلى مجتمعنا الدولي كمدربي لغات، أو معلمي فنون (موسيقى، رسم أو مسرح)، أو في الاستقبال وتنظيم الأنشطة والفعاليات. إذا كنت تحب التعرف على أشخاص من آفاق متنوعة واستكشاف تاريخ عريق ومساعدة الطلاب على تحقيق طموحاتهم، فهذه هي الرحلة المثالية لك!',
+      call_looking_title: 'من نبحث عنهم',
+      call_looking_items: [
+        'متحدثون أصليون أو طليقون باللغات: الإنجليزية، الإسبانية، الإيطالية، البرتغالية، الفرنسية، الصينية، التركية، اليابانية، الفيتنامية، وغيرها.',
+        'أن يكون العمر 20 عاماً فما فوق.',
+        'الشغف بالتبادل الثقافي والاستعداد لتدريب وتوجيه الطلاب في بيئة تفاعلية ودافئة، أو المساعدة في تنظيم الأنشطة.',
+        'لا يُشترط وجود شهادة تدريس رسمية — ما يهمنا هو شخصيتك، مهارات التواصل لديك، ورؤيتك الثقافية الملهمة!'
+      ],
+      call_offers_title: 'ما الذي تقدمه لك هارينغتون هاوس',
+      call_offers: [
+        { icon: '🏠', title: 'الإقامة والوجبات', desc: 'إقامة مريحة في استوديو مشترك وتغطية وجبتين محليتين شهيتين يومياً طوال فترة إقامتك.' },
+        { icon: '🗺️', title: 'جولات سياحية بصحبة مرشد', desc: 'استكشف سحر الجزائر عبر رحلات منظمة إلى شوارع الجزائر العاصمة العريقة، وسواحل وهران النابضة بالحياة، وتلمسان جوهرة الحضارة والتاريخ.' },
+        { icon: '🤝', title: 'مجتمع دولي نابض بالحياة', desc: 'عش في بيئة مرحبة، واعمل مع فريق رائع، وابنِ صداقات تدوم مدى الحياة مع طلاب من خلفيات متنوعة.' }
+      ],
+      call_apply_title: 'كيفية التقديم',
+      call_apply_desc: 'إذا كنت مستعداً لخوض هذه المغامرة الاستثنائية، يرجى إرسال سيرتك الذاتية ونبذة تعريفية تشرح فيها دوافعك للانضمام إلينا إلى:',
+      call_apply_contact: 'Huguette Normand',
+      call_apply_email: 'volunteer@theharrington.org',
+      call_apply_btn: 'إرسال طلبك عبر البريد الإلكتروني',
+      call_or_form: 'أو املأ استمارة التقديم أدناه',
+      call_languages_label: 'اللغات التي نبحث عنها:',
+      call_languages: ['الإنجليزية', 'الإسبانية', 'الإيطالية', 'البرتغالية', 'الفرنسية', 'الصينية', 'التركية', 'اليابانية', 'الفيتنامية', '& المزيد'],
+      call_age_note: '20 سنة فما فوق',
+      call_no_degree: 'لا يُشترط وجود شهادة تدريس',
+      call_intl_badge: 'تطوع دولي',
+      call_local_badge: 'تطوع محلي',
+      call_or_form_separator: '— أو املأ استمارة التقديم أدناه —',
+      call_photo1_tag: 'التدريب والتوجيه الأكاديمي',
+      call_photo1_title: 'جلسات تفاعلية ملهمة للغات والفنون',
+      call_photo2_tag: 'التراث والحضارة',
+      call_photo2_title: 'استكشاف معالم الجزائر التاريخية',
+      call_photo3_tag: 'مجتمع نابض بالحياة',
+      call_photo3_title: 'دفء الضيافة الجزائرية وصداقات تدوم',
       why_eyebrow: 'بيئتنا التفاعلية',
       why_title: 'لماذا تتطوع في هارينغتون هاوس؟',
       why_dropcap: 'نؤمن في هارينغتون هاوس بأن التطوع ليس عطاءً من طرف واحد. فعندما تمنح وقتك وفكرك لمجتمعنا، فإنك تجني في المقابل عميق الخبرة، وتطور قدراتك المهنية، وتشعر بالرضا الحقيقي لمعرفتك بأن جهودك غيرت مجرى حياة إنسان.',
@@ -928,6 +1024,30 @@ export const translations = {
           req: 'الحصول على شهادة تدريب المدربين (TOT) من هارينغتون هاوس.',
           benefit: 'مسار تأهيل مباشر للالتحاق بوظائف التدريس والتعليم المدفوعة بالمؤسسة.',
           desc: 'فرصة متميزة لخريجي برنامج TOT لممارسة التدريس في فصول دراسية حقيقية وتطبيق مهاراتهم مع فرص للتوظيف.'
+        },
+        langcoach: {
+          title: 'مدرب لغات (Language Coach)',
+          summary: 'متحدثون أصليون أو بطلاقة لتدريب الطلاب في الإنجليزية، الإسبانية، الفرنسية، الإيطالية، وغيرها.',
+          req: 'متحدث أصلي أو طليق بأي لغة. العمر 20 سنة أو أكثر. لا تُشترط شهادة تدريس رسمية.',
+          benefit: 'توفير الإقامة، وجبتان يومياً، جولات سياحية منظمة، وتجربة فريدة ضمن مجتمع دولي.',
+          desc: 'شارك لغتك وثقافتك مع طلاب جزائريين شغوفين في بيئة حيوية وودية وتفاعلية. ستقود جلسات محادثة تفاعلية، وورش عمل ثقافية، وأنشطة معايشة لغوية مصممة وفق نقاط قوتك.',
+          international: true
+        },
+        artscoach: {
+          title: 'مدرب فنون (Arts Coach)',
+          summary: 'تعليم الموسيقى، الرسم، أو المسرح لطلاب متحمسين في بيئة إبداعية ملهمة.',
+          req: 'خبرة أو شغف بالموسيقى أو الرسم أو المسرح. العمر 20 سنة أو أكثر. لا تُشترط مؤهلات أكاديمية رسمية.',
+          benefit: 'توفير الإقامة، وجبتان يومياً، جولات سياحية، وفريق عمل دولي مرحب وداعم.',
+          desc: 'انقل موهبتك وإبداعك الفني إلى الجزائر. سواء كنت عازفاً، رساماً، أو مسرحياً، ستلهم الطلاب وتوجههم للتعبير الإبداعي وتساهم في إثراء المشهد الثقافي بهارينغتون هاوس.',
+          international: true
+        },
+        activities: {
+          title: 'منظم أنشطة واستقبال (Activities & Reception)',
+          summary: 'تنسيق الأنشطة الثقافية والترفيهية والمساعدة في إدارة استقبال المؤسسة.',
+          req: 'شخصية منظمة ونشيطة بمهارات تواصل ممتازة. العمر 20 سنة أو أكثر. نرحب بجميع الجنسيات.',
+          benefit: 'توفير الإقامة، وجبتان يومياً، جولات سياحية، وخبرة عملية قيّمة في إدارة الفعاليات.',
+          desc: 'تخطيط وتنظيم الفعاليات الثقافية، والرحلات الاستكشافية للطلاب، والمساعدة في مكتب الاستقبال. دور مثالي لمن يعشق العمل الجماعي وإدارة الأنشطة وخلق تجارب لا تُنسى.',
+          international: true
         }
       }
     },
@@ -1381,6 +1501,42 @@ export const translations = {
       header_eyebrow: 'Avoir un impact',
       header_title: 'Opportunités de bénévolat',
       header_desc: 'Rejoignez notre communauté collaborative à Sidi Bel Abbès. Partagez vos compétences, accompagnez d\'autres apprenants et grandissez professionnellement.',
+      call_eyebrow: 'Appel à Bénévoles',
+      call_title: 'Coachs linguistiques, Assistants, Coachs artistiques & Organisateurs d\'activités',
+      call_tagline: 'Partagez votre langue, découvrez l\'Algérie et créez un impact positif !',
+      call_body: 'Êtes-vous prêt pour un échange culturel inoubliable ? Harrington House, premier institut de langues en Algérie et institution éducative à but non lucratif, recherche des personnes dynamiques et enthousiastes pour rejoindre notre communauté internationale en tant que coach linguistique, professeur d\'art (musique, peinture ou théâtre), ou pour l\'accueil et l\'organisation d\'activités. Si vous aimez faire de nouvelles rencontres, explorer une histoire riche et accompagner des apprenants dans la réalisation de leurs projets, cette aventure est faite pour vous !',
+      call_looking_title: 'Profils recherchés',
+      call_looking_items: [
+        'Locuteurs natifs ou bilingues en : anglais, espagnol, italien, portugais, français, chinois, turc, japonais, vietnamien, etc.',
+        'Être âgé(e) de 20 ans ou plus.',
+        'Passionné(e) par l\'échange culturel et motivé(e) pour animer des ateliers dans une ambiance chaleureuse et participative, ou participer aux activités du centre.',
+        'Aucun diplôme officiel d\'enseignement requis — nous privilégions votre personnalité, votre communication et votre ouverture d\'esprit !'
+      ],
+      call_offers_title: 'Ce que vous offre Harrington House',
+      call_offers: [
+        { icon: '🏠', title: 'Hébergement & Repas', desc: 'Logement confortable en studio partagé et 2 délicieux repas locaux pris en charge chaque jour durant votre séjour.' },
+        { icon: '🗺️', title: 'Visites touristiques guidées', desc: 'Partez à la découverte de l\'Algérie lors d\'excursions organisées : ruelles historiques d\'Alger, littoral animé d\'Oran et trésors culturels de Tlemcen.' },
+        { icon: '🤝', title: 'Une communauté internationale chaleureuse', desc: 'Intégrez un environnement convivial, collaborez avec une équipe dévouée et nouez des amitiés durables avec des étudiants passionnés.' }
+      ],
+      call_apply_title: 'Comment postuler',
+      call_apply_desc: 'Si vous souhaitez rejoindre cette belle aventure humaine, adressez votre CV ainsi qu\'un mot de présentation expliquant vos motivations à :',
+      call_apply_contact: 'Huguette Normand',
+      call_apply_email: 'volunteer@theharrington.org',
+      call_apply_btn: 'Envoyer votre candidature par e-mail',
+      call_or_form: 'ou utilisez le formulaire ci-dessous',
+      call_languages_label: 'Langues recherchées :',
+      call_languages: ['Anglais', 'Espagnol', 'Italien', 'Portugais', 'Français', 'Chinois', 'Turc', 'Japonais', 'Vietnamien', '& autres'],
+      call_age_note: '20 ans et plus',
+      call_no_degree: 'Aucun diplôme officiel exigé',
+      call_intl_badge: 'Bénévolat International',
+      call_local_badge: 'Bénévolat Local',
+      call_or_form_separator: '— ou remplissez le formulaire ci-dessous —',
+      call_photo1_tag: 'Coaching & Pédagogie',
+      call_photo1_title: 'Séances inspirantes de langues et d\'arts',
+      call_photo2_tag: 'Patrimoine & Découverte',
+      call_photo2_title: 'À la découverte de l\'Algérie historique',
+      call_photo3_tag: 'Communauté Chaleureuse',
+      call_photo3_title: 'Hospitalité algérienne et amitiés durables',
       why_eyebrow: 'Notre écosystème',
       why_title: 'Pourquoi s\'engager avec Harrington House ?',
       why_dropcap: 'Chez Harrington House, nous sommes convaincus que le bénévolat n\'est pas à sens unique. En offrant votre temps et vos compétences à notre communauté, vous recevez énormément en retour : de l\'expérience, un épanouissement personnel, du développement professionnel et la profonde satisfaction de savoir que vous avez changé une vie.',
@@ -1458,6 +1614,30 @@ export const translations = {
           req: 'Avoir validé la certification Training of Trainers (TOT) de Harrington House.',
           benefit: 'Parcours direct et encadré vers des postes d\'enseignement rémunérés au sein du centre.',
           desc: 'Une excellente opportunité pour nos diplômés du programme TOT de mettre en pratique leurs acquis dans des classes réelles, avec une perspective d\'embauche.'
+        },
+        langcoach: {
+          title: 'Coach linguistique',
+          summary: 'Locuteurs natifs ou bilingues pour coacher en anglais, espagnol, français, italien, etc.',
+          req: 'Locuteur natif ou bilingue dans n\'importe quelle langue. 20 ans minimum. Aucun diplôme officiel d\'enseignement requis.',
+          benefit: 'Hébergement, 2 repas par jour, excursions touristiques et vie au sein d\'une communauté internationale.',
+          desc: 'Partagez votre langue et votre culture avec des étudiants algériens motivés dans un cadre vivant, bienveillant et interactif. Vous animerez des conversations dynamiques, des ateliers culturels et des activités d\'immersion adaptées à vos points forts.',
+          international: true
+        },
+        artscoach: {
+          title: 'Coach artistique',
+          summary: 'Enseignez la musique, la peinture ou le théâtre à des étudiants motivés dans un cadre créatif.',
+          req: 'Expérience ou passion pour la musique, la peinture ou le théâtre. 20 ans minimum. Aucun diplôme formel exigé.',
+          benefit: 'Hébergement, 2 repas par jour, visites guidées et équipe internationale accueillante.',
+          desc: 'Apportez vos talents artistiques en Algérie. Que vous jouiez d\'un instrument, peigniez ou fassiez du théâtre, vous inspirerez nos étudiants et contribuerez à enrichir la vie culturelle du centre.',
+          international: true
+        },
+        activities: {
+          title: 'Organisateur d\'activités & Accueil',
+          summary: 'Coordonnez des activités enrichissantes et participez à l\'accueil au quotidien du centre.',
+          req: 'Sens de l\'organisation et excellente communication. 20 ans minimum. Toutes nationalités bienvenues.',
+          benefit: 'Hébergement, 2 repas par jour, visites guidées et solide expérience en gestion événementielle.',
+          desc: 'Concevez et animez des événements culturels, sorties étudiantes et participez à l\'accueil. Un rôle idéal pour les personnes dynamiques aimant le contact humain et la logistique.',
+          international: true
         }
       }
     },
