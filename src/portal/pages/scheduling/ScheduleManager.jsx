@@ -10,9 +10,9 @@ const LANG_MAP = { english: 'الإنجليزية', french: 'الفرنسية', 
 const LANG_COLORS = { english: '#3b82f6', french: '#8b5cf6', german: '#f59e0b', spanish: '#ec4899' };
 
 export default function ScheduleManager() {
-  const { profile } = useAuth();
+  const { profile, isAdmin, isAcademicDirector, isTeacher } = useAuth();
   const navigate = useNavigate();
-  const isAdmin = profile?.role === 'admin';
+  const canManageSchedule = isAdmin || isAcademicDirector;
 
   const [schedules, setSchedules] = useState([]);
   const [courseGroupSlots, setCourseGroupSlots] = useState([]);
@@ -20,6 +20,7 @@ export default function ScheduleManager() {
   const [classrooms, setClassrooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewFilter, setViewFilter] = useState('all'); // 'all', 'courses', 'schedules'
+  const [teacherOnly, setTeacherOnly] = useState(isTeacher);
 
   // Modals & Forms
   const [showAddModal, setShowAddModal] = useState(false);
@@ -256,7 +257,22 @@ export default function ScheduleManager() {
             </button>
           </div>
 
-          {isAdmin && (
+          {isTeacher && (
+            <button
+              onClick={() => setTeacherOnly(p => !p)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                padding: '0.45rem 0.9rem', borderRadius: 8, border: '1px solid var(--border)',
+                background: teacherOnly ? 'var(--gold)' : 'var(--cream)',
+                color: teacherOnly ? '#fff' : 'var(--navy)',
+                fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', fontFamily: 'inherit'
+              }}
+            >
+              <User size={14} /> {teacherOnly ? 'حصصي فقط (مفعل)' : 'عرض حصصي فقط'}
+            </button>
+          )}
+
+          {canManageSchedule && (
             <button
               onClick={() => setShowAddModal(true)}
               style={{
@@ -281,6 +297,16 @@ export default function ScheduleManager() {
           }
           if (viewFilter === 'all' || viewFilter === 'courses') {
             dayItems.push(...courseGroupSlots.filter(s => s.day_of_week.replace(/[إأآا]/g, 'ا') === day.replace(/[إأآا]/g, 'ا')));
+          }
+          if (teacherOnly) {
+            dayItems = dayItems.filter(item => {
+              const matchId = profile?.linked_teacher_id && (String(item.teacher_id) === String(profile.linked_teacher_id));
+              const matchName = profile?.full_name && (
+                item.teacher_name?.trim().toLowerCase() === profile.full_name?.trim().toLowerCase() ||
+                item.academy_teachers?.full_name?.trim().toLowerCase() === profile.full_name?.trim().toLowerCase()
+              );
+              return matchId || matchName;
+            });
           }
           // Sort by start time ascending
           dayItems.sort((a, b) => (a.time_start || '').localeCompare(b.time_start || ''));
@@ -386,7 +412,7 @@ export default function ScheduleManager() {
                           </div>
                         </div>
 
-                        {isAdmin && (
+                        {canManageSchedule && (
                           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
                             <button onClick={() => handleDelete(item.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 2 }}><Trash2 size={13} /></button>
                           </div>

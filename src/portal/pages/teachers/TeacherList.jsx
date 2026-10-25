@@ -76,7 +76,7 @@ export default function TeacherList() {
       t.phone || '',
       t.email || '',
       getSpecializationLabel(t.specialization, language),
-      t.hourly_rate || 0,
+      isAdmin ? (t.hourly_rate || 0) : '***',
       t.status === 'active' ? (language === 'en' ? 'Active' : language === 'fr' ? 'Actif' : 'نشط') : (language === 'en' ? 'Inactive' : language === 'fr' ? 'Inactif' : 'غير نشط')
     ]);
     const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
@@ -314,12 +314,20 @@ export default function TeacherList() {
                   fontSize: '0.82rem', gap: 8, flexWrap: 'wrap'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--navy)', fontWeight: 700 }}>
-                    <DollarSign size={14} style={{ color: 'var(--gold)' }} />
-                    <span>
-                      {t.hourly_rate
-                        ? `${t.hourly_rate} ${language === 'en' ? 'DZD / hr' : language === 'fr' ? 'DZD / h' : 'د.ج / ساعة'}`
-                        : (language === 'en' ? 'Monthly Salary' : language === 'fr' ? 'Salaire Mensuel' : 'راتب شهري')}
-                    </span>
+                    {isAdmin ? (
+                      <>
+                        <DollarSign size={14} style={{ color: 'var(--gold)' }} />
+                        <span>
+                          {t.hourly_rate
+                            ? `${t.hourly_rate} ${language === 'en' ? 'DZD / hr' : language === 'fr' ? 'DZD / h' : 'د.ج / ساعة'}`
+                            : (language === 'en' ? 'Monthly Salary' : language === 'fr' ? 'Salaire Mensuel' : 'راتب شهري')}
+                        </span>
+                      </>
+                    ) : (
+                      <span style={{ color: 'var(--ink-muted)', fontSize: '0.78rem' }}>
+                        {language === 'en' ? 'Accredited Faculty' : 'أستاذ معتمد'}
+                      </span>
+                    )}
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

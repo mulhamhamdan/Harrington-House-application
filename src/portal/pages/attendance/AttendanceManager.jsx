@@ -17,7 +17,7 @@ const DAYS_KEY_MAP = {
 const DAY_NAMES_EN = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 export default function AttendanceManager() {
-  const { profile } = useAuth();
+  const { profile, isTeacher } = useAuth();
   const navigate = useNavigate();
 
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
@@ -52,7 +52,15 @@ export default function AttendanceManager() {
         .order('session_time', { ascending: true });
 
       if (data) {
-        setGroups(data);
+        if (isTeacher) {
+          const teacherGroups = data.filter(g =>
+            (profile?.linked_teacher_id && String(g.teacher_id) === String(profile.linked_teacher_id)) ||
+            (profile?.full_name && g.academy_teachers?.full_name?.trim().toLowerCase() === profile.full_name?.trim().toLowerCase())
+          );
+          setGroups(teacherGroups);
+        } else {
+          setGroups(data);
+        }
       }
     } catch (err) {
       console.warn('Error loading groups for attendance:', err);
@@ -63,7 +71,7 @@ export default function AttendanceManager() {
 
   useEffect(() => {
     loadGroups();
-  }, []);
+  }, [profile?.linked_teacher_id, isTeacher]);
 
   // Filter groups that have class on the selected day
   const todayGroups = groups.filter(g => {
@@ -273,10 +281,12 @@ export default function AttendanceManager() {
             </div>
             <div>
               <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
-                تحضير الحضور والغياب السريع (مكتب الاستقبال)
+                {isTeacher ? 'سجل الحضور والغياب لأفواجي التعليمية' : 'تحضير الحضور والغياب اليومي'}
               </h1>
               <p style={{ margin: '3px 0 0', color: 'var(--ink-muted)', fontSize: '0.88rem' }}>
-                تسجيل حضور وغياب الطلاب بنقرة واحدة قبل بدء الحصص وتطبيق قاعدة الحرمان (3 غيابات)
+                {isTeacher
+                  ? 'تسجيل حضور وغياب طلاب أفواجك الدراسية ومتابعة التزامهم الأكاديمي'
+                  : 'تسجيل حضور وغياب الطلاب بنقرة واحدة قبل بدء الحصص وتطبيق قاعدة الحرمان (3 غيابات)'}
               </p>
             </div>
           </div>

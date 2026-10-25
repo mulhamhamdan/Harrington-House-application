@@ -4,8 +4,8 @@ import { useAuth } from '../../context/AuthContext';
 import { DollarSign, TrendingUp, TrendingDown, CreditCard, Plus, Receipt, Download, Search, CheckCircle, FileText, X, Printer, Filter } from 'lucide-react';
 
 export default function FinanceOverview() {
-  const { profile } = useAuth();
-  const isAdmin = profile?.role === 'admin';
+  const { profile, isAdmin, isAccountant } = useAuth();
+  const canViewInstitutionalFinances = isAdmin || isAccountant;
 
   const [payments, setPayments] = useState([]);
   const [expenses, setExpenses] = useState([]);
@@ -35,13 +35,17 @@ export default function FinanceOverview() {
         .select('*')
         .order('created_at', { ascending: false });
 
-      const { data: eData } = await portalClient.database
-        .from('academy_expenses')
-        .select('*')
-        .order('created_at', { ascending: false });
+      let eData = [];
+      if (canViewInstitutionalFinances) {
+        const { data } = await portalClient.database
+          .from('academy_expenses')
+          .select('*')
+          .order('created_at', { ascending: false });
+        eData = data || [];
+      }
 
       setPayments(pData || []);
-      setExpenses(eData || []);
+      setExpenses(eData);
     } catch (err) {
       console.warn('Finance load error:', err);
     } finally {
@@ -51,7 +55,7 @@ export default function FinanceOverview() {
 
   useEffect(() => {
     loadFinancials();
-  }, []);
+  }, [canViewInstitutionalFinances]);
 
   // Calculate KPIs
   const totalRevenue = payments.reduce((acc, p) => acc + (parseFloat(p.amount_paid) || 0), 0);
@@ -130,7 +134,9 @@ export default function FinanceOverview() {
             إدارة الماليات والإيرادات
           </h1>
           <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.88rem' }}>
-            سندات القبض، المصاريف التشغيلية، وصافي الأرباح
+            {canViewInstitutionalFinances
+              ? 'سندات القبض، المصاريف التشغيلية، وصافي الأرباح'
+              : 'سندات القبض، مستحقات الطلاب، وإيرادات التسجيل'}
           </p>
         </div>
 
@@ -146,7 +152,7 @@ export default function FinanceOverview() {
           >
             <Plus size={16} /> تسجيل مستحقات / سند قبض
           </button>
-          {isAdmin && (
+          {canViewInstitutionalFinances && (
             <button
               onClick={() => setShowAddExpense(true)}
               style={{
@@ -174,25 +180,29 @@ export default function FinanceOverview() {
           </div>
         </div>
 
-        <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ color: 'var(--ink-muted)', fontSize: '0.82rem', fontWeight: 600 }}>إجمالي المصاريف</span>
-            <div style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', padding: 6, borderRadius: 8 }}><TrendingDown size={18} /></div>
+        {canViewInstitutionalFinances && (
+          <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <span style={{ color: 'var(--ink-muted)', fontSize: '0.82rem', fontWeight: 600 }}>إجمالي المصاريف</span>
+              <div style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', padding: 6, borderRadius: 8 }}><TrendingDown size={18} /></div>
+            </div>
+            <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#ef4444' }}>
+              {totalExpenses.toLocaleString('ar-DZ')} <span style={{ fontSize: '0.85rem' }}>د.ج</span>
+            </div>
           </div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#ef4444' }}>
-            {totalExpenses.toLocaleString('ar-DZ')} <span style={{ fontSize: '0.85rem' }}>د.ج</span>
-          </div>
-        </div>
+        )}
 
-        <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ color: 'var(--ink-muted)', fontSize: '0.82rem', fontWeight: 600 }}>صافي الأرباح</span>
-            <div style={{ background: 'rgba(196,149,42,0.1)', color: 'var(--gold)', padding: 6, borderRadius: 8 }}><DollarSign size={18} /></div>
+        {canViewInstitutionalFinances && (
+          <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <span style={{ color: 'var(--ink-muted)', fontSize: '0.82rem', fontWeight: 600 }}>صافي الأرباح</span>
+              <div style={{ background: 'rgba(196,149,42,0.1)', color: 'var(--gold)', padding: 6, borderRadius: 8 }}><DollarSign size={18} /></div>
+            </div>
+            <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--navy)' }}>
+              {netProfit.toLocaleString('ar-DZ')} <span style={{ fontSize: '0.85rem' }}>د.ج</span>
+            </div>
           </div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--navy)' }}>
-            {netProfit.toLocaleString('ar-DZ')} <span style={{ fontSize: '0.85rem' }}>د.ج</span>
-          </div>
-        </div>
+        )}
 
         <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.25rem', boxShadow: 'var(--shadow-sm)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -206,31 +216,33 @@ export default function FinanceOverview() {
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: 10, marginBottom: '1.25rem' }}>
-        <button
-          onClick={() => setActiveTab('payments')}
-          style={{
-            padding: '0.65rem 1.5rem', borderRadius: 10, border: '1px solid var(--border)',
-            background: activeTab === 'payments' ? 'var(--navy)' : 'var(--white)',
-            color: activeTab === 'payments' ? 'var(--white)' : 'var(--navy)',
-            fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem'
-          }}
-        >
-          سندات المقبوضات ({payments.length})
-        </button>
+      {canViewInstitutionalFinances && (
+        <div style={{ display: 'flex', gap: 10, marginBottom: '1.25rem' }}>
+          <button
+            onClick={() => setActiveTab('payments')}
+            style={{
+              padding: '0.65rem 1.5rem', borderRadius: 10, border: '1px solid var(--border)',
+              background: activeTab === 'payments' ? 'var(--navy)' : 'var(--white)',
+              color: activeTab === 'payments' ? 'var(--white)' : 'var(--navy)',
+              fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem'
+            }}
+          >
+            سندات المقبوضات ({payments.length})
+          </button>
 
-        <button
-          onClick={() => setActiveTab('expenses')}
-          style={{
-            padding: '0.65rem 1.5rem', borderRadius: 10, border: '1px solid var(--border)',
-            background: activeTab === 'expenses' ? 'var(--navy)' : 'var(--white)',
-            color: activeTab === 'expenses' ? 'var(--white)' : 'var(--navy)',
-            fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem'
-          }}
-        >
-          سجل المصاريف ({expenses.length})
-        </button>
-      </div>
+          <button
+            onClick={() => setActiveTab('expenses')}
+            style={{
+              padding: '0.65rem 1.5rem', borderRadius: 10, border: '1px solid var(--border)',
+              background: activeTab === 'expenses' ? 'var(--navy)' : 'var(--white)',
+              color: activeTab === 'expenses' ? 'var(--white)' : 'var(--navy)',
+              fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem'
+            }}
+          >
+            سجل المصاريف ({expenses.length})
+          </button>
+        </div>
+      )}
 
       {/* Tab 1: Payments Table */}
       {activeTab === 'payments' && (
@@ -285,7 +297,7 @@ export default function FinanceOverview() {
       )}
 
       {/* Tab 2: Expenses Table */}
-      {activeTab === 'expenses' && (
+      {canViewInstitutionalFinances && activeTab === 'expenses' && (
         <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden', boxShadow: 'var(--shadow-sm)' }}>
           {loading ? (
             <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>جاري التحميل...</div>
@@ -360,7 +372,7 @@ export default function FinanceOverview() {
       )}
 
       {/* MODAL: ADD EXPENSE */}
-      {showAddExpense && (
+      {canViewInstitutionalFinances && showAddExpense && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,19,38,0.45)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }}>
           <div style={{ background: 'var(--white)', borderRadius: 16, width: '100%', maxWidth: 500, padding: '1.5rem', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.25rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>

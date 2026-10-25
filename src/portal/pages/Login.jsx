@@ -30,7 +30,11 @@ export default function Login() {
     const { error: err } = await signIn(email.trim(), password);
     setLoading(false);
     if (err) {
-      setError('بيانات الدخول غير صحيحة. تحقق من البريد الإلكتروني وكلمة المرور.');
+      if (err.message && (err.message.includes('تعطيل') || err.message.includes('الإدارة') || err.message.includes('verified'))) {
+        setError(err.message);
+      } else {
+        setError('بيانات الدخول غير صحيحة. تحقق من البريد الإلكتروني وكلمة المرور.');
+      }
     } else {
       navigate('/portal/dashboard', { replace: true });
     }

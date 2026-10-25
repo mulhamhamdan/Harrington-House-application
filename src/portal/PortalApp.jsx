@@ -25,6 +25,8 @@ import CreateCourse from './pages/courses/CreateCourse';
 import CourseProfile from './pages/courses/CourseProfile';
 import CourseGroupDetail from './pages/courses/CourseGroupDetail';
 import AttendanceManager from './pages/attendance/AttendanceManager';
+import UserManagement from './pages/settings/UserManagement';
+import AccountSettings from './pages/settings/AccountSettings';
 import ComingSoon from './pages/ComingSoon';
 
 import { LanguageProvider, useLanguage } from '../context/LanguageContext';
@@ -131,6 +133,16 @@ export default function PortalApp() {
             } />
 
             <Route path="virtual-rooms" element={<VirtualRooms />} />
+
+            {/* Staff & User Management */}
+            <Route path="users" element={
+              <RequireAuth roles={['admin']}>
+                <UserManagement />
+              </RequireAuth>
+            } />
+
+            {/* Account Settings — all authenticated users */}
+            <Route path="account" element={<AccountSettings />} />
 
             {/* Course Management */}
             <Route path="courses" element={<CourseList />} />

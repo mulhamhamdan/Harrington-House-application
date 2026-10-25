@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { Bell, Search, Globe, ChevronDown, Check, AlertTriangle, Clock, Calendar, ArrowLeft } from 'lucide-react';
+import { Bell, Search, Globe, ChevronDown, Check, AlertTriangle, Clock, Calendar, ArrowLeft, LogOut, Settings } from 'lucide-react';
 import { portalClient } from '../../lib/portalClient';
 
 const PAGE_TITLES = {
@@ -28,11 +28,13 @@ function getNow(lang) {
 
 export default function Topbar({ onOpenSearch }) {
   const navigate = useNavigate();
-  const { profile } = useAuth();
+  const { profile, signOut } = useAuth();
   const { language, setLanguage, t, isRtl } = useLanguage();
   const location = useLocation();
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const langMenuRef = useRef(null);
+  const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
+  const avatarMenuRef = useRef(null);
 
   const [alarmNotifications, setAlarmNotifications] = useState([]);
   const [notifMenuOpen, setNotifMenuOpen] = useState(false);
@@ -46,6 +48,9 @@ export default function Topbar({ onOpenSearch }) {
       }
       if (notifMenuRef.current && !notifMenuRef.current.contains(event.target)) {
         setNotifMenuOpen(false);
+      }
+      if (avatarMenuRef.current && !avatarMenuRef.current.contains(event.target)) {
+        setAvatarMenuOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -342,19 +347,93 @@ export default function Topbar({ onOpenSearch }) {
           )}
         </div>
 
-        {/* User avatar */}
+        {/* User avatar + dropdown */}
         {profile && (
-          <div style={{
-            width: 38, height: 38, borderRadius: '50%',
-            background: 'var(--navy)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: 'var(--white)', fontWeight: 700, fontSize: '0.9rem', flexShrink: 0,
-            border: '2px solid var(--gold)',
-            cursor: 'pointer',
-          }}
-          title={profile.full_name}
-          >
-            {profile.full_name?.[0]?.toUpperCase() || '?'}
+          <div style={{ position: 'relative' }} ref={avatarMenuRef}>
+            <div
+              onClick={() => setAvatarMenuOpen(o => !o)}
+              style={{
+                width: 38, height: 38, borderRadius: '50%',
+                background: avatarMenuOpen ? 'var(--gold)' : 'var(--navy)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: 'var(--white)', fontWeight: 700, fontSize: '0.9rem', flexShrink: 0,
+                border: '2px solid var(--gold)',
+                cursor: 'pointer',
+                transition: 'background 0.2s',
+              }}
+              title={profile.full_name}
+            >
+              {profile.full_name?.[0]?.toUpperCase() || '?'}
+            </div>
+
+            {avatarMenuOpen && (
+              <div style={{
+                position: 'absolute',
+                top: 'calc(100% + 10px)',
+                left: isRtl ? 0 : 'auto',
+                right: isRtl ? 'auto' : 0,
+                width: 220,
+                background: 'var(--white)',
+                border: '1px solid var(--border)',
+                borderRadius: 12,
+                boxShadow: '0 12px 30px -5px rgba(0,0,0,0.15)',
+                zIndex: 1000,
+                overflow: 'hidden',
+                direction: isRtl ? 'rtl' : 'ltr',
+                fontFamily: 'inherit',
+              }}>
+                {/* User info header */}
+                <div style={{ padding: '0.85rem 1rem', borderBottom: '1px solid var(--border)', background: 'var(--cream)' }}>
+                  <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '0.88rem', marginBottom: 2 }}>
+                    {profile.full_name}
+                  </div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', direction: 'ltr' }}>
+                    {profile.email || ''}
+                  </div>
+                </div>
+
+                {/* Menu items */}
+                <div style={{ padding: '4px' }}>
+                  <button
+                    onClick={() => { setAvatarMenuOpen(false); navigate('/portal/account'); }}
+                    style={{
+                      width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+                      padding: '0.6rem 0.85rem', borderRadius: 8,
+                      background: 'none', border: 'none',
+                      color: 'var(--navy)', fontSize: '0.85rem', fontWeight: 700,
+                      cursor: 'pointer', fontFamily: 'inherit',
+                      textAlign: isRtl ? 'right' : 'left',
+                      transition: 'background 0.15s',
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--cream)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'none'}
+                  >
+                    <Settings size={15} color="var(--gold)" />
+                    إعدادات حسابي
+                  </button>
+
+                  <div style={{ height: 1, background: 'var(--border)', margin: '4px 0' }} />
+
+                  <button
+                    onClick={async () => { setAvatarMenuOpen(false); await signOut(); navigate('/portal/login'); }}
+                    style={{
+                      width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+                      padding: '0.6rem 0.85rem', borderRadius: 8,
+                      background: 'none', border: 'none',
+                      color: '#ef4444', fontSize: '0.85rem', fontWeight: 700,
+                      cursor: 'pointer', fontFamily: 'inherit',
+                      textAlign: isRtl ? 'right' : 'left',
+                      transition: 'background 0.15s',
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.06)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'none'}
+                  >
+                    <LogOut size={15} />
+                    تسجيل الخروج
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

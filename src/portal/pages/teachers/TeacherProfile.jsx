@@ -24,10 +24,9 @@ import TeacherContractModal from '../../components/teachers/TeacherContractModal
 export default function TeacherProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { profile } = useAuth();
+  const { profile, isAdmin, isTeacher, isAcademicDirector } = useAuth();
   const { language, isRtl } = useLanguage();
   const { showToast } = useToast();
-  const isAdmin = profile?.role === 'admin';
 
   const [teacher, setTeacher] = useState(null);
   const [schedules, setSchedules] = useState([]);
@@ -157,11 +156,11 @@ export default function TeacherProfile() {
         phone: editForm.phone.trim(),
         email: editForm.email?.trim() || null,
         specialization: finalSpec || null,
-        hourly_rate: parseFloat(editForm.hourly_rate || 0),
+        hourly_rate: isAdmin ? parseFloat(editForm.hourly_rate || 0) : (teacher?.hourly_rate || 0),
         status: editForm.status || 'active',
         address: editForm.address?.trim() || null,
         date_of_birth: editForm.date_of_birth || null,
-        notes: editForm.notes?.trim() || null,
+        notes: isAdmin ? (editForm.notes?.trim() || null) : (teacher?.notes || null),
         id_card_url: finalIdCardUrl,
         id_card_key: finalIdCardKey,
         certificate_url: finalCertUrl,
@@ -200,11 +199,56 @@ export default function TeacherProfile() {
     return (
       <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)', direction: isRtl ? 'rtl' : 'ltr' }}>
         <p>{language === 'en' ? 'Teacher not found' : language === 'fr' ? 'Enseignant non trouvé' : 'المعلم غير موجود في القاعدة'}</p>
-        <button onClick={() => navigate('/portal/teachers')} style={{ padding: '0.5rem 1rem', background: 'var(--gold)', border: 'none', color: '#fff', borderRadius: 8, cursor: 'pointer' }}>
-          {language === 'en' ? 'Back to List' : language === 'fr' ? 'Retour à la liste' : 'العودة للقائمة'}
+        <button onClick={() => navigate(isTeacher ? '/portal' : '/portal/teachers')} style={{ padding: '0.5rem 1rem', background: 'var(--gold)', border: 'none', color: '#fff', borderRadius: 8, cursor: 'pointer' }}>
+          {language === 'en' ? 'Back' : language === 'fr' ? 'Retour' : 'العودة'}
         </button>
       </div>
     );
+  }
+
+  // Scoping restriction: If logged in as an instructor, allow viewing only their own profile
+  if (isTeacher) {
+    if (!profile?.linked_teacher_id) {
+      return (
+        <div style={{ textAlign: 'center', padding: '4rem 1.5rem', direction: isRtl ? 'rtl' : 'ltr' }}>
+          <div style={{ maxWidth: 480, margin: '0 auto', background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 16, padding: '2rem', boxShadow: 'var(--shadow-sm)' }}>
+            <AlertTriangle size={48} color="#eab308" style={{ margin: '0 auto 1rem', display: 'block' }} />
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--navy)', marginBottom: '0.5rem' }}>
+              {language === 'en' ? 'Instructor Profile Unlinked' : 'الحساب غير مرتبط بملف أستاذ بعد'}
+            </h2>
+            <p style={{ color: 'var(--ink-muted)', fontSize: '0.85rem', lineHeight: 1.6, margin: 0 }}>
+              {language === 'en'
+                ? 'Your user account is not linked to an instructor profile yet. Please contact the academy administration.'
+                : 'لم يتم ربط حساب المستخدم الخاص بك بملف أستاذ بعد. يرجى التواصل مع إدارة الأكاديمية لربطه من لوحة المستخدمين.'}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    if (String(profile.linked_teacher_id) !== String(id)) {
+      return (
+        <div style={{ textAlign: 'center', padding: '4rem 1.5rem', direction: isRtl ? 'rtl' : 'ltr' }}>
+          <div style={{ maxWidth: 480, margin: '0 auto', background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 16, padding: '2rem', boxShadow: 'var(--shadow-sm)' }}>
+            <ShieldCheck size={48} color="var(--gold)" style={{ margin: '0 auto 1rem', display: 'block' }} />
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--navy)', marginBottom: '0.5rem' }}>
+              {language === 'en' ? 'Access Restricted' : 'عذراً، الوصول مقتصر على ملفك الشخصي'}
+            </h2>
+            <p style={{ color: 'var(--ink-muted)', fontSize: '0.85rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
+              {language === 'en'
+                ? 'As an instructor, you can only access your own profile, verified documents, teaching contracts, and schedules.'
+                : 'بصفتك أستاذاً في الأكاديمية، يمكنك فقط استعراض ملفك الأكاديمي، شهاداتك المعتمدة، عقودك التدريسية، وجداولك الخاصة.'}
+            </p>
+            <button
+              onClick={() => navigate(`/portal/teachers/${profile.linked_teacher_id}`)}
+              style={{ padding: '0.65rem 1.4rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+            >
+              {language === 'en' ? 'Go to My Profile' : 'الانتقال إلى ملفي الشخصي ومستنداتي'}
+            </button>
+          </div>
+        </div>
+      );
+    }
   }
 
   const specColor = getSpecializationColor(teacher.specialization);
@@ -215,12 +259,14 @@ export default function TeacherProfile() {
       {/* ── Page Header ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2rem', flexWrap: 'wrap', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button
-            onClick={() => navigate('/portal/teachers')}
-            style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--navy)', flexShrink: 0 }}
-          >
-            <ArrowRight size={16} style={{ transform: isRtl ? 'none' : 'rotate(180deg)' }} />
-          </button>
+          {!isTeacher && (
+            <button
+              onClick={() => navigate('/portal/teachers')}
+              style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--navy)', flexShrink: 0 }}
+            >
+              <ArrowRight size={16} style={{ transform: isRtl ? 'none' : 'rotate(180deg)' }} />
+            </button>
+          )}
           <div>
             <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
               {language === 'en' ? `Teacher Profile: ${teacher.full_name}` : language === 'fr' ? `Profil Enseignant: ${teacher.full_name}` : `ملف الأستاذ: ${teacher.full_name}`}
@@ -339,18 +385,20 @@ export default function TeacherProfile() {
                   )}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                  <div>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
-                      {language === 'en' ? 'Hourly Rate (DZD)' : language === 'fr' ? 'Taux Horaire (DZD)' : 'الأجر بالساعة (د.ج)'}
-                    </label>
-                    <input
-                      type="number"
-                      value={editForm.hourly_rate ?? ''}
-                      onChange={e => setEditForm({ ...editForm, hourly_rate: e.target.value })}
-                      style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box' }}
-                    />
-                  </div>
+                <div style={{ display: 'grid', gridTemplateColumns: isAdmin ? '1fr 1fr' : '1fr', gap: 10 }}>
+                  {isAdmin && (
+                    <div>
+                      <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                        {language === 'en' ? 'Hourly Rate (DZD)' : language === 'fr' ? 'Taux Horaire (DZD)' : 'الأجر بالساعة (د.ج)'}
+                      </label>
+                      <input
+                        type="number"
+                        value={editForm.hourly_rate ?? ''}
+                        onChange={e => setEditForm({ ...editForm, hourly_rate: e.target.value })}
+                        style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box' }}
+                      />
+                    </div>
+                  )}
                   <div>
                     <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
                       {language === 'en' ? 'Status' : language === 'fr' ? 'Statut' : 'الحالة'}
@@ -379,18 +427,20 @@ export default function TeacherProfile() {
                   />
                 </div>
 
-                <div>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
-                    {language === 'en' ? 'Internal Notes' : language === 'fr' ? 'Notes Internes' : 'ملاحظات إدارية'}
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={editForm.notes || ''}
-                    onChange={e => setEditForm({ ...editForm, notes: e.target.value })}
-                    placeholder={language === 'en' ? 'Notes on experience or contracts...' : language === 'fr' ? 'Notes administratives...' : 'ملاحظات حول الخبرة، العقود، أو التوفر...'}
-                    style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
-                  />
-                </div>
+                {isAdmin && (
+                  <div>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                      {language === 'en' ? 'Internal Notes' : language === 'fr' ? 'Notes Internes' : 'ملاحظات إدارية'}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={editForm.notes || ''}
+                      onChange={e => setEditForm({ ...editForm, notes: e.target.value })}
+                      placeholder={language === 'en' ? 'Notes on experience or contracts...' : language === 'fr' ? 'Notes administratives...' : 'ملاحظات حول الخبرة، العقود، أو التوفر...'}
+                      style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }}
+                    />
+                  </div>
+                )}
 
                 {/* Document replacement inputs in edit mode */}
                 <div style={{ borderTop: '1px solid var(--border)', paddingTop: '0.85rem', marginTop: '0.5rem' }}>
@@ -588,14 +638,16 @@ export default function TeacherProfile() {
                   </span>
                   <span style={{ fontWeight: 600, color: 'var(--navy)' }}>{teacher.email || '—'}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <DollarSign size={14} /> {language === 'en' ? 'Hourly Rate:' : language === 'fr' ? 'Taux Horaire:' : 'الأجر بالساعة:'}
-                  </span>
-                  <span style={{ fontWeight: 800, color: 'var(--gold)' }}>
-                    {teacher.hourly_rate ? `${teacher.hourly_rate} ${language === 'en' ? 'DZD' : language === 'fr' ? 'DZD' : 'د.ج'}` : '—'}
-                  </span>
-                </div>
+                {isAdmin && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <DollarSign size={14} /> {language === 'en' ? 'Hourly Rate:' : language === 'fr' ? 'Taux Horaire:' : 'الأجر بالساعة:'}
+                    </span>
+                    <span style={{ fontWeight: 800, color: 'var(--gold)' }}>
+                      {teacher.hourly_rate ? `${teacher.hourly_rate} ${language === 'en' ? 'DZD' : language === 'fr' ? 'DZD' : 'د.ج'}` : '—'}
+                    </span>
+                  </div>
+                )}
                 {teacher.address && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -604,7 +656,7 @@ export default function TeacherProfile() {
                     <span style={{ fontWeight: 600, color: 'var(--navy)' }}>{teacher.address}</span>
                   </div>
                 )}
-                {teacher.notes && (
+                {isAdmin && teacher.notes && (
                   <div style={{ marginTop: 6, padding: '0.6rem 0.85rem', background: 'var(--cream)', borderRadius: 8, border: '1px solid var(--border)', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
                     <span style={{ fontWeight: 700, display: 'block', color: 'var(--navy)', marginBottom: 2 }}>{language === 'en' ? 'Notes:' : 'ملاحظات إدارية:'}</span>
                     {teacher.notes}
@@ -777,20 +829,22 @@ export default function TeacherProfile() {
                 </div>
               </div>
 
-              <button
-                onClick={() => { setSelectedContract(null); setShowContractModal(true); }}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 6,
-                  padding: '0.5rem 1.1rem', borderRadius: 8,
-                  background: 'var(--navy, #001326)', color: 'var(--gold, #C4952A)',
-                  border: '1px solid var(--gold, #C4952A)',
-                  fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit',
-                  flexShrink: 0, whiteSpace: 'nowrap'
-                }}
-              >
-                <Plus size={15} />
-                {language === 'en' ? 'Issue Contract' : language === 'fr' ? 'Établir un contrat' : 'إصدار عقد جديد'}
-              </button>
+              {isAdmin && (
+                <button
+                  onClick={() => { setSelectedContract(null); setShowContractModal(true); }}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 6,
+                    padding: '0.5rem 1.1rem', borderRadius: 8,
+                    background: 'var(--navy, #001326)', color: 'var(--gold, #C4952A)',
+                    border: '1px solid var(--gold, #C4952A)',
+                    fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit',
+                    flexShrink: 0, whiteSpace: 'nowrap'
+                  }}
+                >
+                  <Plus size={15} />
+                  {language === 'en' ? 'Issue Contract' : language === 'fr' ? 'Établir un contrat' : 'إصدار عقد جديد'}
+                </button>
+              )}
             </div>
 
             {contracts.length === 0 ? (
@@ -833,24 +887,30 @@ export default function TeacherProfile() {
                         </span>
                       </div>
                       <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 4 }}>
-                        <strong style={{ color: 'var(--gold)' }}>{Number(contract.hourly_rate || 0).toLocaleString()} د.ج/ساعة</strong> &bull;{' '}
+                        {isAdmin && (
+                          <>
+                            <strong style={{ color: 'var(--gold)' }}>{Number(contract.hourly_rate || 0).toLocaleString()} د.ج/ساعة</strong> &bull;{' '}
+                          </>
+                        )}
                         <span>{contract.custom_clauses?.length || 6} بنود تعاقدية</span> &bull;{' '}
                         <span style={{ color: 'var(--navy)', fontWeight: 600 }}>{contract.issue_date || contract.created_at?.split('T')[0]}</span>
                       </div>
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <button
-                        onClick={() => { setSelectedContract(contract); setShowContractModal(true); }}
-                        style={{
-                          display: 'inline-flex', alignItems: 'center', gap: 4,
-                          padding: '0.45rem 0.85rem', borderRadius: 7,
-                          background: 'var(--white)', border: '1px solid var(--border)',
-                          color: 'var(--navy)', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit'
-                        }}
-                      >
-                        <Edit2 size={13} /> {language === 'en' ? 'Edit Terms' : 'تخصيص البنود'}
-                      </button>
+                      {isAdmin && (
+                        <button
+                          onClick={() => { setSelectedContract(contract); setShowContractModal(true); }}
+                          style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 4,
+                            padding: '0.45rem 0.85rem', borderRadius: 7,
+                            background: 'var(--white)', border: '1px solid var(--border)',
+                            color: 'var(--navy)', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit'
+                          }}
+                        >
+                          <Edit2 size={13} /> {language === 'en' ? 'Edit Terms' : 'تخصيص البنود'}
+                        </button>
+                      )}
                       <button
                         onClick={() => { setSelectedContract(contract); setShowContractModal(true); }}
                         style={{
@@ -884,19 +944,21 @@ export default function TeacherProfile() {
                 </div>
               </div>
 
-              <button
-                onClick={() => { setSelectedCert(null); setShowCertModal(true); }}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 6,
-                  padding: '0.5rem 1.1rem', borderRadius: 8,
-                  background: 'var(--gold)', color: '#fff', border: 'none',
-                  fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit',
-                  flexShrink: 0, whiteSpace: 'nowrap'
-                }}
-              >
-                <Award size={15} />
-                {language === 'en' ? 'Issue Certificate' : 'إصدار شهادة جديدة'}
-              </button>
+              {(isAdmin || isAcademicDirector) && (
+                <button
+                  onClick={() => { setSelectedCert(null); setShowCertModal(true); }}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 6,
+                    padding: '0.5rem 1.1rem', borderRadius: 8,
+                    background: 'var(--gold)', color: '#fff', border: 'none',
+                    fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit',
+                    flexShrink: 0, whiteSpace: 'nowrap'
+                  }}
+                >
+                  <Award size={15} />
+                  {language === 'en' ? 'Issue Certificate' : 'إصدار شهادة جديدة'}
+                </button>
+              )}
             </div>
 
             {certificates.length === 0 ? (

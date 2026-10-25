@@ -9,15 +9,16 @@ import {
 } from 'lucide-react';
 
 const NAV_ITEMS = [
-  { to: '/portal/dashboard', icon: LayoutDashboard, key: 'dashboard', label: 'لوحة التحكم', labelEn: 'Dashboard', labelFr: 'Tableau de bord', roles: ['admin', 'teacher', 'receptionist'] },
-  { to: '/portal/attendance', icon: ClipboardCheck, key: 'attendance', label: 'تحضير الحضور والغياب', labelEn: 'Attendance', labelFr: 'Présences', roles: ['admin', 'teacher', 'receptionist'] },
-  { to: '/portal/students', icon: Users, key: 'students', label: 'إدارة الطلاب', labelEn: 'Students', labelFr: 'Gestion des étudiants', roles: ['admin', 'teacher', 'receptionist'] },
-  { to: '/portal/placement', icon: ClipboardList, key: 'placement', label: 'اختبارات القبول', labelEn: 'Placement Exams', labelFr: 'Tests de niveau', roles: ['admin', 'teacher', 'receptionist'] },
-  { to: '/portal/courses', icon: BookMarked, key: 'courses', label: 'إدارة الكورسات', labelEn: 'Courses & Groups', labelFr: 'Cours & Groupes', roles: ['admin', 'teacher', 'receptionist'] },
-  { to: '/portal/teachers', icon: GraduationCap, key: 'teachers', label: 'إدارة المعلمين', labelEn: 'Teachers', labelFr: 'Enseignants', roles: ['admin', 'receptionist'] },
-  { to: '/portal/finance', icon: DollarSign, key: 'finance', label: 'إدارة الماليات', labelEn: 'Finance', labelFr: 'Finances', roles: ['admin', 'receptionist'] },
-  { to: '/portal/scheduling', icon: Calendar, key: 'scheduling', label: 'الجدول والحصص', labelEn: 'Scheduling', labelFr: 'Planning', roles: ['admin', 'teacher'] },
-  { to: '/portal/virtual-rooms', icon: BookOpen, key: 'virtual_rooms', label: 'الغرف الافتراضية', labelEn: 'Virtual Rooms', labelFr: 'Salles virtuelles', roles: ['admin', 'teacher', 'receptionist', 'student'] },
+  { to: '/portal/dashboard', icon: LayoutDashboard, key: 'dashboard', label: 'لوحة التحكم', labelEn: 'Dashboard', labelFr: 'Tableau de bord', roles: ['admin', 'academic_director', 'teacher', 'receptionist', 'accountant'] },
+  { to: '/portal/attendance', icon: ClipboardCheck, key: 'attendance', label: 'تحضير الحضور والغياب', labelEn: 'Attendance', labelFr: 'Présences', roles: ['admin', 'academic_director', 'teacher', 'receptionist'] },
+  { to: '/portal/students', icon: Users, key: 'students', label: 'إدارة الطلاب', labelEn: 'Students', labelFr: 'Gestion des étudiants', roles: ['admin', 'academic_director', 'receptionist'] },
+  { to: '/portal/placement', icon: ClipboardList, key: 'placement', label: 'اختبارات القبول', labelEn: 'Placement Exams', labelFr: 'Tests de niveau', roles: ['admin', 'academic_director', 'receptionist'] },
+  { to: '/portal/courses', icon: BookMarked, key: 'courses', label: 'إدارة الكورسات', labelEn: 'Courses & Groups', labelFr: 'Cours & Groupes', roles: ['admin', 'academic_director', 'receptionist'] },
+  { to: '/portal/teachers', icon: GraduationCap, key: 'teachers', label: 'إدارة المعلمين', labelEn: 'Teachers', labelFr: 'Enseignants', roles: ['admin', 'academic_director', 'receptionist'] },
+  { to: '/portal/finance', icon: DollarSign, key: 'finance', label: 'إدارة الماليات', labelEn: 'Finance', labelFr: 'Finances', roles: ['admin', 'receptionist', 'accountant'] },
+  { to: '/portal/scheduling', icon: Calendar, key: 'scheduling', label: 'الجدول والحصص', labelEn: 'Scheduling', labelFr: 'Planning', roles: ['admin', 'academic_director', 'teacher'] },
+  { to: '/portal/virtual-rooms', icon: BookOpen, key: 'virtual_rooms', label: 'الغرف الافتراضية', labelEn: 'Virtual Rooms', labelFr: 'Salles virtuelles', roles: ['admin', 'academic_director', 'teacher', 'receptionist'] },
+  { to: '/portal/users', icon: Shield, key: 'users', label: 'المستخدمون والصلاحيات', labelEn: 'Users & Roles', labelFr: 'Utilisateurs & Rôles', roles: ['admin'] },
 ];
 
 export default function Sidebar() {
@@ -27,7 +28,20 @@ export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
 
   const effectiveRole = role || profile?.role || 'admin';
-  const allowedItems = NAV_ITEMS.filter(item => item.roles.includes(effectiveRole));
+  let allowedItems = NAV_ITEMS.filter(item => item.roles.includes(effectiveRole));
+
+  // If role is teacher, provide a direct link to their own profile and certificates
+  if (effectiveRole === 'teacher' && profile?.linked_teacher_id) {
+    allowedItems.push({
+      to: `/portal/teachers/${profile.linked_teacher_id}`,
+      icon: GraduationCap,
+      key: 'my_profile',
+      label: 'ملفي الشخصي ومستنداتي',
+      labelEn: 'My Profile & Docs',
+      labelFr: 'Mon Profil & Documents',
+      roles: ['teacher']
+    });
+  }
 
   async function handleLogout() {
     await signOut();
@@ -41,10 +55,12 @@ export default function Sidebar() {
   }
 
   function getRoleLabel() {
-    if (effectiveRole === 'admin') return t('portal.roles.admin');
-    if (effectiveRole === 'teacher') return t('portal.roles.teacher');
-    if (effectiveRole === 'receptionist') return t('portal.roles.receptionist');
-    return t('portal.roles.student');
+    if (effectiveRole === 'admin') return language === 'en' ? 'Super Admin' : 'مدير عام للنظام';
+    if (effectiveRole === 'academic_director') return language === 'en' ? 'Academic Director' : 'مدير بيداغوجي';
+    if (effectiveRole === 'teacher') return language === 'en' ? 'Teacher' : 'أستاذ محاضر';
+    if (effectiveRole === 'receptionist') return language === 'en' ? 'Receptionist' : 'استقبال وتسجيل';
+    if (effectiveRole === 'accountant') return language === 'en' ? 'Accountant' : 'محاسب مالي';
+    return effectiveRole;
   }
 
   const sidebarWidth = collapsed ? 72 : 256;
