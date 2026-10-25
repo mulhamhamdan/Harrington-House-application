@@ -1458,17 +1458,28 @@ a:hover {
     margin: 0 !important;
   }
 
+  /* Default print layout: natural page flow */
   html, body {
     background: #ffffff !important;
     margin: 0 !important;
     padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+    display: block !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Single-page certificates centering */
+  html:has(.certificate-print-container),
+  body:has(.certificate-print-container) {
     width: 100vw !important;
     height: 100vh !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
     overflow: hidden !important;
   }
 
@@ -1492,9 +1503,11 @@ a:hover {
   }
 
   body:has(.printable-contract-container),
+  html:has(.printable-contract-container),
   body.contract-printing,
   html.contract-printing {
     height: auto !important;
+    min-height: 100% !important;
     overflow: visible !important;
     display: block !important;
   }
@@ -1505,11 +1518,13 @@ a:hover {
     top: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
-    margin: 0 !important;
-    padding: 8mm 12mm !important;
+    min-height: auto !important;
+    margin: 0 auto !important;
+    padding: 10mm 12mm !important;
     background: #ffffff !important;
     box-shadow: none !important;
-    border: 6px double #0a2540 !important;
+    border: 8px double #0a2540 !important;
+    display: block !important;
     page-break-after: auto !important;
   }
 

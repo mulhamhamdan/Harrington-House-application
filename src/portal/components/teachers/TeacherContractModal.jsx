@@ -94,19 +94,151 @@ export default function TeacherContractModal({
     : `https://theharrington.org/verify/contract/${meta.contract_number}`;
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(verificationUrl)}`;
 
-  // Handle printing
+  // Handle printing using an isolated print iframe for flawless multi-page rendering
   const handlePrint = () => {
     const originalTitle = document.title;
     const safeName = (meta.teacher_name_en || meta.teacher_name || 'Teacher').replace(/[^a-zA-Z0-9 ]/g, '').trim();
-    document.title = `Harrington-House-Contract-${safeName}-${meta.contract_number}`;
-    document.body.classList.add('contract-printing');
-    document.documentElement.classList.add('contract-printing');
-    window.print();
-    setTimeout(() => {
-      document.title = originalTitle;
-      document.body.classList.remove('contract-printing');
-      document.documentElement.classList.remove('contract-printing');
-    }, 2000);
+    const printDocTitle = `Harrington-House-Contract-${safeName}-${meta.contract_number}`;
+    document.title = printDocTitle;
+
+    const contractElem = document.getElementById('printable-teacher-contract');
+    if (!contractElem) {
+      window.print();
+      return;
+    }
+
+    try {
+      // Remove any existing print iframe
+      const oldIframe = document.getElementById('contract-print-iframe');
+      if (oldIframe) {
+        oldIframe.remove();
+      }
+
+      // Create isolated hidden iframe
+      const iframe = document.createElement('iframe');
+      iframe.id = 'contract-print-iframe';
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.style.visibility = 'hidden';
+      iframe.style.zIndex = '-9999';
+      document.body.appendChild(iframe);
+
+      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+      iframeDoc.open();
+      iframeDoc.write(`<!DOCTYPE html>
+<html lang="${contractLang}" dir="${isRtl ? 'rtl' : 'ltr'}">
+<head>
+  <meta charset="utf-8" />
+  <title>${printDocTitle}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Playfair+Display:wght@700;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 12mm 15mm 15mm 15mm;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff !important;
+      color: #0a2540 !important;
+      font-family: ${isRtl ? "'Cairo', 'Segoe UI', Arial, sans-serif" : "'Inter', 'Segoe UI', Arial, sans-serif"};
+      line-height: 1.6;
+      font-size: 13px;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    .printable-contract-container {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-height: auto !important;
+      background: #ffffff !important;
+      padding: 8mm 10mm !important;
+      border: 8px double #0a2540 !important;
+      position: relative !important;
+      box-shadow: none !important;
+      margin: 0 auto !important;
+    }
+    .no-print {
+      display: none !important;
+    }
+    h1, h2, h3, h4 {
+      font-family: var(--font-display, "Playfair Display", 'Cairo', serif);
+    }
+    .clause-item {
+      page-break-inside: avoid;
+      break-inside: avoid;
+      margin-bottom: 1.15rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .signatures-section {
+      page-break-inside: avoid;
+      break-inside: avoid;
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 2px solid #0a2540;
+    }
+    .parties-section {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .preamble-section {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    img {
+      max-width: 100%;
+    }
+  </style>
+</head>
+<body>
+  ${contractElem.outerHTML}
+</body>
+</html>`);
+      iframeDoc.close();
+
+      setTimeout(() => {
+        try {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        } catch (err) {
+          console.warn('Iframe print failed, fallback to window.print():', err);
+          document.body.classList.add('contract-printing');
+          document.documentElement.classList.add('contract-printing');
+          window.print();
+          setTimeout(() => {
+            document.body.classList.remove('contract-printing');
+            document.documentElement.classList.remove('contract-printing');
+          }, 2000);
+        } finally {
+          setTimeout(() => {
+            document.title = originalTitle;
+          }, 2000);
+        }
+      }, 350);
+    } catch (e) {
+      console.warn('Print exception, fallback to window.print():', e);
+      document.body.classList.add('contract-printing');
+      document.documentElement.classList.add('contract-printing');
+      window.print();
+      setTimeout(() => {
+        document.title = originalTitle;
+        document.body.classList.remove('contract-printing');
+        document.documentElement.classList.remove('contract-printing');
+      }, 2000);
+    }
   };
 
   // Add a new custom clause
@@ -238,13 +370,13 @@ export default function TeacherContractModal({
   };
 
   return (
-    <div className="no-print-modal-backdrop" style={{
+    <div className="contract-modal-backdrop" style={{
       position: 'fixed', inset: 0, zIndex: 1400,
       background: 'rgba(0, 19, 38, 0.78)', backdropFilter: 'blur(6px)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: '1rem', overflowY: 'auto'
     }}>
-      <div style={{
+      <div className="contract-modal-card" style={{
         background: '#ffffff', borderRadius: 16, width: '100%', maxWidth: 1120,
         boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.55)', overflow: 'hidden', position: 'relative',
         maxHeight: '95vh', display: 'flex', flexDirection: 'column'
@@ -826,12 +958,15 @@ export default function TeacherContractModal({
         )}
 
         {/* ── SUB-VIEW 1: PRINTABLE OFFICIAL CONTRACT DOCUMENT ── */}
-        {activeTab === 'preview' && (
-          <div style={{
+        <div
+          style={{
             flex: 1, overflowY: 'auto', padding: '1.5rem', background: '#e2e8f0',
-            display: 'flex', justifyContent: 'center'
-          }}>
-            <div
+            display: activeTab === 'preview' ? 'flex' : 'none',
+            justifyContent: 'center'
+          }}
+          className={activeTab === 'preview' ? 'contract-scroll-container' : 'contract-hidden-container'}
+        >
+          <div
               id="printable-teacher-contract"
               className="printable-contract-container contract-paper"
               style={{
@@ -1211,56 +1346,90 @@ export default function TeacherContractModal({
 
             </div>
           </div>
-        )}
+        </div>
 
-      </div>
-
-      {/* ── PRINT MEDIA STYLES ── */}
-      <style>{`
+        {/* ── PRINT MEDIA STYLES ── */}
+        <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         .spin { animation: spin 1s linear infinite; }
 
         @media print {
-          /* Hide everything except printable-contract-container */
-          body * {
-            visibility: hidden !important;
-          }
-          nav, header, footer, .no-print, .no-print-modal-backdrop, button {
-            display: none !important;
-          }
+          /* 1. Neutralize html and body */
           html, body {
             background: #ffffff !important;
             margin: 0 !important;
             padding: 0 !important;
             width: 100% !important;
             height: auto !important;
+            min-height: 100% !important;
             overflow: visible !important;
+            display: block !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
 
+          /* 2. Hide all non-printable elements */
+          nav, header, footer, .no-print, button, .sidebar, .topbar {
+            display: none !important;
+          }
+
+          body * {
+            visibility: hidden;
+          }
+
+          /* 3. Neutralize modal overlays so document breaks across pages naturally */
+          .contract-modal-backdrop,
+          .contract-modal-card,
+          .contract-scroll-container,
+          .contract-hidden-container {
+            position: static !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            max-height: none !important;
+            height: auto !important;
+            overflow: visible !important;
+            display: block !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            border: none !important;
+            backdrop-filter: none !important;
+          }
+
+          /* 4. Display the contract container cleanly */
           .printable-contract-container,
           .printable-contract-container * {
             visibility: visible !important;
           }
 
           .printable-contract-container {
-            position: absolute !important;
+            position: relative !important;
             left: 0 !important;
             top: 0 !important;
             width: 100% !important;
             max-width: 100% !important;
-            margin: 0 !important;
-            padding: 12mm 15mm !important;
+            min-height: auto !important;
+            margin: 0 auto !important;
+            padding: 10mm 12mm !important;
             box-shadow: none !important;
             border: 8px double #0a2540 !important;
             background: #ffffff !important;
-            page-break-after: auto;
+            display: block !important;
+            page-break-after: auto !important;
+          }
+
+          .printable-contract-container .clause-item,
+          .printable-contract-container .parties-block,
+          .printable-contract-container .preamble-block,
+          .printable-contract-container .signatures-section {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
           }
 
           @page {
             size: A4 portrait;
-            margin: 10mm 10mm 10mm 10mm;
+            margin: 12mm 15mm 15mm 15mm;
           }
         }
       `}</style>

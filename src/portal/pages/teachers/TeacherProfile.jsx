@@ -8,7 +8,7 @@ import {
   ArrowRight, User, Phone, Mail, Award, DollarSign, Calendar,
   Clock, Edit2, Save, X, Loader2, MapPin, Upload, Image, FileText,
   Trash2, Eye, Download, CheckCircle2, AlertTriangle, FileCheck,
-  ExternalLink, Printer, ShieldCheck
+  ExternalLink, Printer, ShieldCheck, Plus
 } from 'lucide-react';
 
 import {
@@ -229,37 +229,6 @@ export default function TeacherProfile() {
               {language === 'en' ? 'Academic details, verified documents, employment contracts, and assigned schedules' : language === 'fr' ? 'Détails académiques, documents vérifiés, contrats de travail et plannings' : 'المعلومات المهنية، الوثائق المرفقة، عقود العمل، وجداول الحصص المنسوبة'}
             </p>
           </div>
-        </div>
-
-        {/* Quick Header Actions */}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button
-            onClick={() => { setSelectedContract(null); setShowContractModal(true); }}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '0.55rem 1.25rem', borderRadius: 9,
-              background: 'var(--navy, #001326)', color: 'var(--gold, #C4952A)',
-              border: '1.5px solid var(--gold, #C4952A)', fontWeight: 800, fontSize: '0.85rem',
-              cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 12px rgba(0,19,38,0.18)'
-            }}
-          >
-            <ShieldCheck size={16} />
-            {language === 'en' ? 'Issue / Edit Contract' : language === 'fr' ? 'Gérer le contrat' : 'إصدار / تخصيص عقد العمل'}
-          </button>
-
-          <button
-            onClick={() => { setSelectedCert(null); setShowCertModal(true); }}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '0.55rem 1.15rem', borderRadius: 9,
-              background: 'var(--gold, #C4952A)', color: '#fff',
-              border: 'none', fontWeight: 700, fontSize: '0.85rem',
-              cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'var(--shadow-sm)'
-            }}
-          >
-            <Award size={16} />
-            {language === 'en' ? 'Issue Certificate' : 'إصدار شهادة تدريس'}
-          </button>
         </div>
       </div>
 
@@ -791,15 +760,19 @@ export default function TeacherProfile() {
           
           {/* Card 0: Official Employment & Teaching Contracts Registry */}
           <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <ShieldCheck size={22} color="var(--gold)" />
-                <div>
-                  <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.1rem', fontWeight: 800, fontFamily: 'var(--font-display)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flex: 1, minWidth: 0 }}>
+                <ShieldCheck size={22} color="var(--gold)" style={{ flexShrink: 0, marginTop: 2 }} />
+                <div style={{ minWidth: 0 }}>
+                  <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-display)', lineHeight: 1.3 }}>
                     {language === 'en' ? `Employment Contracts (${contracts.length})` : language === 'fr' ? `Contrats de travail (${contracts.length})` : `عقود العمل والاتفاقيات الأكاديمية الرسمية (${contracts.length})`}
                   </h3>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 2 }}>
-                    عقود رسمية ملزمة تضمن حقوق المدرس، مهنيته، إدارة الحصص، وغرامات تسرب الطلاب
+                  <div style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', marginTop: 2, lineHeight: 1.4 }}>
+                    {language === 'en'
+                      ? 'Binding contracts covering teacher rights, ethics, classroom delivery, and attrition penalties'
+                      : language === 'fr'
+                      ? 'Contrats officiels couvrant les droits, éthique, gestion de cours et pénalités de déperdition'
+                      : 'عقود رسمية ملزمة تضمن حقوق المدرس، مهنيته، إدارة الحصص، وغرامات تسرب الطلاب'}
                   </div>
                 </div>
               </div>
@@ -811,11 +784,12 @@ export default function TeacherProfile() {
                   padding: '0.5rem 1.1rem', borderRadius: 8,
                   background: 'var(--navy, #001326)', color: 'var(--gold, #C4952A)',
                   border: '1px solid var(--gold, #C4952A)',
-                  fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit'
+                  fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit',
+                  flexShrink: 0, whiteSpace: 'nowrap'
                 }}
               >
                 <Plus size={15} />
-                {language === 'en' ? '+ Issue Contract' : '+ إصدار عقد جديد'}
+                {language === 'en' ? 'Issue Contract' : language === 'fr' ? 'Établir un contrat' : 'إصدار عقد جديد'}
               </button>
             </div>
 
@@ -825,23 +799,11 @@ export default function TeacherProfile() {
                 <p style={{ margin: 0, fontWeight: 700, fontSize: '0.9rem', color: 'var(--navy)' }}>
                   {language === 'en' ? 'No employment contracts generated for this teacher yet' : 'لم يتم تحرير أو حفظ عقد عمل رسمي لهذا الأستاذ بعد'}
                 </p>
-                <p style={{ margin: '4px 0 1rem', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
                   {language === 'en'
                     ? 'You can create a professional contract with customizable clauses across 3 languages (Arabic, English, French) at any time.'
                     : 'يمكنك إصدار عقد مهني فوري قابل للترجمة لثلاث لغات مع إمكانية تعديل البنود وإضافة بنود وغرامات جديدة.'}
                 </p>
-                <button
-                  onClick={() => { setSelectedContract(null); setShowContractModal(true); }}
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 6,
-                    padding: '0.55rem 1.25rem', borderRadius: 8,
-                    background: 'var(--gold, #C4952A)', color: '#fff', border: 'none',
-                    fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit'
-                  }}
-                >
-                  <ShieldCheck size={15} />
-                  {language === 'en' ? 'Generate Contract Now' : 'تحرير وإصدار العقد الآن'}
-                </button>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -909,14 +871,14 @@ export default function TeacherProfile() {
 
           {/* Card 1: Official Issued Teaching Certificates Archive */}
           <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Award size={20} color="var(--gold)" />
-                <div>
-                  <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.1rem', fontWeight: 800, fontFamily: 'var(--font-display)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flex: 1, minWidth: 0 }}>
+                <Award size={20} color="var(--gold)" style={{ flexShrink: 0, marginTop: 2 }} />
+                <div style={{ minWidth: 0 }}>
+                  <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-display)', lineHeight: 1.3 }}>
                     {language === 'en' ? `Issued Teaching Certificates (${certificates.length})` : language === 'fr' ? `Attestations d'enseignement (${certificates.length})` : `سجل شهادات التدريس والاعتماد الصادرة (${certificates.length})`}
                   </h3>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 2 }}>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', marginTop: 2, lineHeight: 1.4 }}>
                     مقبولة ومعتمدة رسمياً لدى الإدارات والسفارات والقنصليات
                   </div>
                 </div>
@@ -928,11 +890,12 @@ export default function TeacherProfile() {
                   display: 'inline-flex', alignItems: 'center', gap: 6,
                   padding: '0.5rem 1.1rem', borderRadius: 8,
                   background: 'var(--gold)', color: '#fff', border: 'none',
-                  fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit'
+                  fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit',
+                  flexShrink: 0, whiteSpace: 'nowrap'
                 }}
               >
                 <Award size={15} />
-                {language === 'en' ? '+ Issue Certificate' : '+ إصدار شهادة جديدة'}
+                {language === 'en' ? 'Issue Certificate' : 'إصدار شهادة جديدة'}
               </button>
             </div>
 
