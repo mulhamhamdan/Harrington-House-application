@@ -287,21 +287,27 @@ export default function StudentProfile() {
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const [sRes, eRes] = await Promise.all([
-        portalClient.database.from('academy_students').select('*').eq('id', id).single(),
-        portalClient.database.from('placement_exams').select('*').eq('student_phone', '').order('created_at', { ascending: false }),
-      ]);
+      const sRes = await portalClient.database
+        .from('academy_students')
+        .select('*')
+        .eq('id', id)
+        .single();
+
       if (!sRes.error && sRes.data) {
         setStudent(sRes.data);
         setEditForm(sRes.data);
-        // Load exams by phone match
-        const phone = sRes.data.phone;
-        const { data: examData } = await portalClient.database
-          .from('placement_exams')
-          .select('*')
-          .eq('student_phone', phone)
-          .order('created_at', { ascending: false });
-        setExams(examData || []);
+        // Load placement exams by matching phone number
+        const phone = sRes.data.phone?.trim();
+        if (phone && phone.length >= 6) {
+          const { data: examData } = await portalClient.database
+            .from('placement_exams')
+            .select('*')
+            .eq('student_phone', phone)
+            .order('created_at', { ascending: false });
+          setExams(examData || []);
+        } else {
+          setExams([]);
+        }
       }
       setLoading(false);
     }
