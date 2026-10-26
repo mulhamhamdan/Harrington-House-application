@@ -7,14 +7,18 @@ import { portalClient } from '../../lib/portalClient';
 
 const PAGE_TITLES = {
   '/portal/dashboard': { ar: 'لوحة التحكم الرئيسية', en: 'Dashboard Overview', fr: 'Vue d\'ensemble' },
+  '/portal/students/add': { ar: 'إضافة طالب جديد', en: 'Add New Student', fr: 'Ajouter un étudiant' },
   '/portal/students': { ar: 'إدارة الطلاب', en: 'Student Management', fr: 'Gestion des étudiants' },
   '/portal/placement': { ar: 'اختبارات القبول', en: 'Placement Exams', fr: 'Tests de niveau' },
+  '/portal/courses/create': { ar: 'إنشاء كورس جديد', en: 'Create New Course', fr: 'Créer un cours' },
   '/portal/courses': { ar: 'إدارة الكورسات والمجموعات', en: 'Course & Group Management', fr: 'Gestion des cours et groupes' },
+  '/portal/teachers/add': { ar: 'إضافة أستاذ جديد', en: 'Add Teacher', fr: 'Ajouter un enseignant' },
   '/portal/teachers': { ar: 'إدارة المعلمين', en: 'Teacher Management', fr: 'Gestion des enseignants' },
   '/portal/finance': { ar: 'إدارة الماليات', en: 'Finance & Accounts', fr: 'Finances & Comptabilité' },
   '/portal/scheduling': { ar: 'الجدول والحصص', en: 'Schedule & Timetable', fr: 'Planning & Séances' },
   '/portal/virtual-rooms': { ar: 'الغرف الافتراضية', en: 'Virtual Rooms', fr: 'Salles virtuelles' },
   '/portal/attendance': { ar: 'تحضير الحضور والغياب', en: 'Daily Attendance Sheet', fr: 'Feuille de présence quotidienne' },
+  '/portal/users': { ar: 'إدارة المستخدمين والصلاحيات', en: 'Staff & Roles Management', fr: 'Gestion des Utilisateurs et Rôles' },
   '/portal/settings/users': { ar: 'إدارة المستخدمين والصلاحيات', en: 'Staff & Roles Management', fr: 'Gestion des Utilisateurs et Rôles' },
   '/portal/account': { ar: 'إعدادات الحساب', en: 'Account Settings', fr: 'Paramètres du compte' },
 };
@@ -44,7 +48,7 @@ const TOPBAR_I18N = {
     notifHeader: 'Payment Due Alerts',
     dueCount: (count) => `${count} Due`,
     emptyNotifTitle: 'No overdue or pending payments',
-    emptySub: 'All student installment payments are up to date',
+    emptyNotifSub: 'All student installment payments are up to date',
     overdueDays: (days) => `${days} days overdue 🔔`,
     dueToday: 'Due today! 🔔',
     inDays: (days) => `In ${days} days`,
@@ -61,7 +65,7 @@ const TOPBAR_I18N = {
     notifHeader: 'Alertes d\'échéances de paiement',
     dueCount: (count) => `${count} en attente`,
     emptyNotifTitle: 'Aucun paiement en retard ou exigible',
-    emptySub: 'Tous les règlements des étudiants sont à jour',
+    emptyNotifSub: 'Tous les règlements des étudiants sont à jour',
     overdueDays: (days) => `En retard de ${days} j 🔔`,
     dueToday: 'Exigible aujourd\'hui ! 🔔',
     inDays: (days) => `Dans ${days} jours`,
@@ -154,10 +158,21 @@ export default function Topbar({ onOpenSearch }) {
   }, [location.pathname]);
 
   // Find best matching title
-  const pathKey = Object.keys(PAGE_TITLES)
-    .sort((a, b) => b.length - a.length)
-    .find(key => location.pathname.startsWith(key));
-  const titleObj = PAGE_TITLES[pathKey] || { ar: 'البوابة الإدارية', en: 'Admin Portal', fr: 'Portail Admin' };
+  let titleObj = null;
+  if (/^\/portal\/students\/[^/]+$/.test(location.pathname) && location.pathname !== '/portal/students/add') {
+    titleObj = { ar: 'ملف الطالب', en: 'Student Profile', fr: 'Profil de l\'étudiant' };
+  } else if (/^\/portal\/teachers\/[^/]+$/.test(location.pathname) && location.pathname !== '/portal/teachers/add') {
+    titleObj = { ar: 'ملف الأستاذ', en: 'Teacher Profile', fr: 'Profil de l\'enseignant' };
+  } else if (location.pathname.includes('/groups/')) {
+    titleObj = { ar: 'تفاصيل المجموعة', en: 'Group Details', fr: 'Détails du groupe' };
+  } else if (/^\/portal\/courses\/[^/]+$/.test(location.pathname) && location.pathname !== '/portal/courses/create') {
+    titleObj = { ar: 'تفاصيل الكورس', en: 'Course Details', fr: 'Détails du cours' };
+  } else {
+    const pathKey = Object.keys(PAGE_TITLES)
+      .sort((a, b) => b.length - a.length)
+      .find(key => location.pathname.startsWith(key));
+    titleObj = PAGE_TITLES[pathKey] || { ar: 'البوابة الإدارية', en: 'Admin Portal', fr: 'Portail Admin' };
+  }
   const pageTitle = titleObj[language] || titleObj.ar;
 
   const languages = [

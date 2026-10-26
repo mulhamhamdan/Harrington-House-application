@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import {
-  ArrowRight, Edit2, Save, X, User, Phone, Mail, Globe,
+  ArrowRight, ArrowLeft, Edit2, Save, X, User, Phone, Mail, Globe,
   Calendar, Award, ClipboardList, FileText, CheckCircle, Clock,
   Loader2, Trash2, AlertTriangle, BookMarked, Search, ChevronLeft,
   MapPin, Upload, Image, Eye, Download
@@ -11,22 +12,196 @@ import {
 import { resolveStudentPrice, parseGroupPricing } from '../../utils/groupPricingEngine';
 import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/studentStorageEngine';
 
-const LANG_MAP = { english: 'الإنجليزية', french: 'الفرنسية', german: 'الألمانية', spanish: 'الإسبانية' };
-const LANG_COLORS = { english: '#3b82f6', french: '#8b5cf6', german: '#f59e0b', spanish: '#ec4899' };
-const STATUS_CONFIG = {
-  active: { label: 'نشط', color: '#4ade80', bg: 'rgba(74,222,128,0.12)' },
-  inactive: { label: 'غير نشط', color: '#f87171', bg: 'rgba(248,113,113,0.12)' },
-  graduated: { label: 'متخرج', color: '#60a5fa', bg: 'rgba(96,165,250,0.12)' },
-  suspended: { label: 'موقوف', color: '#fbbf24', bg: 'rgba(251,191,36,0.12)' },
+/* ── Translations ── */
+const T = {
+  ar: {
+    dir: 'rtl',
+    backTitle: 'رجوع',
+    profileSubtitle: 'ملف الطالب الشامل',
+    statusTitle: 'انقر لتغيير حالة الطالب مباشرة',
+    statuses: { active: '🟢 نشط', inactive: '⚪ غير نشط', graduated: '🎓 متخرج', suspended: '🔴 موقوف' },
+    statusLabels: { active: 'نشط', inactive: 'غير نشط', graduated: 'متخرج', suspended: 'موقوف' },
+    editBtn: 'تعديل البيانات',
+    enrollBtn: 'تسجيل في كورس',
+    regDates: 'تواريخ السجل',
+    regDate: 'تاريخ التسجيل:',
+    enrollDate: 'تاريخ الالتحاق:',
+    lastUpdate: 'آخر تحديث:',
+    tabProfile: 'البيانات الشخصية',
+    tabExams: (n) => `اختبارات القبول (${n})`,
+    tabNotes: 'الملاحظات',
+    labelPhone: 'رقم الهاتف',
+    labelEmail: 'البريد الإلكتروني',
+    labelDob: 'تاريخ الميلاد',
+    labelNationality: 'الجنسية',
+    labelAddress: 'عنوان السكن',
+    labelGuardian: 'ولي الأمر / جهة الاتصال للطوارئ',
+    labelGuardianPhone: 'هاتف ولي الأمر / الطوارئ',
+    labelStudentStatus: 'حالة الطالب',
+    labelFullName: 'الاسم الكامل',
+    idCard: 'بطاقة الهوية',
+    changePhoto: 'تغيير الصورة',
+    deletePhoto: 'حذف',
+    uploadIdCard: 'رفع صورة بطاقة الهوية',
+    pdfDoc: 'مستند PDF',
+    preview: 'معاينة وتكبير',
+    download: 'تحميل / فتح',
+    downloadImg: 'تحميل الصورة',
+    saving: 'جاري الحفظ...',
+    saveEdits: 'حفظ التعديلات',
+    cancel: 'إلغاء',
+    noNotes: 'لا توجد ملاحظات مضافة',
+    notesPlaceholder: 'ملاحظات حول الطالب...',
+    noExams: 'لا توجد اختبارات قبول مسجلة لهذا الطالب',
+    examHeaders: ['اللغة', 'المستوى النهائي', 'النتيجة', 'رمز الشهادة', 'الحالة', 'تاريخ الاختبار'],
+    completed: 'مكتمل',
+    inProgress: 'جارٍ',
+    langMap: { english: 'الإنجليزية', french: 'الفرنسية', german: 'الألمانية', spanish: 'الإسبانية' },
+    enrollModalTitle: 'تسجيل في كورس',
+    enrollModalSub: (name) => `اختر مجموعة لتسجيل ${name}`,
+    searchPlaceholder: 'ابحث بعنوان الكورس أو اسم المجموعة...',
+    noGroups: 'لا توجد مجموعات مفتوحة حالياً',
+    close: 'إغلاق',
+    enrolled: 'تم التسجيل',
+    full: 'ممتلئة',
+    enrollingText: 'جاري...',
+    enroll: 'سجّل هنا',
+    startDate: 'البدء:',
+    notFound: 'الطالب غير موجود',
+    days: { sunday:'الأحد', monday:'الاثنين', tuesday:'الثلاثاء', wednesday:'الأربعاء', thursday:'الخميس', friday:'الجمعة', saturday:'السبت' },
+    dateLocale: 'ar-DZ',
+  },
+  en: {
+    dir: 'ltr',
+    backTitle: 'Back',
+    profileSubtitle: 'Student Full Profile',
+    statusTitle: 'Click to change student status',
+    statuses: { active: '🟢 Active', inactive: '⚪ Inactive', graduated: '🎓 Graduated', suspended: '🔴 Suspended' },
+    statusLabels: { active: 'Active', inactive: 'Inactive', graduated: 'Graduated', suspended: 'Suspended' },
+    editBtn: 'Edit Profile',
+    enrollBtn: 'Enroll in Course',
+    regDates: 'Record Dates',
+    regDate: 'Registration Date:',
+    enrollDate: 'Enrollment Date:',
+    lastUpdate: 'Last Update:',
+    tabProfile: 'Personal Info',
+    tabExams: (n) => `Placement Tests (${n})`,
+    tabNotes: 'Notes',
+    labelPhone: 'Phone Number',
+    labelEmail: 'Email Address',
+    labelDob: 'Date of Birth',
+    labelNationality: 'Nationality',
+    labelAddress: 'Home Address',
+    labelGuardian: 'Guardian / Emergency Contact',
+    labelGuardianPhone: 'Guardian / Emergency Phone',
+    labelStudentStatus: 'Student Status',
+    labelFullName: 'Full Name',
+    idCard: 'Identity Card',
+    changePhoto: 'Change Photo',
+    deletePhoto: 'Remove',
+    uploadIdCard: 'Upload ID Card',
+    pdfDoc: 'PDF Document',
+    preview: 'Preview & Zoom',
+    download: 'Download / Open',
+    downloadImg: 'Download Image',
+    saving: 'Saving...',
+    saveEdits: 'Save Changes',
+    cancel: 'Cancel',
+    noNotes: 'No notes added yet',
+    notesPlaceholder: 'Notes about the student...',
+    noExams: 'No placement tests recorded for this student',
+    examHeaders: ['Language', 'Final Level', 'Score', 'Certificate Code', 'Status', 'Test Date'],
+    completed: 'Completed',
+    inProgress: 'In Progress',
+    langMap: { english: 'English', french: 'French', german: 'German', spanish: 'Spanish' },
+    enrollModalTitle: 'Enroll in Course',
+    enrollModalSub: (name) => `Select a group to enroll ${name}`,
+    searchPlaceholder: 'Search by course title or group name...',
+    noGroups: 'No open groups available currently',
+    close: 'Close',
+    enrolled: 'Enrolled',
+    full: 'Full',
+    enrollingText: 'Enrolling...',
+    enroll: 'Enroll',
+    startDate: 'Start:',
+    notFound: 'Student not found',
+    days: { sunday:'Sun', monday:'Mon', tuesday:'Tue', wednesday:'Wed', thursday:'Thu', friday:'Fri', saturday:'Sat' },
+    dateLocale: 'en-GB',
+  },
+  fr: {
+    dir: 'ltr',
+    backTitle: 'Retour',
+    profileSubtitle: "Profil complet de l'étudiant",
+    statusTitle: 'Cliquez pour changer le statut',
+    statuses: { active: '🟢 Actif', inactive: '⚪ Inactif', graduated: '🎓 Diplômé', suspended: '🔴 Suspendu' },
+    statusLabels: { active: 'Actif', inactive: 'Inactif', graduated: 'Diplômé', suspended: 'Suspendu' },
+    editBtn: 'Modifier le profil',
+    enrollBtn: 'Inscrire à un cours',
+    regDates: 'Dates du dossier',
+    regDate: "Date d'inscription :",
+    enrollDate: "Date d'adhésion :",
+    lastUpdate: 'Dernière mise à jour :',
+    tabProfile: 'Données personnelles',
+    tabExams: (n) => `Tests de placement (${n})`,
+    tabNotes: 'Remarques',
+    labelPhone: 'Numéro de téléphone',
+    labelEmail: 'Adresse e-mail',
+    labelDob: 'Date de naissance',
+    labelNationality: 'Nationalité',
+    labelAddress: 'Adresse du domicile',
+    labelGuardian: "Tuteur / Contact d'urgence",
+    labelGuardianPhone: 'Téléphone tuteur / urgence',
+    labelStudentStatus: "Statut de l'étudiant",
+    labelFullName: 'Nom complet',
+    idCard: "Carte d'identité",
+    changePhoto: 'Changer la photo',
+    deletePhoto: 'Supprimer',
+    uploadIdCard: "Télécharger la carte d'identité",
+    pdfDoc: 'Document PDF',
+    preview: 'Aperçu et Zoom',
+    download: 'Télécharger / Ouvrir',
+    downloadImg: "Télécharger l'image",
+    saving: 'Enregistrement...',
+    saveEdits: 'Enregistrer les modifications',
+    cancel: 'Annuler',
+    noNotes: 'Aucune remarque ajoutée',
+    notesPlaceholder: "Remarques sur l'étudiant...",
+    noExams: 'Aucun test de placement enregistré pour cet étudiant',
+    examHeaders: ['Langue', 'Niveau final', 'Score', 'Code du certificat', 'Statut', 'Date du test'],
+    completed: 'Terminé',
+    inProgress: 'En cours',
+    langMap: { english: 'Anglais', french: 'Français', german: 'Allemand', spanish: 'Espagnol' },
+    enrollModalTitle: 'Inscription à un cours',
+    enrollModalSub: (name) => `Sélectionnez un groupe pour inscrire ${name}`,
+    searchPlaceholder: 'Rechercher par titre ou nom de groupe...',
+    noGroups: 'Aucun groupe ouvert disponible actuellement',
+    close: 'Fermer',
+    enrolled: 'Inscrit',
+    full: 'Complet',
+    enrollingText: 'Inscription...',
+    enroll: 'Inscrire',
+    startDate: 'Début :',
+    notFound: 'Étudiant introuvable',
+    days: { sunday:'Dim', monday:'Lun', tuesday:'Mar', wednesday:'Mer', thursday:'Jeu', friday:'Ven', saturday:'Sam' },
+    dateLocale: 'fr-DZ',
+  },
 };
 
-function InfoRow({ icon: Icon, label, value, ltr = false }) {
+const LANG_COLORS = { english: '#3b82f6', french: '#8b5cf6', german: '#f59e0b', spanish: '#ec4899' };
+const STATUS_CONFIG = {
+  active:    { color: '#4ade80', bg: 'rgba(74,222,128,0.12)' },
+  inactive:  { color: '#f87171', bg: 'rgba(248,113,113,0.12)' },
+  graduated: { color: '#60a5fa', bg: 'rgba(96,165,250,0.12)' },
+  suspended: { color: '#fbbf24', bg: 'rgba(251,191,36,0.12)' },
+};
+
+function InfoRow({ icon: Icon, label, value, ltr = false, isRtl = true }) {
   if (!value) return null;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0.65rem 0', borderBottom: '1px solid var(--border)' }}>
       <Icon size={16} color="var(--ink-muted)" style={{ flexShrink: 0 }} />
-      <span style={{ color: 'var(--ink-muted)', fontSize: '0.82rem', minWidth: 120, textAlign: 'right', fontFamily: 'var(--font-ui)' }}>{label}</span>
-      <span style={{ color: 'var(--ink)', fontSize: '0.9rem', fontWeight: 600, direction: ltr ? 'ltr' : 'rtl' }}>{value}</span>
+      <span style={{ color: 'var(--ink-muted)', fontSize: '0.82rem', minWidth: 140, textAlign: isRtl ? 'right' : 'left', fontFamily: 'var(--font-ui)' }}>{label}</span>
+      <span style={{ color: 'var(--ink)', fontSize: '0.9rem', fontWeight: 600, direction: ltr ? 'ltr' : 'inherit' }}>{value}</span>
     </div>
   );
 }
@@ -35,6 +210,11 @@ export default function StudentProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isAdmin, isReceptionist, profile } = useAuth();
+  const { language } = useLanguage();
+  const lang = language || 'ar';
+  const tr = T[lang] || T.ar;
+  const isRtl = tr.dir === 'rtl';
+  const BackIcon = isRtl ? ArrowRight : ArrowLeft;
 
   const [student, setStudent] = useState(null);
   const [exams, setExams] = useState([]);
@@ -42,7 +222,7 @@ export default function StudentProfile() {
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState('profile'); // profile | exams | payments
+  const [activeTab, setActiveTab] = useState('profile');
 
   // ID card upload state
   const [idCardFile, setIdCardFile] = useState(null);
@@ -69,9 +249,10 @@ export default function StudentProfile() {
     setEnrolling(group.id);
     try {
       const guardianRequired = !!group.courses?.extra_fields?.guardian_required;
-      const priceInfo = resolveStudentPrice(group, group.courses, student?.date_of_birth, 'ar');
+      const priceInfo = resolveStudentPrice(group, group.courses, student?.date_of_birth, lang);
       const studentPrice = priceInfo.applicablePrice;
-      const tierNote = `[فئة السعر: ${priceInfo.tierLabel} - ${studentPrice.toLocaleString()} ${group.currency || 'د.ج'}]`;
+      const currencyLabel = lang === 'ar' ? 'د.ج' : 'DZD';
+      const tierNote = `[${priceInfo.tierLabel} - ${studentPrice.toLocaleString()} ${group.currency || currencyLabel}]`;
 
       const payload = {
         group_id: group.id,
@@ -86,7 +267,7 @@ export default function StudentProfile() {
         amount_paid: 0,
         remaining_balance: studentPrice,
         notes: tierNote,
-        enrolled_by: profile?.full_name || 'موظف',
+        enrolled_by: profile?.full_name || (lang === 'ar' ? 'موظف' : lang === 'fr' ? 'Personnel' : 'Staff'),
       };
       const { error } = await portalClient.database.from('course_enrollments').insert([payload]);
       if (error) throw error;
@@ -187,11 +368,21 @@ export default function StudentProfile() {
   }
 
   if (loading) {
-    return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh', color: 'rgba(255,255,255,0.4)' }}><Loader2 size={32} style={{ animation: 'spin 1s linear infinite' }} /><style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style></div>;
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh', color: 'rgba(255,255,255,0.4)' }}>
+        <Loader2 size={32} style={{ animation: 'spin 1s linear infinite' }} />
+        <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+      </div>
+    );
   }
 
   if (!student) {
-    return <div style={{ padding: '3rem', textAlign: 'center', color: '#f87171', direction: 'rtl' }}><AlertTriangle size={40} style={{ marginBottom: 12 }} /><p>الطالب غير موجود</p></div>;
+    return (
+      <div style={{ padding: '3rem', textAlign: 'center', color: '#f87171', direction: tr.dir }}>
+        <AlertTriangle size={40} style={{ marginBottom: 12 }} />
+        <p>{tr.notFound}</p>
+      </div>
+    );
   }
 
   const st = STATUS_CONFIG[student.status] || STATUS_CONFIG.active;
@@ -201,19 +392,19 @@ export default function StudentProfile() {
     width: '100%', boxSizing: 'border-box', padding: '0.6rem 0.9rem',
     background: 'var(--cream)', border: '1px solid var(--border)',
     borderRadius: 8, color: 'var(--ink)', fontSize: '0.875rem', outline: 'none',
-    fontFamily: 'inherit', direction: 'rtl', transition: 'border-color 0.2s',
+    fontFamily: 'inherit', direction: isRtl ? 'rtl' : 'ltr', transition: 'border-color 0.2s',
   };
 
   return (
-    <div style={{ padding: '2rem', direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
+    <div style={{ padding: '2rem', direction: tr.dir, fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)', textAlign: isRtl ? 'right' : 'left' }}>
       {/* Back + Title */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: '1.75rem' }}>
-        <button onClick={() => navigate('/portal/students')} style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--navy)' }}>
-          <ArrowRight size={16} />
+        <button onClick={() => navigate('/portal/students')} title={tr.backTitle} style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--navy)' }}>
+          <BackIcon size={16} />
         </button>
         <div>
           <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>{student.student_name}</h1>
-          <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.85rem' }}>ملف الطالب الشامل</p>
+          <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.85rem' }}>{tr.profileSubtitle}</p>
         </div>
       </div>
 
@@ -243,12 +434,11 @@ export default function StudentProfile() {
                   border: `1.5px solid ${st.color}60`, cursor: 'pointer', outline: 'none',
                   fontFamily: 'inherit'
                 }}
-                title="انقر لتغيير حالة الطالب مباشرة"
+                title={tr.statusTitle}
               >
-                <option value="active">🟢 نشط</option>
-                <option value="inactive">⚪ غير نشط</option>
-                <option value="graduated">🎓 متخرج</option>
-                <option value="suspended">🔴 موقوف</option>
+                {Object.entries(tr.statuses).map(([val, label]) => (
+                  <option key={val} value={val}>{label}</option>
+                ))}
               </select>
             </div>
 
@@ -259,14 +449,14 @@ export default function StudentProfile() {
                   onClick={() => setEditing(true)}
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '0.55rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--gold)', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem', fontFamily: 'inherit' }}
                 >
-                  <Edit2 size={14} /> تعديل البيانات
+                  <Edit2 size={14} /> {tr.editBtn}
                 </button>
                 <button
                   id="enroll-in-course-btn"
                   onClick={() => { setShowEnrollPicker(true); loadOpenGroups(); setEnrollSuccess(null); }}
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '0.55rem 1.25rem', background: 'var(--navy)', border: 'none', borderRadius: 8, color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem', fontFamily: 'inherit' }}
                 >
-                  <BookMarked size={14} /> تسجيل في كورس
+                  <BookMarked size={14} /> {tr.enrollBtn}
                 </button>
               </div>
             )}
@@ -275,25 +465,25 @@ export default function StudentProfile() {
           {/* Registration info */}
           <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.25rem 1.5rem', boxShadow: 'var(--shadow-sm)' }}>
             <h4 style={{ margin: '0 0 1rem', color: 'var(--navy)', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-ui)' }}>
-              تواريخ السجل
+              {tr.regDates}
             </h4>
             <div style={{ fontSize: '0.82rem', color: 'var(--ink)' }}>
               <div style={{ padding: '0.4rem 0', borderBottom: '1px solid var(--border)' }}>
-                <span style={{ color: 'var(--ink-muted)' }}>تاريخ التسجيل: </span>
+                <span style={{ color: 'var(--ink-muted)' }}>{tr.regDate} </span>
                 {student.registration_date
-                  ? new Date(student.registration_date).toLocaleString('ar-DZ', { dateStyle: 'medium', timeStyle: 'short' })
+                  ? new Date(student.registration_date).toLocaleString(tr.dateLocale, { dateStyle: 'medium', timeStyle: 'short' })
                   : '—'}
               </div>
               <div style={{ padding: '0.4rem 0', borderBottom: '1px solid var(--border)' }}>
-                <span style={{ color: 'var(--ink-muted)' }}>تاريخ الالتحاق: </span>
+                <span style={{ color: 'var(--ink-muted)' }}>{tr.enrollDate} </span>
                 {student.enrollment_date
-                  ? new Date(student.enrollment_date).toLocaleDateString('ar-DZ', { dateStyle: 'medium' })
+                  ? new Date(student.enrollment_date).toLocaleDateString(tr.dateLocale, { dateStyle: 'medium' })
                   : '—'}
               </div>
               <div style={{ padding: '0.4rem 0' }}>
-                <span style={{ color: 'var(--ink-muted)' }}>آخر تحديث: </span>
+                <span style={{ color: 'var(--ink-muted)' }}>{tr.lastUpdate} </span>
                 {student.created_at
-                  ? new Date(student.created_at).toLocaleDateString('ar-DZ', { dateStyle: 'medium' })
+                  ? new Date(student.created_at).toLocaleDateString(tr.dateLocale, { dateStyle: 'medium' })
                   : '—'}
               </div>
             </div>
@@ -305,9 +495,9 @@ export default function StudentProfile() {
           {/* Tabs */}
           <div style={{ display: 'flex', gap: 6, marginBottom: '1.25rem', background: 'var(--white)', borderRadius: 10, padding: 6, border: '1px solid var(--border)', boxShadow: 'var(--shadow-sm)' }}>
             {[
-              { id: 'profile', label: 'البيانات الشخصية', icon: User },
-              { id: 'exams', label: `اختبارات القبول (${exams.length})`, icon: ClipboardList },
-              { id: 'notes', label: 'الملاحظات', icon: FileText },
+              { id: 'profile', label: tr.tabProfile, icon: User },
+              { id: 'exams', label: tr.tabExams(exams.length), icon: ClipboardList },
+              { id: 'notes', label: tr.tabNotes, icon: FileText },
             ].map(tab => (
               <button
                 key={tab.id}
@@ -335,14 +525,14 @@ export default function StudentProfile() {
                 <div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 1.5rem' }}>
                     {[
-                      { key: 'student_name', label: 'الاسم الكامل', type: 'text' },
-                      { key: 'phone', label: 'الهاتف', type: 'tel' },
-                      { key: 'email', label: 'البريد الإلكتروني', type: 'email' },
-                      { key: 'date_of_birth', label: 'تاريخ الميلاد', type: 'date' },
-                      { key: 'nationality', label: 'الجنسية', type: 'text' },
-                      { key: 'address', label: 'العنوان', type: 'text' },
-                      { key: 'guardian_name', label: 'ولي الأمر / جهة الاتصال للطوارئ', type: 'text' },
-                      { key: 'guardian_phone', label: 'هاتف ولي الأمر / الطوارئ', type: 'tel' },
+                      { key: 'student_name',   label: tr.labelFullName,       type: 'text' },
+                      { key: 'phone',           label: tr.labelPhone,          type: 'tel' },
+                      { key: 'email',           label: tr.labelEmail,          type: 'email' },
+                      { key: 'date_of_birth',   label: tr.labelDob,            type: 'date' },
+                      { key: 'nationality',     label: tr.labelNationality,    type: 'text' },
+                      { key: 'address',         label: tr.labelAddress,        type: 'text' },
+                      { key: 'guardian_name',   label: tr.labelGuardian,       type: 'text' },
+                      { key: 'guardian_phone',  label: tr.labelGuardianPhone,  type: 'tel' },
                     ].map(f => (
                       <div key={f.key} style={{ marginBottom: '1rem' }}>
                         <label style={{ display: 'block', color: 'var(--ink-muted)', fontSize: '0.75rem', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-ui)', fontWeight: 600 }}>{f.label}</label>
@@ -350,12 +540,11 @@ export default function StudentProfile() {
                       </div>
                     ))}
                     <div style={{ marginBottom: '1rem' }}>
-                      <label style={{ display: 'block', color: 'var(--ink-muted)', fontSize: '0.75rem', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-ui)', fontWeight: 600 }}>حالة الطالب</label>
+                      <label style={{ display: 'block', color: 'var(--ink-muted)', fontSize: '0.75rem', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-ui)', fontWeight: 600 }}>{tr.labelStudentStatus}</label>
                       <select value={editForm.status || 'active'} onChange={e => setEditForm(p => ({ ...p, status: e.target.value }))} style={{ ...INPUT_S, cursor: 'pointer', colorScheme: 'light' }}>
-                        <option value="active">نشط</option>
-                        <option value="inactive">غير نشط</option>
-                        <option value="graduated">متخرج</option>
-                        <option value="suspended">موقوف</option>
+                        {Object.entries(tr.statusLabels).map(([val, label]) => (
+                          <option key={val} value={val}>{label}</option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -363,7 +552,7 @@ export default function StudentProfile() {
                   {/* ID Card upload in edit mode */}
                   <div style={{ marginBottom: '1rem', background: 'rgba(196,149,42,0.05)', border: '1px dashed rgba(196,149,42,0.4)', borderRadius: 10, padding: '0.9rem' }}>
                     <p style={{ margin: '0 0 0.6rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Image size={14} /> صورة بطاقة الهوية
+                      <Image size={14} /> {tr.idCard}
                     </p>
                     {(idCardPreview || student.id_card_url) ? (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -372,15 +561,15 @@ export default function StudentProfile() {
                           return isPdfUrl(src) ? (
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '0.5rem 0.85rem' }}>
                               <FileText size={20} color="#ef4444" />
-                              <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>ملف PDF</span>
+                              <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>{tr.pdfDoc}</span>
                             </div>
                           ) : (
-                            <img src={src} alt="بطاقة الهوية" style={{ width: 90, height: 60, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border)', cursor: 'zoom-in' }} onClick={() => setIdCardLightbox(true)} />
+                            <img src={src} alt={tr.idCard} style={{ width: 90, height: 60, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border)', cursor: 'zoom-in' }} onClick={() => setIdCardLightbox(true)} />
                           );
                         })()}
                         <div style={{ display: 'flex', gap: 6 }}>
                           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 6, background: 'var(--cream)', border: '1px solid var(--border)', fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit' }}>
-                            <Upload size={12} /> تغيير الصورة
+                            <Upload size={12} /> {tr.changePhoto}
                             <input type="file" accept="image/*,.pdf" style={{ display: 'none' }}
                               onChange={async e => {
                                 const f = e.target.files?.[0];
@@ -393,14 +582,14 @@ export default function StudentProfile() {
                           </label>
                           <button type="button" onClick={() => { setIdCardFile(null); setIdCardPreview(''); setEditForm(p => ({ ...p, id_card_url: '', id_card_key: '' })); }}
                             style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 6, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#ef4444', fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit' }}>
-                            <Trash2 size={12} /> حذف
+                            <Trash2 size={12} /> {tr.deletePhoto}
                           </button>
                         </div>
                       </div>
                     ) : (
                       <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', padding: '0.5rem', borderRadius: 7, background: 'var(--cream)', border: '1px solid var(--border)', width: 'fit-content' }}>
                         <Upload size={14} color="var(--ink-muted)" />
-                        <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>رفع صورة بطاقة الهوية</span>
+                        <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>{tr.uploadIdCard}</span>
                         <input type="file" accept="image/*,.pdf" style={{ display: 'none' }}
                           onChange={async e => {
                             const f = e.target.files?.[0];
@@ -417,40 +606,40 @@ export default function StudentProfile() {
                   <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
                     <button onClick={handleSave} disabled={saving} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '0.65rem 1.5rem', background: 'var(--gold)', border: 'none', borderRadius: 9, color: 'var(--white)', fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>
                       {saving ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Save size={16} />}
-                      {saving ? 'جاري الحفظ...' : 'حفظ التعديلات'}
+                      {saving ? tr.saving : tr.saveEdits}
                     </button>
-                    <button onClick={() => { setEditing(false); setEditForm(student); }} style={{ padding: '0.65rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit' }}>
-                      <X size={14} /> إلغاء
+                    <button onClick={() => { setEditing(false); setEditForm(student); }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit' }}>
+                      <X size={14} /> {tr.cancel}
                     </button>
                   </div>
                 </div>
               ) : (
                 <div>
-                  <InfoRow icon={Phone} label="رقم الهاتف" value={student.phone} ltr />
-                  <InfoRow icon={Mail} label="البريد الإلكتروني" value={student.email} ltr />
-                  <InfoRow icon={Calendar} label="تاريخ الميلاد" value={student.date_of_birth ? new Date(student.date_of_birth).toLocaleDateString('ar-DZ', { dateStyle: 'long' }) : null} />
-                  <InfoRow icon={Globe} label="الجنسية" value={student.nationality} />
-                  <InfoRow icon={MapPin} label="عنوان السكن" value={student.address} />
-                  <InfoRow icon={User} label="ولي الأمر / جهة الاتصال للطوارئ" value={student.guardian_name} />
-                  <InfoRow icon={Phone} label="هاتف ولي الأمر / الطوارئ" value={student.guardian_phone} ltr />
+                  <InfoRow icon={Phone}    label={tr.labelPhone}        value={student.phone}         ltr isRtl={isRtl} />
+                  <InfoRow icon={Mail}     label={tr.labelEmail}        value={student.email}         ltr isRtl={isRtl} />
+                  <InfoRow icon={Calendar} label={tr.labelDob}          value={student.date_of_birth ? new Date(student.date_of_birth).toLocaleDateString(tr.dateLocale, { dateStyle: 'long' }) : null} isRtl={isRtl} />
+                  <InfoRow icon={Globe}    label={tr.labelNationality}  value={student.nationality}   isRtl={isRtl} />
+                  <InfoRow icon={MapPin}   label={tr.labelAddress}      value={student.address}       isRtl={isRtl} />
+                  <InfoRow icon={User}     label={tr.labelGuardian}     value={student.guardian_name} isRtl={isRtl} />
+                  <InfoRow icon={Phone}    label={tr.labelGuardianPhone} value={student.guardian_phone} ltr isRtl={isRtl} />
 
                   {/* ── ID Card Preview Card ── */}
                   {student.id_card_url && (
                     <div style={{ marginTop: '1rem', background: 'rgba(196,149,42,0.05)', border: '1px solid rgba(196,149,42,0.25)', borderRadius: 12, padding: '1rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: '0.75rem' }}>
                         <Image size={15} color="var(--gold)" />
-                        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>بطاقة الهوية</span>
+                        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{tr.idCard}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                         {isPdfUrl(student.id_card_url) ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '0.6rem 1rem' }}>
                             <FileText size={22} color="#ef4444" />
-                            <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ink)' }}>مستند PDF</span>
+                            <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ink)' }}>{tr.pdfDoc}</span>
                           </div>
                         ) : (
                           <img
                             src={student.id_card_url}
-                            alt="بطاقة الهوية"
+                            alt={tr.idCard}
                             style={{ width: 110, height: 70, objectFit: 'cover', borderRadius: 8, border: '2px solid var(--border)', cursor: 'zoom-in', boxShadow: 'var(--shadow-sm)' }}
                             onClick={() => setIdCardLightbox(true)}
                           />
@@ -462,7 +651,7 @@ export default function StudentProfile() {
                               onClick={() => setIdCardLightbox(true)}
                               style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 7, background: 'var(--cream)', border: '1px solid var(--border)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', color: 'var(--navy)' }}
                             >
-                              <Eye size={13} /> معاينة وتكبير
+                              <Eye size={13} /> {tr.preview}
                             </button>
                           )}
                           <a
@@ -472,7 +661,7 @@ export default function StudentProfile() {
                             download
                             style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 7, background: 'rgba(22,163,74,0.07)', border: '1px solid rgba(22,163,74,0.2)', fontSize: '0.78rem', fontWeight: 600, color: '#16a34a', textDecoration: 'none', fontFamily: 'inherit' }}
                           >
-                            <Download size={13} /> تحميل / فتح
+                            <Download size={13} /> {tr.download}
                           </a>
                         </div>
                       </div>
@@ -489,14 +678,14 @@ export default function StudentProfile() {
               {exams.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--ink-light)' }}>
                   <ClipboardList size={36} style={{ marginBottom: 12, opacity: 0.3 }} />
-                  <p>لا توجد اختبارات قبول مسجلة لهذا الطالب</p>
+                  <p>{tr.noExams}</p>
                 </div>
               ) : (
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--cream)' }}>
-                      {['اللغة', 'المستوى النهائي', 'النتيجة', 'رمز الشهادة', 'الحالة', 'تاريخ الاختبار'].map(h => (
-                        <th key={h} style={{ padding: '0.85rem 1rem', textAlign: 'right', color: 'var(--ink-muted)', fontWeight: 600, fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap', fontFamily: 'var(--font-ui)' }}>{h}</th>
+                      {tr.examHeaders.map(h => (
+                        <th key={h} style={{ padding: '0.85rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 600, fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap', fontFamily: 'var(--font-ui)' }}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -505,7 +694,7 @@ export default function StudentProfile() {
                       <tr key={i} style={{ borderBottom: '1px solid var(--border)' }}>
                         <td style={{ padding: '0.9rem 1rem' }}>
                           <span style={{ background: `${LANG_COLORS[exam.subject_language] || 'var(--gold)'}10`, border: `1px solid ${LANG_COLORS[exam.subject_language] || 'var(--gold)'}30`, color: LANG_COLORS[exam.subject_language] || 'var(--gold)', padding: '3px 10px', borderRadius: 100, fontSize: '0.8rem', fontWeight: 600 }}>
-                            {LANG_MAP[exam.subject_language] || exam.subject_language}
+                            {tr.langMap[exam.subject_language] || exam.subject_language}
                           </span>
                         </td>
                         <td style={{ padding: '0.9rem 1rem' }}>
@@ -521,12 +710,12 @@ export default function StudentProfile() {
                         </td>
                         <td style={{ padding: '0.9rem 1rem' }}>
                           {exam.is_completed
-                            ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#16a34a', fontSize: '0.8rem' }}><CheckCircle size={13} /> مكتمل</span>
-                            : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#d97706', fontSize: '0.8rem' }}><Clock size={13} /> جارٍ</span>
+                            ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#16a34a', fontSize: '0.8rem' }}><CheckCircle size={13} /> {tr.completed}</span>
+                            : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#d97706', fontSize: '0.8rem' }}><Clock size={13} /> {tr.inProgress}</span>
                           }
                         </td>
                         <td style={{ padding: '0.9rem 1rem', color: 'var(--ink-light)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
-                          {new Date(exam.created_at).toLocaleString('ar-DZ', { dateStyle: 'medium', timeStyle: 'short' })}
+                          {new Date(exam.created_at).toLocaleString(tr.dateLocale, { dateStyle: 'medium', timeStyle: 'short' })}
                         </td>
                       </tr>
                     ))}
@@ -545,11 +734,11 @@ export default function StudentProfile() {
                   value={editForm.notes || ''}
                   onChange={e => setEditForm(p => ({ ...p, notes: e.target.value }))}
                   style={{ width: '100%', boxSizing: 'border-box', padding: '0.75rem 1rem', background: 'var(--cream)', border: '1px solid var(--gold)', borderRadius: 8, color: 'var(--ink)', fontSize: '0.9rem', outline: 'none', lineHeight: 1.7, resize: 'vertical', fontFamily: 'inherit' }}
-                  placeholder="ملاحظات حول الطالب..."
+                  placeholder={tr.notesPlaceholder}
                 />
               ) : (
                 <p style={{ color: student.notes ? 'var(--ink)' : 'var(--ink-light)', lineHeight: 1.7, margin: 0, fontStyle: student.notes ? 'normal' : 'italic' }}>
-                  {student.notes || 'لا توجد ملاحظات مضافة'}
+                  {student.notes || tr.noNotes}
                 </p>
               )}
             </div>
@@ -565,8 +754,8 @@ export default function StudentProfile() {
             {/* Modal header */}
             <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
               <div>
-                <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.05rem' }}>تسجيل في كورس</h3>
-                <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>اختر مجموعة من المجموعات المتاحة لتسجيل <strong>{student.student_name}</strong></p>
+                <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.05rem' }}>{tr.enrollModalTitle}</h3>
+                <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>{tr.enrollModalSub(student.student_name)}</p>
               </div>
               <button onClick={() => setShowEnrollPicker(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-muted)' }}><X size={20} /></button>
             </div>
@@ -574,13 +763,13 @@ export default function StudentProfile() {
             {/* Search */}
             <div style={{ padding: '0.85rem 1.5rem', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
               <div style={{ position: 'relative' }}>
-                <Search size={14} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)' }} />
+                <Search size={14} style={{ position: 'absolute', [isRtl ? 'right' : 'left']: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)' }} />
                 <input
                   type="text"
-                  placeholder="ابحث بعنوان الكورس أو اسم المجموعة..."
+                  placeholder={tr.searchPlaceholder}
                   value={groupSearch}
                   onChange={e => setGroupSearch(e.target.value)}
-                  style={{ width: '100%', boxSizing: 'border-box', padding: '0.6rem 2.3rem 0.6rem 0.9rem', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--cream)', fontSize: '0.875rem', fontFamily: 'inherit', outline: 'none' }}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: isRtl ? '0.6rem 2.3rem 0.6rem 0.9rem' : '0.6rem 0.9rem 0.6rem 2.3rem', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--cream)', fontSize: '0.875rem', fontFamily: 'inherit', outline: 'none' }}
                 />
               </div>
             </div>
@@ -590,7 +779,7 @@ export default function StudentProfile() {
               {openGroups.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--ink-light)' }}>
                   <BookMarked size={32} style={{ opacity: 0.3, marginBottom: 8 }} />
-                  <p style={{ margin: 0 }}>لا توجد مجموعات مفتوحة حالياً</p>
+                  <p style={{ margin: 0 }}>{tr.noGroups}</p>
                 </div>
               ) : (
                 openGroups
@@ -603,32 +792,33 @@ export default function StudentProfile() {
                     const done = enrollSuccess === g.id;
                     const busy = enrolling === g.id;
                     const pct = g.max_students > 0 ? Math.round((g.enrolled_count || 0) / g.max_students * 100) : 0;
-                    const DAYS_AR = { sunday:'الأحد', monday:'الاثنين', tuesday:'الثلاثاء', wednesday:'الأربعاء', thursday:'الخميس', friday:'الجمعة', saturday:'السبت' };
+                    const DAYS = tr.days;
                     return (
                       <div key={g.id} style={{ background: done ? 'rgba(22,163,74,0.05)' : 'var(--cream)', border: `1px solid ${done ? 'rgba(22,163,74,0.3)' : 'var(--border)'}`, borderRadius: 12, padding: '1rem', marginBottom: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '0.95rem', marginBottom: 2 }}>
-                            {g.courses?.title_ar || 'كورس'}
+                            {lang === 'en' ? (g.courses?.title_en || g.courses?.title_ar || 'Course') : lang === 'fr' ? (g.courses?.title_fr || g.courses?.title_en || g.courses?.title_ar || 'Cours') : (g.courses?.title_ar || 'كورس')}
                           </div>
                           <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginBottom: 4 }}>
                             {g.group_name}
                             {g.academy_teachers?.full_name && <span> · {g.academy_teachers.full_name}</span>}
                           </div>
                           <div style={{ fontSize: '0.78rem', color: 'var(--ink-light)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                            {g.days_of_week?.length > 0 && <span>{g.days_of_week.map(d => DAYS_AR[d] || d).join('، ')}{g.session_time ? ` ${g.session_time.slice(0,5)}` : ''}</span>}
-                            {g.start_date && <span>البدء: {new Date(g.start_date).toLocaleDateString('ar-DZ')}</span>}
+                            {g.days_of_week?.length > 0 && <span>{g.days_of_week.map(d => DAYS[d] || d).join(isRtl ? '، ' : ', ')}{g.session_time ? ` ${g.session_time.slice(0,5)}` : ''}</span>}
+                            {g.start_date && <span>{tr.startDate} {new Date(g.start_date).toLocaleDateString(tr.dateLocale)}</span>}
                             {(() => {
-                              const pInfo = resolveStudentPrice(g, g.courses, student?.date_of_birth, 'ar');
+                              const pInfo = resolveStudentPrice(g, g.courses, student?.date_of_birth, lang);
                               const grpP = parseGroupPricing(g, g.courses);
+                              const cur = g.currency || (lang === 'ar' ? 'د.ج' : 'DZD');
                               if (grpP.pricingMode === 'age_tiered') {
                                 return (
                                   <span style={{ fontWeight: 700, color: 'var(--gold)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                                     <span>{pInfo.badgeText}:</span>
-                                    <strong>{pInfo.applicablePrice.toLocaleString()} {g.currency || 'د.ج'}</strong>
+                                    <strong>{pInfo.applicablePrice.toLocaleString()} {cur}</strong>
                                   </span>
                                 );
                               }
-                              return g.price > 0 ? <span style={{ fontWeight: 700, color: 'var(--gold)' }}>{parseFloat(g.price).toLocaleString()} {g.currency || 'د.ج'}</span> : null;
+                              return g.price > 0 ? <span style={{ fontWeight: 700, color: 'var(--gold)' }}>{parseFloat(g.price).toLocaleString()} {cur}</span> : null;
                             })()}
                           </div>
                           {/* Capacity bar */}
@@ -651,8 +841,8 @@ export default function StudentProfile() {
                           }}
                         >
                           {done ? (
-                            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><CheckCircle size={14} /> تم التسجيل</span>
-                          ) : pct >= 100 ? 'ممتلئة' : busy ? 'جاري...' : 'سجّل هنا'}
+                            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><CheckCircle size={14} /> {tr.enrolled}</span>
+                          ) : pct >= 100 ? tr.full : busy ? tr.enrollingText : tr.enroll}
                         </button>
                       </div>
                     );
@@ -660,8 +850,8 @@ export default function StudentProfile() {
               )}
             </div>
 
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border)', textAlign: 'left', flexShrink: 0 }}>
-              <button onClick={() => setShowEnrollPicker(false)} style={{ padding: '0.6rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>إغلاق</button>
+            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: isRtl ? 'flex-start' : 'flex-end', flexShrink: 0 }}>
+              <button onClick={() => setShowEnrollPicker(false)} style={{ padding: '0.6rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>{tr.close}</button>
             </div>
           </div>
         </div>
@@ -678,7 +868,7 @@ export default function StudentProfile() {
           >
             <img
               src={src}
-              alt="بطاقة الهوية - معاينة كاملة"
+              alt={tr.idCard}
               style={{ maxWidth: '92vw', maxHeight: '92vh', objectFit: 'contain', borderRadius: 10, boxShadow: '0 10px 50px rgba(0,0,0,0.7)' }}
               onClick={ev => ev.stopPropagation()}
             />
@@ -694,7 +884,7 @@ export default function StudentProfile() {
               onClick={ev => ev.stopPropagation()}
               style={{ position: 'absolute', bottom: 20, left: '50%', transform: 'translateX(-50%)', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0.55rem 1.25rem', background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 9, color: '#fff', fontWeight: 700, fontSize: '0.85rem', textDecoration: 'none' }}
             >
-              <Download size={15} /> تحميل الصورة
+              <Download size={15} /> {tr.downloadImg}
             </a>
           </div>
         );
