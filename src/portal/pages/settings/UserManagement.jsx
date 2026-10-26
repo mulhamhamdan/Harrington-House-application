@@ -18,7 +18,9 @@ export const ROLE_CONFIG = {
     color: '#c4952a',
     bg: 'rgba(196,149,42,0.12)',
     icon: ShieldCheck,
-    descAr: 'صلاحيات كاملة غير مقيدة على كافة أقسام النظام والماليات والمستخدمين'
+    descAr: 'صلاحيات كاملة غير مقيدة على كافة أقسام النظام والماليات والمستخدمين',
+    descEn: 'Full unrestricted access to all system modules, finances, and user management',
+    descFr: 'Accès complet sans restriction à tous les modules, finances et utilisateurs'
   },
   academic_director: {
     labelAr: 'مدير بيداغوجي (Academic Director)',
@@ -27,7 +29,9 @@ export const ROLE_CONFIG = {
     color: '#8b5cf6',
     bg: 'rgba(139,92,246,0.12)',
     icon: GraduationCap,
-    descAr: 'إدارة الكورسات، الجداول، الأساتذة، الحضور، واعتماد شهادات التدريس'
+    descAr: 'إدارة الكورسات، الجداول، الأساتذة، الحضور، واعتماد شهادات التدريس',
+    descEn: 'Manage courses, schedules, instructors, attendance, and issue certificates',
+    descFr: 'Gestion des cours, plannings, enseignants, présences et attestations'
   },
   receptionist: {
     labelAr: 'موظف استقبال وتسجيل (Receptionist)',
@@ -36,7 +40,9 @@ export const ROLE_CONFIG = {
     color: '#3b82f6',
     bg: 'rgba(59,130,246,0.12)',
     icon: Briefcase,
-    descAr: 'تسجيل الطلاب، استلام الرسوم، إصدار الفواتير، بدون صلاحية لحذف السجلات أو رؤية الأجور'
+    descAr: 'تسجيل الطلاب، استلام الرسوم، إصدار الفواتير، بدون صلاحية لحذف السجلات أو رؤية الأجور',
+    descEn: 'Enroll students, collect tuition, issue receipts; restricted from deleting or viewing salaries',
+    descFr: 'Inscriptions, encaissements, reçus ; accès restreint à la suppression et salaires'
   },
   teacher: {
     labelAr: 'أستاذ محاضر (Teacher)',
@@ -45,7 +51,9 @@ export const ROLE_CONFIG = {
     color: '#10b981',
     bg: 'rgba(16,185,129,0.12)',
     icon: GraduationCap,
-    descAr: 'الوصول محصور لحصصه ومجموعاته فقط، تحضير الحضور، ورصد الدرجات'
+    descAr: 'الوصول محصور لحصصه ومجموعاته فقط، تحضير الحضور، ورصد الدرجات',
+    descEn: 'Access restricted to assigned classes and groups, attendance tracking, and grading',
+    descFr: 'Accès réservé aux cours et groupes assignés, suivi des présences et notes'
   },
   accountant: {
     labelAr: 'محاسب مالي (Financial Officer)',
@@ -54,13 +62,218 @@ export const ROLE_CONFIG = {
     color: '#f59e0b',
     bg: 'rgba(245,158,11,0.12)',
     icon: DollarSign,
-    descAr: 'إدارة مدفوعات الطلاب، مصاريف المعهد، وحساب مستحقات وأجور الأساتذة'
+    descAr: 'إدارة مدفوعات الطلاب، مصاريف المعهد، وحساب مستحقات وأجور الأساتذة',
+    descEn: 'Manage student payments, institute expenses, and faculty compensation calculations',
+    descFr: 'Gestion des paiements étudiants, charges de l\'institut et honoraires enseignants'
+  }
+};
+
+export function getRoleLabel(roleKey, lang) {
+  const role = ROLE_CONFIG[roleKey];
+  if (!role) return roleKey;
+  if (lang === 'ar') return role.labelAr;
+  if (lang === 'fr') return role.labelFr;
+  return role.labelEn;
+}
+
+export function getRoleDesc(roleKey, lang) {
+  const role = ROLE_CONFIG[roleKey];
+  if (!role) return '';
+  if (lang === 'ar') return role.descAr;
+  if (lang === 'fr') return role.descFr || role.descEn || role.descAr;
+  return role.descEn || role.descAr;
+}
+
+export const USER_MGMT_I18N = {
+  ar: {
+    pageTitle: 'إدارة المستخدمين والصلاحيات (Staff & Roles)',
+    pageSub: 'التحكم بحسابات الموظفين، موظفي الاستقبال، والمحاضرين، وتعيين أدوار الوصول للنظام',
+    btnAddUser: 'إضافة مستخدم جديد',
+    statTotal: 'إجمالي الحسابات المسجلة',
+    statAdmins: 'المدراء (Super Admins)',
+    statReceptionists: 'موظفو الاستقبال والتسجيل',
+    statTeachers: 'الأساتذة والمحاضرون',
+    searchPlaceholder: 'بحث بالاسم، البريد الإلكتروني، أو الهاتف...',
+    allRoles: 'جميع الأدوار والصلاحيات',
+    colUser: 'المستخدم',
+    colRole: 'الدور والصلاحية',
+    colPhone: 'الهاتف',
+    colAcademicLink: 'الربط الأكاديمي',
+    colStatus: 'الحالة',
+    colActions: 'إجراءات',
+    loadingUsers: 'جاري تحميل سجل المستخدمين...',
+    noUsersTitle: 'لم يتم العثور على أي مستخدمين',
+    noUsersSub: 'جرب تعديل كلمات البحث أو إضافة مستخدم جديد للنظام',
+    linkedTo: (name) => `مرتبط بـ: ${name}`,
+    unlinked: 'غير مرتبط بسجل',
+    active: 'نشط',
+    disabled: 'معطل',
+    toggleStatusTitle: 'اضغط للتبديل بين التفعيل والتجميد',
+    btnEditRole: 'تعديل الدور',
+    modalAddTitle: 'إنشاء حساب موظف / أستاذ جديد',
+    labelFullName: 'الاسم الكامل للموظف *',
+    placeholderFullName: 'مثال: سارة بوعلام',
+    labelEmail: 'البريد الإلكتروني المهني (اسم المستخدم للدخول) *',
+    labelPassword: 'كلمة المرور الأولية * (6 خانات على الأقل)',
+    labelPhone: 'رقم الهاتف',
+    labelRole: 'الدور والصلاحية الأكاديمية (Role) *',
+    teacherLinkBoxTitle: '🔗 ربط الحساب بسجل الأستاذ في الأكاديمية',
+    selectTeacherPlaceholder: '-- اختر الأستاذ لربط حصصه ومجموعاته --',
+    teacherLinkNote: '✓ الربط يتيح للأستاذ رؤية حصصه وتحضير الحضور لمجموعاته تلقائياً',
+    teacherLinkWarningTitle: 'لم يتم ربط الحساب بسجل أستاذ',
+    teacherLinkWarningIntro: 'إذا أنشأت الحساب بدون ربط:',
+    teacherLinkWarningLi1: 'لن يظهر رابط "ملفي الشخصي" في الشريط الجانبي',
+    teacherLinkWarningLi2: 'لن تظهر له أي مجموعة دراسية في صفحة الحضور',
+    teacherLinkWarningLi3: 'يمكن إصلاح ذلك لاحقاً بالضغط على "تعديل الدور" في الجدول',
+    noTeachersNotice: '💡 لا توجد سجلات أساتذة بعد.',
+    btnGoToTeachers: 'انتقل لإدارة المعلمين لإضافة ملف أولاً ←',
+    btnCreateSubmit: 'إنشاء وتفعيل الحساب',
+    creating: 'جاري الإنشاء...',
+    btnCancel: 'إلغاء',
+    modalEditTitle: (name) => `تعديل صلاحيات: ${name}`,
+    labelActiveAccount: 'الحساب نشط ويمكنه تسجيل الدخول',
+    noLinkOption: '-- بدون ربط --',
+    btnSaveSubmit: 'حفظ التعديلات',
+    saving: 'جاري الحفظ...',
+    toastLoadError: 'خطأ أثناء تحميل بيانات المستخدمين',
+    toastRequiredFields: 'يرجى ملء جميع الحقول المطلوبة',
+    toastPassLength: 'يجب أن تكون كلمة المرور 6 أحرف على الأقل',
+    toastCreated: (name, role) => `تم إنشاء حساب ${name} بنجاح بصلاحية (${role})`,
+    toastCreateError: 'حدث خطأ أثناء إنشاء المستخدم',
+    toastUpdated: 'تم تحديث بيانات المستخدم وصلاحياته بنجاح',
+    toastUpdateError: 'حدث خطأ أثناء تعديل المستخدم',
+    toastAccountActive: 'تم تفعيل الحساب',
+    toastAccountDisabled: 'تم تجميد الحساب وإيقافه',
+    toastStatusToggleError: 'فشل تحديث حالة الحساب'
+  },
+  en: {
+    pageTitle: 'Staff & Roles Management',
+    pageSub: 'Manage staff, receptionists, and instructor accounts and assign access roles',
+    btnAddUser: 'Add New User',
+    statTotal: 'Total Registered Accounts',
+    statAdmins: 'Super Admins',
+    statReceptionists: 'Reception & Registration',
+    statTeachers: 'Teachers & Faculty',
+    searchPlaceholder: 'Search by name, email, or phone...',
+    allRoles: 'All Roles & Permissions',
+    colUser: 'User',
+    colRole: 'Role & Permission',
+    colPhone: 'Phone',
+    colAcademicLink: 'Academic Link',
+    colStatus: 'Status',
+    colActions: 'Actions',
+    loadingUsers: 'Loading users directory...',
+    noUsersTitle: 'No users found',
+    noUsersSub: 'Try adjusting your search terms or add a new user to the system',
+    linkedTo: (name) => `Linked to: ${name}`,
+    unlinked: 'Not linked to a profile',
+    active: 'Active',
+    disabled: 'Inactive',
+    toggleStatusTitle: 'Click to toggle activation status',
+    btnEditRole: 'Edit Role',
+    modalAddTitle: 'Create New Staff / Faculty Account',
+    labelFullName: 'Staff Full Name *',
+    placeholderFullName: 'e.g. Sarah Boualam',
+    labelEmail: 'Work Email (Login Username) *',
+    labelPassword: 'Initial Password * (minimum 6 characters)',
+    labelPhone: 'Phone Number',
+    labelRole: 'Academic Role & Permission *',
+    teacherLinkBoxTitle: '🔗 Link account to Academy Faculty record',
+    selectTeacherPlaceholder: '-- Select instructor to link classes & groups --',
+    teacherLinkNote: '✓ Linking allows the instructor to view classes and track attendance automatically',
+    teacherLinkWarningTitle: 'Account is not linked to a faculty profile',
+    teacherLinkWarningIntro: 'If created without linking:',
+    teacherLinkWarningLi1: 'The "My Profile" tab will not appear in the sidebar',
+    teacherLinkWarningLi2: 'No course groups will appear in the attendance page',
+    teacherLinkWarningLi3: 'This can be linked later by clicking "Edit Role" in the table',
+    noTeachersNotice: '💡 No faculty profiles created yet.',
+    btnGoToTeachers: 'Go to Teachers Management to add profile first →',
+    btnCreateSubmit: 'Create & Activate Account',
+    creating: 'Creating...',
+    btnCancel: 'Cancel',
+    modalEditTitle: (name) => `Edit Permissions: ${name}`,
+    labelActiveAccount: 'Account is active and allowed to log in',
+    noLinkOption: '-- No link --',
+    btnSaveSubmit: 'Save Changes',
+    saving: 'Saving...',
+    toastLoadError: 'Error loading user data',
+    toastRequiredFields: 'Please fill in all required fields',
+    toastPassLength: 'Password must be at least 6 characters',
+    toastCreated: (name, role) => `Created account for ${name} with role (${role})`,
+    toastCreateError: 'Error occurred while creating user',
+    toastUpdated: 'User details and permissions updated successfully',
+    toastUpdateError: 'Error occurred while modifying user',
+    toastAccountActive: 'Account activated',
+    toastAccountDisabled: 'Account suspended and disabled',
+    toastStatusToggleError: 'Failed to update account status'
+  },
+  fr: {
+    pageTitle: 'Gestion des Utilisateurs et Rôles (Staff & Roles)',
+    pageSub: 'Contrôlez les comptes employés, réceptionnistes et enseignants, et attribuez les rôles d\'accès',
+    btnAddUser: 'Ajouter un utilisateur',
+    statTotal: 'Total des comptes enregistrés',
+    statAdmins: 'Administrateurs (Super Admins)',
+    statReceptionists: 'Réception et Inscription',
+    statTeachers: 'Enseignants et Formateurs',
+    searchPlaceholder: 'Rechercher par nom, e-mail ou téléphone...',
+    allRoles: 'Tous les rôles et permissions',
+    colUser: 'Utilisateur',
+    colRole: 'Rôle et Permission',
+    colPhone: 'Téléphone',
+    colAcademicLink: 'Lien académique',
+    colStatus: 'Statut',
+    colActions: 'Actions',
+    loadingUsers: 'Chargement des utilisateurs...',
+    noUsersTitle: 'Aucun utilisateur trouvé',
+    noUsersSub: 'Essayez de modifier vos critères de recherche ou ajoutez un utilisateur',
+    linkedTo: (name) => `Lié à : ${name}`,
+    unlinked: 'Non lié à un profil',
+    active: 'Actif',
+    disabled: 'Désactivé',
+    toggleStatusTitle: 'Cliquer pour activer ou désactiver',
+    btnEditRole: 'Modifier le rôle',
+    modalAddTitle: 'Créer un compte employé / enseignant',
+    labelFullName: 'Nom complet de l\'employé *',
+    placeholderFullName: 'Ex : Sarah Boualam',
+    labelEmail: 'E-mail professionnel (identifiant de connexion) *',
+    labelPassword: 'Mot de passe initial * (6 caractères min.)',
+    labelPhone: 'Numéro de téléphone',
+    labelRole: 'Rôle et permissions d\'accès *',
+    teacherLinkBoxTitle: '🔗 Lier le compte au dossier enseignant de l\'académie',
+    selectTeacherPlaceholder: '-- Sélectionner l\'enseignant pour lier ses cours --',
+    teacherLinkNote: '✓ La liaison permet à l\'enseignant de voir ses cours et gérer les présences automatiquement',
+    teacherLinkWarningTitle: 'Compte non lié à un profil enseignant',
+    teacherLinkWarningIntro: 'Si vous créez le compte sans liaison :',
+    teacherLinkWarningLi1: 'L\'onglet « Mon profil » n\'apparaîtra pas dans la barre latérale',
+    teacherLinkWarningLi2: 'Aucun groupe d\'étudiants n\'apparaîtra dans la page des présences',
+    teacherLinkWarningLi3: 'Vous pourrez corriger cela ultérieurement via « Modifier le rôle »',
+    noTeachersNotice: '💡 Aucun profil enseignant n\'existe pour le moment.',
+    btnGoToTeachers: 'Aller à la gestion des enseignants pour créer un profil →',
+    btnCreateSubmit: 'Créer et activer le compte',
+    creating: 'Création en cours...',
+    btnCancel: 'Annuler',
+    modalEditTitle: (name) => `Modifier les permissions : ${name}`,
+    labelActiveAccount: 'Le compte est actif et autorisé à se connecter',
+    noLinkOption: '-- Sans liaison --',
+    btnSaveSubmit: 'Enregistrer les modifications',
+    saving: 'Enregistrement...',
+    toastLoadError: 'Erreur lors du chargement des utilisateurs',
+    toastRequiredFields: 'Veuillez remplir tous les champs obligatoires',
+    toastPassLength: 'Le mot de passe doit comporter au moins 6 caractères',
+    toastCreated: (name, role) => `Compte créé avec succès pour ${name} avec le rôle (${role})`,
+    toastCreateError: 'Une erreur est survenue lors de la création de l\'utilisateur',
+    toastUpdated: 'Données utilisateur et permissions mises à jour avec succès',
+    toastUpdateError: 'Une erreur est survenue lors de la modification',
+    toastAccountActive: 'Compte activé',
+    toastAccountDisabled: 'Compte suspendu et désactivé',
+    toastStatusToggleError: 'Échec de la mise à jour du statut du compte'
   }
 };
 
 export default function UserManagement() {
   const { profile } = useAuth();
   const { language, isRtl } = useLanguage();
+  const tr = USER_MGMT_I18N[language] || USER_MGMT_I18N.en;
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -113,7 +326,7 @@ export default function UserManagement() {
       if (tRes.data) setTeachersList(tRes.data);
     } catch (e) {
       console.warn('Load users error:', e);
-      showToast('خطأ أثناء تحميل بيانات المستخدمين', 'error');
+      showToast(tr.toastLoadError, 'error');
     } finally {
       setLoading(false);
     }
@@ -126,11 +339,11 @@ export default function UserManagement() {
   async function handleCreateUser(e) {
     e.preventDefault();
     if (!form.full_name.trim() || !form.email.trim() || !form.password) {
-      showToast('يرجى ملء جميع الحقول المطلوبة', 'warning');
+      showToast(tr.toastRequiredFields, 'warning');
       return;
     }
     if (form.password.length < 6) {
-      showToast('يجب أن تكون كلمة المرور 6 أحرف على الأقل', 'warning');
+      showToast(tr.toastPassLength, 'warning');
       return;
     }
 
@@ -208,7 +421,7 @@ export default function UserManagement() {
         if (error) throw error;
       }
 
-      showToast(`تم إنشاء حساب ${form.full_name} بنجاح بصلاحية (${ROLE_CONFIG[form.role]?.labelAr})`, 'success');
+      showToast(tr.toastCreated(form.full_name, getRoleLabel(form.role, language)), 'success');
       setShowAddModal(false);
       setForm({
         full_name: '',
@@ -220,7 +433,7 @@ export default function UserManagement() {
       });
       loadData();
     } catch (err) {
-      showToast(err.message || 'حدث خطأ أثناء إنشاء المستخدم', 'error');
+      showToast(err.message || tr.toastCreateError, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -247,11 +460,11 @@ export default function UserManagement() {
 
       if (error) throw error;
 
-      showToast('تم تحديث بيانات المستخدم وصلاحياته بنجاح', 'success');
+      showToast(tr.toastUpdated, 'success');
       setEditingUser(null);
       loadData();
     } catch (err) {
-      showToast(err.message || 'حدث خطأ أثناء تعديل المستخدم', 'error');
+      showToast(err.message || tr.toastUpdateError, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -267,10 +480,10 @@ export default function UserManagement() {
 
       if (error) throw error;
 
-      showToast(newStatus ? 'تم تفعيل الحساب' : 'تم تجميد الحساب وإيقافه', newStatus ? 'success' : 'warning');
+      showToast(newStatus ? tr.toastAccountActive : tr.toastAccountDisabled, newStatus ? 'success' : 'warning');
       setUsers(users.map(u => u.id === user.id ? { ...u, is_active: newStatus } : u));
     } catch (err) {
-      showToast(err.message || 'فشل تحديث حالة الحساب', 'error');
+      showToast(err.message || tr.toastStatusToggleError, 'error');
     }
   }
 
@@ -292,16 +505,16 @@ export default function UserManagement() {
   const teacherCount = users.filter(u => u.role === 'teacher').length;
 
   return (
-    <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
+    <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: isRtl ? "'Cairo','Segoe UI',sans-serif" : "'Inter',-apple-system,BlinkMacSystemFont,sans-serif", color: 'var(--ink)' }}>
       
       {/* ── Page Header ── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.75rem', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
-            إدارة المستخدمين والصلاحيات (Staff & Roles)
+            {tr.pageTitle}
           </h1>
           <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.88rem' }}>
-            التحكم بحسابات الموظفين، موظفي الاستقبال، والمحاضرين، وتعيين أدوار الوصول للنظام
+            {tr.pageSub}
           </p>
         </div>
 
@@ -316,7 +529,7 @@ export default function UserManagement() {
           }}
         >
           <UserPlus size={17} />
-          <span>إضافة مستخدم جديد</span>
+          <span>{tr.btnAddUser}</span>
         </button>
       </div>
 
@@ -327,7 +540,7 @@ export default function UserManagement() {
             <Users size={22} />
           </div>
           <div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', fontWeight: 700 }}>إجمالي الحسابات المسجلة</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', fontWeight: 700 }}>{tr.statTotal}</div>
             <div style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--navy)' }}>{totalCount}</div>
           </div>
         </div>
@@ -337,7 +550,7 @@ export default function UserManagement() {
             <ShieldCheck size={22} />
           </div>
           <div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', fontWeight: 700 }}>المدراء (Super Admins)</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', fontWeight: 700 }}>{tr.statAdmins}</div>
             <div style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--gold)' }}>{adminCount}</div>
           </div>
         </div>
@@ -347,7 +560,7 @@ export default function UserManagement() {
             <Briefcase size={22} />
           </div>
           <div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', fontWeight: 700 }}>موظفو الاستقبال والتسجيل</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', fontWeight: 700 }}>{tr.statReceptionists}</div>
             <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#3b82f6' }}>{receptionistCount}</div>
           </div>
         </div>
@@ -357,7 +570,7 @@ export default function UserManagement() {
             <GraduationCap size={22} />
           </div>
           <div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', fontWeight: 700 }}>الأساتذة والمحاضرون</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', fontWeight: 700 }}>{tr.statTeachers}</div>
             <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#10b981' }}>{teacherCount}</div>
           </div>
         </div>
@@ -382,7 +595,7 @@ export default function UserManagement() {
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="بحث بالاسم، البريد الإلكتروني، أو الهاتف..."
+            placeholder={tr.searchPlaceholder}
             style={{
               width: '100%', boxSizing: 'border-box',
               padding: isRtl ? '0.55rem 2.2rem 0.55rem 0.85rem' : '0.55rem 0.85rem 0.55rem 2.2rem',
@@ -402,12 +615,12 @@ export default function UserManagement() {
             color: 'var(--ink)', fontSize: '0.85rem', fontFamily: 'inherit', outline: 'none'
           }}
         >
-          <option value="">جميع الأدوار والصلاحيات</option>
-          <option value="admin">مدير عام (Super Admin)</option>
-          <option value="academic_director">مدير بيداغوجي (Academic Director)</option>
-          <option value="receptionist">موظف استقبال (Receptionist)</option>
-          <option value="teacher">أستاذ محاضر (Teacher)</option>
-          <option value="accountant">محاسب مالي (Accountant)</option>
+          <option value="">{tr.allRoles}</option>
+          {Object.entries(ROLE_CONFIG).map(([key]) => (
+            <option key={key} value={key}>
+              {getRoleLabel(key, language)}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -416,25 +629,25 @@ export default function UserManagement() {
         {loading ? (
           <div style={{ padding: '3.5rem', textAlign: 'center', color: 'var(--ink-muted)' }}>
             <Loader2 size={32} className="spin" style={{ margin: '0 auto 8px', color: 'var(--gold)' }} />
-            <div>جاري تحميل سجل المستخدمين...</div>
+            <div>{tr.loadingUsers}</div>
           </div>
         ) : filteredUsers.length === 0 ? (
           <div style={{ padding: '3.5rem', textAlign: 'center', color: 'var(--ink-muted)' }}>
             <Users size={40} style={{ margin: '0 auto 8px', opacity: 0.3 }} />
-            <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--navy)' }}>لم يتم العثور على أي مستخدمين</div>
-            <div style={{ fontSize: '0.82rem', marginTop: 4 }}>جرب تعديل كلمات البحث أو إضافة مستخدم جديد للنظام</div>
+            <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--navy)' }}>{tr.noUsersTitle}</div>
+            <div style={{ fontSize: '0.82rem', marginTop: 4 }}>{tr.noUsersSub}</div>
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
               <thead>
                 <tr style={{ background: 'var(--cream)', borderBottom: '1px solid var(--border)', color: 'var(--ink-muted)', fontSize: '0.78rem', textTransform: 'uppercase' }}>
-                  <th style={{ padding: '0.85rem 1.25rem', textAlign: isRtl ? 'right' : 'left' }}>المستخدم</th>
-                  <th style={{ padding: '0.85rem 1rem', textAlign: isRtl ? 'right' : 'left' }}>الدور والصلاحية</th>
-                  <th style={{ padding: '0.85rem 1rem', textAlign: isRtl ? 'right' : 'left' }}>الهاتف</th>
-                  <th style={{ padding: '0.85rem 1rem', textAlign: isRtl ? 'right' : 'left' }}>الربط الأكاديمي</th>
-                  <th style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>الحالة</th>
-                  <th style={{ padding: '0.85rem 1.25rem', textAlign: 'center' }}>إجراءات</th>
+                  <th style={{ padding: '0.85rem 1.25rem', textAlign: isRtl ? 'right' : 'left' }}>{tr.colUser}</th>
+                  <th style={{ padding: '0.85rem 1rem', textAlign: isRtl ? 'right' : 'left' }}>{tr.colRole}</th>
+                  <th style={{ padding: '0.85rem 1rem', textAlign: isRtl ? 'right' : 'left' }}>{tr.colPhone}</th>
+                  <th style={{ padding: '0.85rem 1rem', textAlign: isRtl ? 'right' : 'left' }}>{tr.colAcademicLink}</th>
+                  <th style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>{tr.colStatus}</th>
+                  <th style={{ padding: '0.85rem 1.25rem', textAlign: 'center' }}>{tr.colActions}</th>
                 </tr>
               </thead>
               <tbody>
@@ -471,7 +684,7 @@ export default function UserManagement() {
                           background: roleInfo.bg, color: roleInfo.color, border: `1px solid ${roleInfo.color}35`
                         }}>
                           <RoleIcon size={13} />
-                          {roleInfo.labelAr}
+                          {getRoleLabel(u.role, language)}
                         </span>
                       </td>
 
@@ -485,11 +698,11 @@ export default function UserManagement() {
                         {u.role === 'teacher' ? (
                           linkedTeacher ? (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.76rem', color: '#10b981', background: 'rgba(16,185,129,0.08)', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(16,185,129,0.2)' }}>
-                              <CheckCircle2 size={12} /> مرتبط بـ: {linkedTeacher.full_name}
+                              <CheckCircle2 size={12} /> {tr.linkedTo(linkedTeacher.full_name)}
                             </span>
                           ) : (
                             <span style={{ fontSize: '0.76rem', color: '#ef4444', background: 'rgba(239,68,68,0.08)', padding: '2px 8px', borderRadius: 6 }}>
-                              غير مرتبط بسجل
+                              {tr.unlinked}
                             </span>
                           )
                         ) : (
@@ -501,18 +714,18 @@ export default function UserManagement() {
                       <td style={{ padding: '1rem', textAlign: 'center' }}>
                         <button
                           onClick={() => handleToggleActive(u)}
-                          title="اضغط للتبديل بين التفعيل والتجميد"
+                          title={tr.toggleStatusTitle}
                           style={{
                             border: 'none', background: 'none', cursor: 'pointer', padding: 0
                           }}
                         >
                           {u.is_active ? (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 10px', borderRadius: 100, fontSize: '0.74rem', fontWeight: 700, background: 'rgba(22,163,74,0.1)', color: '#16a34a', border: '1px solid rgba(22,163,74,0.2)' }}>
-                              <CheckCircle2 size={12} /> نشط
+                              <CheckCircle2 size={12} /> {tr.active}
                             </span>
                           ) : (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 10px', borderRadius: 100, fontSize: '0.74rem', fontWeight: 700, background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.2)' }}>
-                              <XCircle size={12} /> معطل
+                              <XCircle size={12} /> {tr.disabled}
                             </span>
                           )}
                         </button>
@@ -539,7 +752,7 @@ export default function UserManagement() {
                             cursor: 'pointer', fontFamily: 'inherit'
                           }}
                         >
-                          <Edit2 size={13} /> تعديل الدور
+                          <Edit2 size={13} /> {tr.btnEditRole}
                         </button>
                       </td>
                     </tr>
@@ -557,7 +770,8 @@ export default function UserManagement() {
           position: 'fixed', inset: 0, zIndex: 1200,
           background: 'rgba(0,19,38,0.65)', backdropFilter: 'blur(5px)',
           display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
-          padding: '1.5rem 1rem', overflowY: 'auto'
+          padding: '1.5rem 1rem', overflowY: 'auto',
+          direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left'
         }}>
           <div style={{
             background: 'var(--white)', borderRadius: 14, width: '100%', maxWidth: 520,
@@ -571,7 +785,7 @@ export default function UserManagement() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <UserPlus size={20} color="var(--gold)" />
                   <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.1rem', fontWeight: 800 }}>
-                    إنشاء حساب موظف / أستاذ جديد
+                    {tr.modalAddTitle}
                   </h3>
                 </div>
                 <button
@@ -589,21 +803,21 @@ export default function UserManagement() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>
-                    الاسم الكامل للموظف *
+                    {tr.labelFullName}
                   </label>
                   <input
                     type="text"
                     required
                     value={form.full_name}
                     onChange={e => setForm({ ...form, full_name: e.target.value })}
-                    placeholder="مثال: سارة بوعلام"
+                    placeholder={tr.placeholderFullName}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box' }}
                   />
                 </div>
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>
-                    البريد الإلكتروني المهني (اسم المستخدم للدخول) *
+                    {tr.labelEmail}
                   </label>
                   <input
                     type="email"
@@ -617,7 +831,7 @@ export default function UserManagement() {
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>
-                    كلمة المرور الأولية * (6 خانات على الأقل)
+                    {tr.labelPassword}
                   </label>
                   <div style={{ position: 'relative' }}>
                     <input
@@ -640,7 +854,7 @@ export default function UserManagement() {
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>
-                    رقم الهاتف
+                    {tr.labelPhone}
                   </label>
                   <input
                     type="tel"
@@ -653,21 +867,21 @@ export default function UserManagement() {
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>
-                    الدور والصلاحية الأكاديمية (Role) *
+                    {tr.labelRole}
                   </label>
                   <select
                     value={form.role}
                     onChange={e => setForm({ ...form, role: e.target.value })}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', background: '#fff' }}
                   >
-                    <option value="receptionist">موظف استقبال وتسجيل (Receptionist / Registrar)</option>
-                    <option value="teacher">أستاذ ومحاضر (Teacher / Faculty)</option>
-                    <option value="academic_director">مدير بيداغوجي (Academic Director)</option>
-                    <option value="accountant">محاسب مالي (Financial Officer)</option>
-                    <option value="admin">مدير عام للنظام (Super Admin)</option>
+                    {Object.entries(ROLE_CONFIG).map(([key]) => (
+                      <option key={key} value={key}>
+                        {getRoleLabel(key, language)}
+                      </option>
+                    ))}
                   </select>
                   <div style={{ fontSize: '0.72rem', color: 'var(--gold)', marginTop: 4, fontWeight: 600 }}>
-                    {ROLE_CONFIG[form.role]?.descAr}
+                    {getRoleDesc(form.role, language)}
                   </div>
                 </div>
 
@@ -676,14 +890,14 @@ export default function UserManagement() {
                   <div style={{ border: '1px solid rgba(16,185,129,0.3)', borderRadius: 10, overflow: 'hidden' }}>
                     <div style={{ background: 'rgba(16,185,129,0.07)', padding: '0.7rem 0.9rem', borderBottom: '1px solid rgba(16,185,129,0.2)' }}>
                       <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, color: '#10b981', marginBottom: 4 }}>
-                        🔗 ربط الحساب بسجل الأستاذ في الأكاديمية
+                        {tr.teacherLinkBoxTitle}
                       </label>
                       <select
                         value={form.linked_teacher_id}
                         onChange={e => setForm({ ...form, linked_teacher_id: e.target.value })}
                         style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: `1px solid ${!form.linked_teacher_id ? 'rgba(239,68,68,0.4)' : 'rgba(16,185,129,0.4)'}`, boxSizing: 'border-box', background: '#fff' }}
                       >
-                        <option value="">-- اختر الأستاذ لربط حصصه ومجموعاته --</option>
+                        <option value="">{tr.selectTeacherPlaceholder}</option>
                         {teachersList.map(t => (
                           <option key={t.id} value={t.id}>
                             {t.full_name} {t.specialization ? `(${t.specialization})` : ''} {t.phone ? `- ${t.phone}` : ''}
@@ -691,7 +905,7 @@ export default function UserManagement() {
                         ))}
                       </select>
                       <div style={{ fontSize: '0.7rem', color: '#10b981', marginTop: 4, fontWeight: 600 }}>
-                        ✓ الربط يتيح للأستاذ رؤية حصصه وتحضير الحضور لمجموعاته تلقائياً
+                        {tr.teacherLinkNote}
                       </div>
                     </div>
 
@@ -702,20 +916,20 @@ export default function UserManagement() {
                           <span style={{ fontSize: '1rem', flexShrink: 0, marginTop: 1 }}>⚠️</span>
                           <div>
                             <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#dc2626', marginBottom: 3 }}>
-                              لم يتم ربط الحساب بسجل أستاذ
+                              {tr.teacherLinkWarningTitle}
                             </div>
                             <div style={{ fontSize: '0.72rem', color: '#7f1d1d', lineHeight: 1.55 }}>
-                              إذا أنشأت الحساب بدون ربط:
-                              <ul style={{ margin: '4px 0 0 0', paddingRight: 16, paddingLeft: 0 }}>
-                                <li>لن يظهر رابط "ملفي الشخصي" في الشريط الجانبي</li>
-                                <li>لن تظهر له أي مجموعة دراسية في صفحة الحضور</li>
-                                <li>يمكن إصلاح ذلك لاحقاً بالضغط على "تعديل الدور" في الجدول</li>
+                              {tr.teacherLinkWarningIntro}
+                              <ul style={{ margin: '4px 0 0 0', paddingRight: isRtl ? 16 : 0, paddingLeft: isRtl ? 0 : 16 }}>
+                                <li>{tr.teacherLinkWarningLi1}</li>
+                                <li>{tr.teacherLinkWarningLi2}</li>
+                                <li>{tr.teacherLinkWarningLi3}</li>
                               </ul>
                             </div>
                             {teachersList.length === 0 && (
                               <div style={{ marginTop: 6, padding: '0.5rem 0.7rem', background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.3)', borderRadius: 6 }}>
                                 <div style={{ fontSize: '0.72rem', color: '#92400e', fontWeight: 700, marginBottom: 6 }}>
-                                  💡 لا توجد سجلات أساتذة بعد.
+                                  {tr.noTeachersNotice}
                                 </div>
                                 <button
                                   type="button"
@@ -728,7 +942,7 @@ export default function UserManagement() {
                                     cursor: 'pointer', fontFamily: 'inherit'
                                   }}
                                 >
-                                  انتقل لإدارة المعلمين لإضافة ملف أولاً ←
+                                  {tr.btnGoToTeachers}
                                 </button>
                               </div>
                             )}
@@ -751,14 +965,14 @@ export default function UserManagement() {
                     }}
                   >
                     {submitting && <Loader2 size={15} className="spin" />}
-                    {submitting ? 'جاري الإنشاء...' : 'إنشاء وتفعيل الحساب'}
+                    {submitting ? tr.creating : tr.btnCreateSubmit}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowAddModal(false)}
                     style={{ padding: '0.65rem 1.25rem', borderRadius: 8, background: 'var(--cream)', border: '1px solid var(--border)', cursor: 'pointer' }}
                   >
-                    إلغاء
+                    {tr.btnCancel}
                   </button>
                 </div>
               </div>
@@ -773,7 +987,8 @@ export default function UserManagement() {
         <div style={{
           position: 'fixed', inset: 0, zIndex: 1200,
           background: 'rgba(0,19,38,0.65)', backdropFilter: 'blur(5px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
+          direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left'
         }}>
           <div style={{
             background: 'var(--white)', borderRadius: 14, width: '100%', maxWidth: 480,
@@ -783,7 +998,7 @@ export default function UserManagement() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Edit2 size={18} color="var(--gold)" />
                 <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.1rem', fontWeight: 800 }}>
-                  تعديل صلاحيات: {editingUser.full_name}
+                  {tr.modalEditTitle(editingUser.full_name)}
                 </h3>
               </div>
               <button
@@ -798,7 +1013,7 @@ export default function UserManagement() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>
-                    الاسم الكامل
+                    {tr.labelFullName}
                   </label>
                   <input
                     type="text"
@@ -811,7 +1026,7 @@ export default function UserManagement() {
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>
-                    رقم الهاتف
+                    {tr.labelPhone}
                   </label>
                   <input
                     type="tel"
@@ -823,32 +1038,32 @@ export default function UserManagement() {
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>
-                    الدور والصلاحية
+                    {tr.labelRole}
                   </label>
                   <select
                     value={editForm.role}
                     onChange={e => setEditForm({ ...editForm, role: e.target.value })}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', background: '#fff' }}
                   >
-                    <option value="receptionist">موظف استقبال وتسجيل (Receptionist)</option>
-                    <option value="teacher">أستاذ ومحاضر (Teacher)</option>
-                    <option value="academic_director">مدير بيداغوجي (Academic Director)</option>
-                    <option value="accountant">محاسب مالي (Accountant)</option>
-                    <option value="admin">مدير عام (Super Admin)</option>
+                    {Object.entries(ROLE_CONFIG).map(([key]) => (
+                      <option key={key} value={key}>
+                        {getRoleLabel(key, language)}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
                 {editForm.role === 'teacher' && (
                   <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 8, padding: '0.75rem' }}>
                     <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, color: '#10b981', marginBottom: 4 }}>
-                      ربط الحساب بسجل الأستاذ:
+                      {tr.teacherLinkBoxTitle}
                     </label>
                     <select
                       value={editForm.linked_teacher_id}
                       onChange={e => setEditForm({ ...editForm, linked_teacher_id: e.target.value })}
                       style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: '1px solid var(--border)', boxSizing: 'border-box', background: '#fff' }}
                     >
-                      <option value="">-- بدون ربط --</option>
+                      <option value="">{tr.noLinkOption}</option>
                       {teachersList.map(t => (
                         <option key={t.id} value={t.id}>
                           {t.full_name} ({t.specialization})
@@ -866,7 +1081,7 @@ export default function UserManagement() {
                     onChange={e => setEditForm({ ...editForm, is_active: e.target.checked })}
                   />
                   <label htmlFor="edit_is_active" style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--navy)', cursor: 'pointer' }}>
-                    الحساب نشط ويمكنه تسجيل الدخول
+                    {tr.labelActiveAccount}
                   </label>
                 </div>
 
@@ -880,14 +1095,14 @@ export default function UserManagement() {
                       fontWeight: 800, fontSize: '0.85rem', cursor: submitting ? 'not-allowed' : 'pointer'
                     }}
                   >
-                    {submitting ? 'جاري الحفظ...' : 'حفظ التعديلات'}
+                    {submitting ? tr.saving : tr.btnSaveSubmit}
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditingUser(null)}
                     style={{ padding: '0.65rem 1.25rem', borderRadius: 8, background: 'var(--cream)', border: '1px solid var(--border)', cursor: 'pointer' }}
                   >
-                    إلغاء
+                    {tr.btnCancel}
                   </button>
                 </div>
               </div>

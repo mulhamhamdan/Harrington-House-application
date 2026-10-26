@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { Bell, Search, Globe, ChevronDown, Check, AlertTriangle, Clock, Calendar, ArrowLeft, LogOut, Settings } from 'lucide-react';
+import { Bell, Search, Globe, ChevronDown, Check, AlertTriangle, Clock, Calendar, ArrowLeft, ArrowRight, LogOut, Settings } from 'lucide-react';
 import { portalClient } from '../../lib/portalClient';
 
 const PAGE_TITLES = {
@@ -14,6 +14,63 @@ const PAGE_TITLES = {
   '/portal/finance': { ar: 'إدارة الماليات', en: 'Finance & Accounts', fr: 'Finances & Comptabilité' },
   '/portal/scheduling': { ar: 'الجدول والحصص', en: 'Schedule & Timetable', fr: 'Planning & Séances' },
   '/portal/virtual-rooms': { ar: 'الغرف الافتراضية', en: 'Virtual Rooms', fr: 'Salles virtuelles' },
+  '/portal/attendance': { ar: 'تحضير الحضور والغياب', en: 'Daily Attendance Sheet', fr: 'Feuille de présence quotidienne' },
+  '/portal/settings/users': { ar: 'إدارة المستخدمين والصلاحيات', en: 'Staff & Roles Management', fr: 'Gestion des Utilisateurs et Rôles' },
+  '/portal/account': { ar: 'إعدادات الحساب', en: 'Account Settings', fr: 'Paramètres du compte' },
+};
+
+const TOPBAR_I18N = {
+  ar: {
+    quickSearch: 'بحث سريع...',
+    langSwitcherTitle: 'تغيير اللغة',
+    notifBtnTitle: 'منبه مستحقات الدفع والتنبيهات',
+    notifHeader: 'منبه الدفعات المستحقة',
+    dueCount: (count) => `${count} مستحق`,
+    emptyNotifTitle: 'لا توجد دفعات متأخرة أو مستحقة حالياً',
+    emptyNotifSub: 'جميع الطلاب منتظمون في الدفع',
+    overdueDays: (days) => `متأخر ${days} يوم 🔔`,
+    dueToday: 'مستحق اليوم! 🔔',
+    inDays: (days) => `خلال ${days} يوم`,
+    noPhone: 'بدون هاتف',
+    viewGroup: 'عرض المجموعة والمتابعة',
+    courseFallback: 'الكورس',
+    myAccount: 'إعدادات حسابي',
+    logOut: 'تسجيل الخروج',
+  },
+  en: {
+    quickSearch: 'Quick search...',
+    langSwitcherTitle: 'Switch Language',
+    notifBtnTitle: 'Payment Due Alerts & Reminders',
+    notifHeader: 'Payment Due Alerts',
+    dueCount: (count) => `${count} Due`,
+    emptyNotifTitle: 'No overdue or pending payments',
+    emptySub: 'All student installment payments are up to date',
+    overdueDays: (days) => `${days} days overdue 🔔`,
+    dueToday: 'Due today! 🔔',
+    inDays: (days) => `In ${days} days`,
+    noPhone: 'No phone',
+    viewGroup: 'View group & follow up',
+    courseFallback: 'Course',
+    myAccount: 'My Account Settings',
+    logOut: 'Log Out',
+  },
+  fr: {
+    quickSearch: 'Recherche rapide...',
+    langSwitcherTitle: 'Changer de langue',
+    notifBtnTitle: 'Alertes de paiement et rappels',
+    notifHeader: 'Alertes d\'échéances de paiement',
+    dueCount: (count) => `${count} en attente`,
+    emptyNotifTitle: 'Aucun paiement en retard ou exigible',
+    emptySub: 'Tous les règlements des étudiants sont à jour',
+    overdueDays: (days) => `En retard de ${days} j 🔔`,
+    dueToday: 'Exigible aujourd\'hui ! 🔔',
+    inDays: (days) => `Dans ${days} jours`,
+    noPhone: 'Sans téléphone',
+    viewGroup: 'Voir le groupe et suivre',
+    courseFallback: 'Cours',
+    myAccount: 'Paramètres de mon compte',
+    logOut: 'Déconnexion',
+  }
 };
 
 function getNow(lang) {
@@ -30,6 +87,7 @@ export default function Topbar({ onOpenSearch }) {
   const navigate = useNavigate();
   const { profile, signOut } = useAuth();
   const { language, setLanguage, t, isRtl } = useLanguage();
+  const tr = TOPBAR_I18N[language] || TOPBAR_I18N.en;
   const location = useLocation();
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const langMenuRef = useRef(null);
@@ -63,7 +121,7 @@ export default function Topbar({ onOpenSearch }) {
       try {
         const { data, error } = await portalClient.database
           .from('course_enrollments')
-          .select('id, student_name, student_phone, payment_due_date, payment_status, remaining_balance, group_id, course_groups(course_id, group_name, courses(title_ar))')
+          .select('id, student_name, student_phone, payment_due_date, payment_status, remaining_balance, group_id, course_groups(course_id, group_name, courses(title_ar, title_en))')
           .neq('payment_status', 'paid')
           .not('payment_due_date', 'is', null)
           .order('payment_due_date', { ascending: true })
@@ -120,7 +178,7 @@ export default function Topbar({ onOpenSearch }) {
       justifyContent: 'space-between',
       direction: isRtl ? 'rtl' : 'ltr',
       gap: '1rem',
-      fontFamily: "'Cairo', 'Segoe UI', sans-serif",
+      fontFamily: isRtl ? "'Cairo', 'Segoe UI', sans-serif" : "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
       flexShrink: 0,
       position: 'relative',
       zIndex: 110,
@@ -151,7 +209,7 @@ export default function Topbar({ onOpenSearch }) {
         >
           <Search size={14} color="var(--ink-light)" />
           <span style={{ color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
-            {t('portal.quick_search') || 'بحث سريع...'}
+            {tr.quickSearch}
           </span>
           <kbd style={{
             background: 'var(--white)',
@@ -179,7 +237,7 @@ export default function Topbar({ onOpenSearch }) {
               color: 'var(--navy)', fontSize: '0.825rem', fontWeight: 600,
               transition: 'all 0.2s', fontFamily: 'inherit',
             }}
-            title="تغيير اللغة / Switch Language"
+            title={tr.langSwitcherTitle}
           >
             <Globe size={15} color="var(--gold)" />
             <span>{currentLang.flag} {currentLang.label}</span>
@@ -249,7 +307,7 @@ export default function Topbar({ onOpenSearch }) {
               position: 'relative',
               transition: 'all 0.2s',
             }}
-            title="منبه مستحقات الدفع والتنبيهات"
+            title={tr.notifBtnTitle}
           >
             <Bell size={16} />
             {alarmNotifications.length > 0 && (
@@ -281,10 +339,10 @@ export default function Topbar({ onOpenSearch }) {
             }}>
               <div style={{ padding: '0.85rem 1rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--cream)' }}>
                 <strong style={{ fontSize: '0.85rem', color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Bell size={14} color="var(--gold)" /> منبه الدفعات المستحقة
+                  <Bell size={14} color="var(--gold)" /> {tr.notifHeader}
                 </strong>
                 <span style={{ fontSize: '0.72rem', background: alarmNotifications.some(a => a.isOverdue) ? 'rgba(239,68,68,0.1)' : 'rgba(217,119,6,0.1)', color: alarmNotifications.some(a => a.isOverdue) ? '#ef4444' : '#d97706', padding: '2px 8px', borderRadius: 100, fontWeight: 700 }}>
-                  {alarmNotifications.length} مستحق
+                  {tr.dueCount(alarmNotifications.length)}
                 </span>
               </div>
 
@@ -292,13 +350,19 @@ export default function Topbar({ onOpenSearch }) {
                 {alarmNotifications.length === 0 ? (
                   <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--ink-light)', fontSize: '0.82rem' }}>
                     <Check size={22} style={{ color: '#16a34a', marginBottom: 6, display: 'inline-block' }} />
-                    <p style={{ margin: 0, fontWeight: 600 }}>لا توجد دفعات متأخرة أو مستحقة حالياً</p>
-                    <p style={{ margin: '4px 0 0', fontSize: '0.72rem' }}>جميع الطلاب منتظمون في الدفع</p>
+                    <p style={{ margin: 0, fontWeight: 600 }}>{tr.emptyNotifTitle}</p>
+                    <p style={{ margin: '4px 0 0', fontSize: '0.72rem' }}>{tr.emptyNotifSub}</p>
                   </div>
                 ) : (
                   alarmNotifications.map(a => {
-                    const cTitle = a.course_groups?.courses?.title_ar || 'الكورس';
-                    const gName = a.course_groups?.group_name || '';
+                    const cTitle = language === 'ar'
+                      ? (a.course_groups?.courses?.title_ar || a.course_groups?.courses?.title_en || tr.courseFallback)
+                      : (a.course_groups?.courses?.title_en || a.course_groups?.courses?.title_ar || tr.courseFallback);
+                    let gName = a.course_groups?.group_name || '';
+                    if (language !== 'ar' && gName.startsWith('مجموعة ')) {
+                      const rest = gName.replace('مجموعة ', '');
+                      gName = language === 'fr' ? `Groupe ${rest}` : `Group ${rest}`;
+                    }
                     const cId = a.course_groups?.course_id;
 
                     return (
@@ -326,16 +390,16 @@ export default function Topbar({ onOpenSearch }) {
                             background: a.isOverdue ? 'rgba(239,68,68,0.1)' : 'rgba(217,119,6,0.1)',
                             color: a.isOverdue ? '#ef4444' : '#d97706',
                           }}>
-                            {a.isOverdue ? `متأخر ${Math.abs(a.diffDays)} يوم 🔔` : a.isToday ? 'مستحق اليوم! 🔔' : `خلال ${a.diffDays} يوم`}
+                            {a.isOverdue ? tr.overdueDays(Math.abs(a.diffDays)) : a.isToday ? tr.dueToday : tr.inDays(a.diffDays)}
                           </span>
                         </div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
                           {cTitle} — {gName}
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, fontSize: '0.72rem' }}>
-                          <span style={{ color: 'var(--ink-light)', direction: 'ltr' }}>{a.student_phone || 'بدون هاتف'}</span>
+                          <span style={{ color: 'var(--ink-light)', direction: 'ltr' }}>{a.student_phone || tr.noPhone}</span>
                           <span style={{ color: 'var(--gold)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}>
-                            عرض المجموعة والمتابعة <ArrowLeft size={11} />
+                            {tr.viewGroup} {isRtl ? <ArrowLeft size={11} /> : <ArrowRight size={11} />}
                           </span>
                         </div>
                       </div>
@@ -409,7 +473,7 @@ export default function Topbar({ onOpenSearch }) {
                     onMouseLeave={e => e.currentTarget.style.background = 'none'}
                   >
                     <Settings size={15} color="var(--gold)" />
-                    إعدادات حسابي
+                    {tr.myAccount}
                   </button>
 
                   <div style={{ height: 1, background: 'var(--border)', margin: '4px 0' }} />
@@ -429,7 +493,7 @@ export default function Topbar({ onOpenSearch }) {
                     onMouseLeave={e => e.currentTarget.style.background = 'none'}
                   >
                     <LogOut size={15} />
-                    تسجيل الخروج
+                    {tr.logOut}
                   </button>
                 </div>
               </div>

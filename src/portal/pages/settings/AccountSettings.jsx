@@ -7,11 +7,138 @@ import {
   User, Mail, Phone, Lock, Shield, CheckCircle2,
   Save, Eye, EyeOff, Loader2, KeyRound, Edit3, AlertTriangle
 } from 'lucide-react';
-import { ROLE_CONFIG } from './UserManagement';
+import { ROLE_CONFIG, getRoleLabel } from './UserManagement';
+
+const ACCOUNT_SETTINGS_I18N = {
+  ar: {
+    pageTitle: 'إعدادات الحساب الشخصي',
+    pageSub: 'إدارة معلوماتك الشخصية وأمان حسابك',
+    userFallback: 'المستخدم',
+    activeAccount: 'حساب نشط',
+    disabledAccount: 'حساب معطل',
+    sectionPersonal: 'المعلومات الشخصية',
+    btnEdit: 'تعديل',
+    btnCancel: 'إلغاء',
+    btnSave: 'حفظ التغييرات',
+    saving: 'جاري الحفظ...',
+    lblFullName: 'الاسم الكامل',
+    lblFullNameRequired: 'الاسم الكامل *',
+    lblEmail: 'البريد الإلكتروني',
+    lblPhone: 'رقم الهاتف',
+    lblJobRole: 'الدور الوظيفي',
+    emailLockedNotice: 'تواصل مع المدير العام لتغيير البريد',
+    sectionSecurity: 'الأمان وكلمة المرور',
+    resetSentTitle: 'تم إرسال البريد الإلكتروني',
+    resetSentBody: (email) => `تحقق من بريدك ${email} واتبع التعليمات. إذا لم يصل البريد، تحقق من مجلد الرسائل غير المرغوب فيها.`,
+    btnRetry: 'إعادة المحاولة',
+    lblNewPassword: 'كلمة المرور الجديدة *',
+    lblConfirmPassword: 'تأكيد كلمة المرور *',
+    passwordMismatch: '⚠ كلمتا المرور غير متطابقتين',
+    strengthWeak: 'ضعيفة',
+    strengthMedium: 'متوسطة',
+    strengthStrong: 'قوية',
+    btnChangePassword: 'تغيير كلمة المرور',
+    changingPassword: 'جاري التغيير...',
+    orText: 'أو',
+    btnSendResetLink: 'إرسال رابط عبر البريد',
+    toastNameRequired: 'الاسم الكامل مطلوب',
+    toastProfileSaved: 'تم تحديث معلوماتك الشخصية بنجاح ✓',
+    toastSaveError: 'حدث خطأ أثناء الحفظ: ',
+    toastNoEmailLinked: 'لا يوجد بريد إلكتروني مرتبط بالحساب',
+    toastResetSent: 'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني',
+    toastEmailFailed: 'فشل إرسال البريد: ',
+    toastPassLength: 'كلمة المرور يجب أن تكون 6 خانات على الأقل',
+    toastPassMismatch: 'كلمة المرور وتأكيدها غير متطابقتين',
+    toastPasswordChanged: 'تم تغيير كلمة المرور بنجاح ✓'
+  },
+  en: {
+    pageTitle: 'Personal Account Settings',
+    pageSub: 'Manage your personal profile and account security',
+    userFallback: 'User',
+    activeAccount: 'Active Account',
+    disabledAccount: 'Disabled Account',
+    sectionPersonal: 'Personal Information',
+    btnEdit: 'Edit',
+    btnCancel: 'Cancel',
+    btnSave: 'Save Changes',
+    saving: 'Saving...',
+    lblFullName: 'Full Name',
+    lblFullNameRequired: 'Full Name *',
+    lblEmail: 'Email Address',
+    lblPhone: 'Phone Number',
+    lblJobRole: 'Job Role',
+    emailLockedNotice: 'Contact system administrator to change work email',
+    sectionSecurity: 'Security & Password',
+    resetSentTitle: 'Reset Link Sent',
+    resetSentBody: (email) => `Check your email inbox at ${email} and follow the reset instructions. If it does not arrive, check your spam folder.`,
+    btnRetry: 'Try Again',
+    lblNewPassword: 'New Password *',
+    lblConfirmPassword: 'Confirm Password *',
+    passwordMismatch: '⚠ Passwords do not match',
+    strengthWeak: 'Weak',
+    strengthMedium: 'Medium',
+    strengthStrong: 'Strong',
+    btnChangePassword: 'Change Password',
+    changingPassword: 'Updating...',
+    orText: 'or',
+    btnSendResetLink: 'Send Reset Link via Email',
+    toastNameRequired: 'Full name is required',
+    toastProfileSaved: 'Your personal information has been updated ✓',
+    toastSaveError: 'An error occurred while saving: ',
+    toastNoEmailLinked: 'No email address linked to this account',
+    toastResetSent: 'Password reset link sent to your email address',
+    toastEmailFailed: 'Failed to send email: ',
+    toastPassLength: 'Password must be at least 6 characters long',
+    toastPassMismatch: 'Passwords do not match',
+    toastPasswordChanged: 'Password changed successfully ✓'
+  },
+  fr: {
+    pageTitle: 'Paramètres du compte personnel',
+    pageSub: 'Gérez vos informations personnelles et la sécurité de votre compte',
+    userFallback: 'Utilisateur',
+    activeAccount: 'Compte actif',
+    disabledAccount: 'Compte désactivé',
+    sectionPersonal: 'Informations personnelles',
+    btnEdit: 'Modifier',
+    btnCancel: 'Annuler',
+    btnSave: 'Enregistrer les modifications',
+    saving: 'Enregistrement...',
+    lblFullName: 'Nom complet',
+    lblFullNameRequired: 'Nom complet *',
+    lblEmail: 'Adresse e-mail',
+    lblPhone: 'Numéro de téléphone',
+    lblJobRole: 'Rôle professionnel',
+    emailLockedNotice: 'Contactez l\'administrateur pour modifier l\'e-mail',
+    sectionSecurity: 'Sécurité et mot de passe',
+    resetSentTitle: 'E-mail de réinitialisation envoyé',
+    resetSentBody: (email) => `Vérifiez votre boîte de réception à ${email} et suivez les instructions. Pensez à vérifier vos courriers indésirables.`,
+    btnRetry: 'Réessayer',
+    lblNewPassword: 'Nouveau mot de passe *',
+    lblConfirmPassword: 'Confirmer le mot de passe *',
+    passwordMismatch: '⚠ Les mots de passe ne correspondent pas',
+    strengthWeak: 'Faible',
+    strengthMedium: 'Moyen',
+    strengthStrong: 'Fort',
+    btnChangePassword: 'Changer le mot de passe',
+    changingPassword: 'Modification...',
+    orText: 'ou',
+    btnSendResetLink: 'Envoyer le lien par e-mail',
+    toastNameRequired: 'Le nom complet est obligatoire',
+    toastProfileSaved: 'Vos informations personnelles ont été mises à jour ✓',
+    toastSaveError: 'Une erreur est survenue lors de l\'enregistrement : ',
+    toastNoEmailLinked: 'Aucun e-mail associé à ce compte',
+    toastResetSent: 'Lien de réinitialisation envoyé à votre adresse e-mail',
+    toastEmailFailed: 'Échec de l\'envoi de l\'e-mail : ',
+    toastPassLength: 'Le mot de passe doit comporter au moins 6 caractères',
+    toastPassMismatch: 'Les mots de passe ne correspondent pas',
+    toastPasswordChanged: 'Mot de passe modifié avec succès ✓'
+  }
+};
 
 export default function AccountSettings() {
   const { user, profile, loadProfile } = useAuth();
-  const { isRtl } = useLanguage();
+  const { language, isRtl } = useLanguage();
+  const tr = ACCOUNT_SETTINGS_I18N[language] || ACCOUNT_SETTINGS_I18N.en;
   const { showToast } = useToast();
 
   // ── Profile form ──
@@ -36,7 +163,7 @@ export default function AccountSettings() {
   async function handleSaveProfile(e) {
     e.preventDefault();
     if (!profileForm.full_name.trim()) {
-      showToast('الاسم الكامل مطلوب', 'warning');
+      showToast(tr.toastNameRequired, 'warning');
       return;
     }
     setSavingProfile(true);
@@ -51,10 +178,10 @@ export default function AccountSettings() {
 
       if (error) throw error;
       await loadProfile(user.id, user);
-      showToast('تم تحديث معلوماتك الشخصية بنجاح ✓', 'success');
+      showToast(tr.toastProfileSaved, 'success');
       setProfileEditing(false);
     } catch (err) {
-      showToast('حدث خطأ أثناء الحفظ: ' + (err.message || ''), 'error');
+      showToast(tr.toastSaveError + (err.message || ''), 'error');
     } finally {
       setSavingProfile(false);
     }
@@ -64,7 +191,7 @@ export default function AccountSettings() {
   async function handleSendResetEmail() {
     const email = profile?.email || user?.email;
     if (!email) {
-      showToast('لا يوجد بريد إلكتروني مرتبط بالحساب', 'error');
+      showToast(tr.toastNoEmailLinked, 'error');
       return;
     }
     setSavingPw(true);
@@ -72,9 +199,9 @@ export default function AccountSettings() {
       const { data, error } = await portalClient.auth.sendResetPasswordEmail({ email });
       if (error) throw error;
       setResetSent(true);
-      showToast('تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني', 'success');
+      showToast(tr.toastResetSent, 'success');
     } catch (err) {
-      showToast('فشل إرسال البريد: ' + (err.message || ''), 'error');
+      showToast(tr.toastEmailFailed + (err.message || ''), 'error');
     } finally {
       setSavingPw(false);
     }
@@ -84,11 +211,11 @@ export default function AccountSettings() {
   async function handleDirectPasswordChange(e) {
     e.preventDefault();
     if (pwForm.newPassword.length < 6) {
-      showToast('كلمة المرور يجب أن تكون 6 خانات على الأقل', 'warning');
+      showToast(tr.toastPassLength, 'warning');
       return;
     }
     if (pwForm.newPassword !== pwForm.confirmPassword) {
-      showToast('كلمة المرور وتأكيدها غير متطابقتين', 'warning');
+      showToast(tr.toastPassMismatch, 'warning');
       return;
     }
     setSavingPw(true);
@@ -109,7 +236,7 @@ export default function AccountSettings() {
       });
 
       if (res.ok) {
-        showToast('تم تغيير كلمة المرور بنجاح ✓', 'success');
+        showToast(tr.toastPasswordChanged, 'success');
         setPwForm({ newPassword: '', confirmPassword: '' });
       } else {
         // Fallback: send reset email
@@ -128,16 +255,16 @@ export default function AccountSettings() {
   return (
     <div style={{
       maxWidth: 760, margin: '0 auto', padding: '2rem 1.5rem',
-      fontFamily: "'Cairo', 'Segoe UI', sans-serif",
+      fontFamily: isRtl ? "'Cairo', 'Segoe UI', sans-serif" : "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
       direction: isRtl ? 'rtl' : 'ltr',
     }}>
       {/* ── Page Header ── */}
       <div style={{ marginBottom: '2rem' }}>
         <h1 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.5rem', fontWeight: 800 }}>
-          إعدادات الحساب الشخصي
+          {tr.pageTitle}
         </h1>
         <p style={{ margin: '4px 0 0', color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
-          إدارة معلوماتك الشخصية وأمان حسابك
+          {tr.pageSub}
         </p>
       </div>
 
@@ -157,7 +284,7 @@ export default function AccountSettings() {
         </div>
         <div style={{ flex: 1, minWidth: 200 }}>
           <div style={{ color: '#fff', fontWeight: 800, fontSize: '1.2rem', marginBottom: 4 }}>
-            {profile?.full_name || 'المستخدم'}
+            {profile?.full_name || tr.userFallback}
           </div>
           <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.82rem', marginBottom: 8 }}>
             {email}
@@ -168,16 +295,16 @@ export default function AccountSettings() {
             background: roleInfo.bg, color: roleInfo.color, border: `1px solid ${roleInfo.color}40`,
           }}>
             <RoleIcon size={13} />
-            {roleInfo.labelAr}
+            {getRoleLabel(profile?.role, language)}
           </span>
         </div>
         {profile?.is_active !== false ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#4ade80', fontSize: '0.8rem', fontWeight: 700 }}>
-            <CheckCircle2 size={16} /> حساب نشط
+            <CheckCircle2 size={16} /> {tr.activeAccount}
           </div>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#f87171', fontSize: '0.8rem', fontWeight: 700 }}>
-            <AlertTriangle size={16} /> حساب معطل
+            <AlertTriangle size={16} /> {tr.disabledAccount}
           </div>
         )}
       </div>
@@ -194,7 +321,7 @@ export default function AccountSettings() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <User size={16} color="var(--gold)" />
             <span style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '0.9rem' }}>
-              المعلومات الشخصية
+              {tr.sectionPersonal}
             </span>
           </div>
           {!profileEditing && (
@@ -208,7 +335,7 @@ export default function AccountSettings() {
                 cursor: 'pointer', fontFamily: 'inherit',
               }}
             >
-              <Edit3 size={13} /> تعديل
+              <Edit3 size={13} /> {tr.btnEdit}
             </button>
           )}
         </div>
@@ -217,10 +344,10 @@ export default function AccountSettings() {
           {!profileEditing ? (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem' }}>
               {[
-                { label: 'الاسم الكامل', value: profile?.full_name || '—', icon: User },
-                { label: 'البريد الإلكتروني', value: email, icon: Mail, ltr: true },
-                { label: 'رقم الهاتف', value: profile?.phone || '—', icon: Phone, ltr: true },
-                { label: 'الدور الوظيفي', value: roleInfo.labelAr, icon: Shield },
+                { label: tr.lblFullName, value: profile?.full_name || '—', icon: User },
+                { label: tr.lblEmail, value: email, icon: Mail, ltr: true },
+                { label: tr.lblPhone, value: profile?.phone || '—', icon: Phone, ltr: true },
+                { label: tr.lblJobRole, value: getRoleLabel(profile?.role, language), icon: Shield },
               ].map(({ label, value, icon: Icon, ltr }) => (
                 <div key={label}>
                   <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 700, marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
@@ -242,19 +369,19 @@ export default function AccountSettings() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 5 }}>
-                    الاسم الكامل *
+                    {tr.lblFullNameRequired}
                   </label>
                   <input
                     required
                     value={profileForm.full_name}
                     onChange={e => setProfileForm({ ...profileForm, full_name: e.target.value })}
-                    placeholder="الاسم الكامل"
+                    placeholder={tr.lblFullName}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: 8, border: '1px solid var(--border)', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: '0.88rem' }}
                   />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 5 }}>
-                    البريد الإلكتروني
+                    {tr.lblEmail}
                   </label>
                   <input
                     disabled
@@ -262,12 +389,12 @@ export default function AccountSettings() {
                     style={{ width: '100%', padding: '0.55rem', borderRadius: 8, border: '1px solid var(--border)', boxSizing: 'border-box', background: 'var(--cream)', color: 'var(--ink-muted)', direction: 'ltr', fontSize: '0.88rem', cursor: 'not-allowed' }}
                   />
                   <div style={{ fontSize: '0.68rem', color: 'var(--ink-muted)', marginTop: 3 }}>
-                    تواصل مع المدير العام لتغيير البريد
+                    {tr.emailLockedNotice}
                   </div>
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 5 }}>
-                    رقم الهاتف
+                    {tr.lblPhone}
                   </label>
                   <input
                     type="tel"
@@ -291,14 +418,14 @@ export default function AccountSettings() {
                   }}
                 >
                   {savingProfile ? <Loader2 size={15} className="spin" /> : <Save size={15} />}
-                  {savingProfile ? 'جاري الحفظ...' : 'حفظ التغييرات'}
+                  {savingProfile ? tr.saving : tr.btnSave}
                 </button>
                 <button
                   type="button"
                   onClick={() => { setProfileEditing(false); setProfileForm({ full_name: profile?.full_name || '', phone: profile?.phone || '' }); }}
                   style={{ padding: '0.55rem 1.1rem', borderRadius: 8, background: 'var(--cream)', border: '1px solid var(--border)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: '0.85rem' }}
                 >
-                  إلغاء
+                  {tr.btnCancel}
                 </button>
               </div>
             </form>
@@ -317,7 +444,7 @@ export default function AccountSettings() {
         }}>
           <Lock size={16} color="var(--gold)" />
           <span style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '0.9rem' }}>
-            الأمان وكلمة المرور
+            {tr.sectionSecurity}
           </span>
         </div>
 
@@ -331,17 +458,16 @@ export default function AccountSettings() {
               <CheckCircle2 size={22} color="#16a34a" style={{ flexShrink: 0, marginTop: 2 }} />
               <div>
                 <div style={{ fontWeight: 800, color: '#166534', marginBottom: 4 }}>
-                  تم إرسال البريد الإلكتروني
+                  {tr.resetSentTitle}
                 </div>
                 <div style={{ fontSize: '0.82rem', color: '#166534', lineHeight: 1.6 }}>
-                  تحقق من بريدك <strong>{email}</strong> واتبع التعليمات.
-                  إذا لم يصل البريد، تحقق من مجلد الرسائل غير المرغوب فيها.
+                  {tr.resetSentBody(email)}
                 </div>
                 <button
                   onClick={() => setResetSent(false)}
                   style={{ marginTop: 10, fontSize: '0.78rem', color: 'var(--gold)', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}
                 >
-                  إعادة المحاولة
+                  {tr.btnRetry}
                 </button>
               </div>
             </div>
@@ -350,7 +476,7 @@ export default function AccountSettings() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: 400 }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 5 }}>
-                    كلمة المرور الجديدة *
+                    {tr.lblNewPassword}
                   </label>
                   <div style={{ position: 'relative' }}>
                     <input
@@ -376,8 +502,8 @@ export default function AccountSettings() {
                           transition: 'background 0.3s',
                         }} />
                       ))}
-                      <span style={{ fontSize: '0.68rem', color: pwForm.newPassword.length >= 8 ? '#16a34a' : '#d97706', fontWeight: 700, marginRight: 4 }}>
-                        {pwForm.newPassword.length >= 8 ? 'قوية' : pwForm.newPassword.length >= 4 ? 'متوسطة' : 'ضعيفة'}
+                      <span style={{ fontSize: '0.68rem', color: pwForm.newPassword.length >= 8 ? '#16a34a' : '#d97706', fontWeight: 700, marginInlineStart: 4 }}>
+                        {pwForm.newPassword.length >= 8 ? tr.strengthStrong : pwForm.newPassword.length >= 4 ? tr.strengthMedium : tr.strengthWeak}
                       </span>
                     </div>
                   )}
@@ -385,7 +511,7 @@ export default function AccountSettings() {
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 5 }}>
-                    تأكيد كلمة المرور *
+                    {tr.lblConfirmPassword}
                   </label>
                   <div style={{ position: 'relative' }}>
                     <input
@@ -405,7 +531,7 @@ export default function AccountSettings() {
                   </div>
                   {pwForm.confirmPassword && pwForm.confirmPassword !== pwForm.newPassword && (
                     <div style={{ fontSize: '0.72rem', color: '#ef4444', marginTop: 3, fontWeight: 600 }}>
-                      ⚠ كلمتا المرور غير متطابقتين
+                      {tr.passwordMismatch}
                     </div>
                   )}
                 </div>
@@ -424,9 +550,9 @@ export default function AccountSettings() {
                     }}
                   >
                     {savingPw ? <Loader2 size={15} className="spin" /> : <KeyRound size={15} />}
-                    {savingPw ? 'جاري التغيير...' : 'تغيير كلمة المرور'}
+                    {savingPw ? tr.changingPassword : tr.btnChangePassword}
                   </button>
-                  <span style={{ color: 'var(--ink-muted)', fontSize: '0.78rem' }}>أو</span>
+                  <span style={{ color: 'var(--ink-muted)', fontSize: '0.78rem' }}>{tr.orText}</span>
                   <button
                     type="button"
                     onClick={handleSendResetEmail}
@@ -439,7 +565,7 @@ export default function AccountSettings() {
                       fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit',
                     }}
                   >
-                    <Mail size={14} /> إرسال رابط عبر البريد
+                    <Mail size={14} /> {tr.btnSendResetLink}
                   </button>
                 </div>
               </div>

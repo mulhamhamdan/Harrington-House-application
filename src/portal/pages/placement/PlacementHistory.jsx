@@ -18,10 +18,219 @@ const LANG_MAP = {
 };
 const LANG_COLORS = { english: '#3b82f6', french: '#8b5cf6', german: '#f59e0b', spanish: '#ec4899' };
 
+function getCourseTitle(course, lang) {
+  if (!course) return '';
+  if (lang === 'ar') return course.title_ar || course.title_en || '';
+  return course.title_en || course.title_ar || '';
+}
+
+const PLACEMENT_I18N = {
+  ar: {
+    title: 'سجل اختبارات القبول',
+    subtitle: (count) => `${count.toLocaleString('ar-DZ')} اختبار مسجل — توجيه وتسجيل مباشر للطلاب في الكورسات المناسبة لمستواهم`,
+    exportCsv: 'تصدير CSV',
+    searchPlaceholder: 'البحث بالاسم، الهاتف، أو رمز الشهادة...',
+    allLanguages: 'كل اللغات',
+    allLevels: 'كل المستويات',
+    loadingExams: 'جاري التحميل...',
+    noExamsTitle: 'لم يتم العثور على أي اختبارات',
+    noExamsSearch: 'لا توجد نتائج مطابقة لبحثك.',
+    noExamsDefault: 'ستظهر هنا نتائج اختبارات تحديد المستوى المكتملة تلقائياً.',
+    colName: 'اسم الطالب',
+    colPhone: 'الهاتف',
+    colLanguage: 'اللغة',
+    colLevel: 'المستوى المقيم',
+    colScore: 'النتيجة',
+    colCertCode: 'رمز الشهادة',
+    colStatus: 'الحالة',
+    colDate: 'تاريخ الاختبار',
+    colAction: 'التوجيه والتسجيل',
+    statusCompleted: 'مكتمل',
+    statusInProgress: 'جارٍ',
+    btnGuideCourse: 'توجيه للكورس المناسب',
+    prevPage: 'السابق',
+    nextPage: 'التالي',
+    pageIndicator: (page, totalPages) => `الصفحة ${page} من ${totalPages}`,
+    certCodeLabel: 'رمز الشهادة:',
+    noCertCode: 'بدون رمز',
+    badgePhone: 'الهاتف',
+    badgeLang: 'اللغة المختبرة',
+    badgeLevel: 'المستوى المقيم',
+    badgeScore: 'النتيجة المباشرة',
+    enrollSuccessTitle: (course, group) => `تم تسجيل الطالب بنجاح في ${course} — ${group}!`,
+    enrollSuccessDesc: 'تم ربط الطالب بملف الأكاديمية وإدراجه ضمن قائمة الحضور والغياب الرسمية للمجموعة.',
+    btnOpenGroup: 'فتح صفحة المجموعة ومتابعة الحضور ←',
+    btnViewStudent: 'عرض الملف الشامل للطالب',
+    matchingGroupsTitle: (lvl) => `المجموعات المفتوحة المقترحة لهذا المستوى (${lvl}):`,
+    matchingGroupsCount: (n) => `${n} مجموعة مطابقة تماماً`,
+    matchingBadge: (lvl) => `مستوى مطابق (${lvl}) ⭐`,
+    startsLabel: 'تبدأ:',
+    startsSoon: 'قريباً',
+    feesLabel: 'الرسوم:',
+    enrolledLabel: 'المسجلون:',
+    currency: 'د.ج',
+    btnSelectedGroup: 'المجموعة المحددة',
+    btnEnrollHere: 'تسجيل الطالب هنا ⚡',
+    noMatchTitle: (lvl) => `لا توجد مجموعة مفتوحة حالياً للمستوى (${lvl}) بالضبط`,
+    noMatchDesc: 'يمكنك اختيار إحدى المجموعات المتاحة لنفس اللغة أدناه، أو تسجيل الطالب في قاعدة البيانات لفتح مجموعة جديدة له.',
+    otherGroupsLang: (lang) => `مجموعات أخرى متاحة لنفس اللغة (${lang}):`,
+    generalLevel: 'عام',
+    btnSelectThisGroup: 'اختيار هذه المجموعة',
+    paymentTermsTitle: (group) => `تأكيد شروط الدفع وقيد الطالب في "${group}"`,
+    totalFees: (price, curr) => `إجمالي الرسوم: ${price} ${curr}`,
+    payPaid: 'مدفوع نقداً بالكامل',
+    payUnpaid: 'مؤجل في تاريخ لاحق',
+    payPartial: 'دفع جزئي مقدماً',
+    paidNowLabel: (curr) => `المبلغ المسدد الآن (${curr}):`,
+    dueDateLabel: 'تاريخ استحقاق المتبقي (لتفعيل منبه الدفع):',
+    btnCancelSelect: 'إلغاء التحديد',
+    btnConfirmEnroll: 'تأكيد التسجيل الفوري في الكورس ⚡',
+    btnEnrolling: 'جاري القيد والتسجيل...',
+    btnDetailedForm: 'تعبئة استمارة التسجيل اليدوية المطولة',
+    btnClose: 'إغلاق',
+    enrollError: 'حدث خطأ أثناء تسجيل الطالب في المجموعة',
+    receptionistFallback: 'موظف الاستقبال',
+  },
+  en: {
+    title: 'Placement Exam History',
+    subtitle: (count) => `${count.toLocaleString('en-US')} exams recorded — match students with suitable level courses directly`,
+    exportCsv: 'Export CSV',
+    searchPlaceholder: 'Search by name, phone, certificate...',
+    allLanguages: 'All Languages',
+    allLevels: 'All Levels',
+    loadingExams: 'Loading placement exams...',
+    noExamsTitle: 'No placement exams found',
+    noExamsSearch: 'No results match your search.',
+    noExamsDefault: 'Completed placement exam results will automatically appear here.',
+    colName: 'Student Name',
+    colPhone: 'Phone',
+    colLanguage: 'Language',
+    colLevel: 'Assessed Level',
+    colScore: 'Score',
+    colCertCode: 'Cert Code',
+    colStatus: 'Status',
+    colDate: 'Exam Date',
+    colAction: 'Guidance & Enrollment',
+    statusCompleted: 'Completed',
+    statusInProgress: 'In Progress',
+    btnGuideCourse: 'Guide to Suitable Course',
+    prevPage: 'Previous',
+    nextPage: 'Next',
+    pageIndicator: (page, totalPages) => `Page ${page} of ${totalPages}`,
+    certCodeLabel: 'Certificate Code:',
+    noCertCode: 'No code',
+    badgePhone: 'Phone',
+    badgeLang: 'Tested Language',
+    badgeLevel: 'Assessed Level',
+    badgeScore: 'Direct Score',
+    enrollSuccessTitle: (course, group) => `Student successfully enrolled in ${course} — ${group}!`,
+    enrollSuccessDesc: 'Student linked to academy profile and added to the official group attendance list.',
+    btnOpenGroup: 'Open Group Page & Attendance →',
+    btnViewStudent: 'View Full Student Profile',
+    matchingGroupsTitle: (lvl) => `Recommended Open Groups for Level (${lvl}):`,
+    matchingGroupsCount: (n) => `${n} matching group${n === 1 ? '' : 's'}`,
+    matchingBadge: (lvl) => `Matching Level (${lvl}) ⭐`,
+    startsLabel: 'Starts:',
+    startsSoon: 'Soon',
+    feesLabel: 'Fee:',
+    enrolledLabel: 'Enrolled:',
+    currency: 'DZD',
+    btnSelectedGroup: 'Selected Group',
+    btnEnrollHere: 'Enroll Student Here ⚡',
+    noMatchTitle: (lvl) => `No open group currently matches level (${lvl}) exactly`,
+    noMatchDesc: 'You can select one of the available groups for the same language below, or register the student to open a new group for them.',
+    otherGroupsLang: (lang) => `Other groups available for (${lang}):`,
+    generalLevel: 'General',
+    btnSelectThisGroup: 'Select This Group',
+    paymentTermsTitle: (group) => `Confirm Payment Terms & Enroll Student in "${group}"`,
+    totalFees: (price, curr) => `Total Fee: ${price} ${curr}`,
+    payPaid: 'Paid in Full (Cash)',
+    payUnpaid: 'Deferred / Pay Later',
+    payPartial: 'Partial Advance Payment',
+    paidNowLabel: (curr) => `Amount Paid Now (${curr}):`,
+    dueDateLabel: 'Remaining Due Date (for payment reminder):',
+    btnCancelSelect: 'Cancel Selection',
+    btnConfirmEnroll: 'Confirm Instant Enrollment ⚡',
+    btnEnrolling: 'Enrolling...',
+    btnDetailedForm: 'Fill Detailed Registration Form',
+    btnClose: 'Close',
+    enrollError: 'An error occurred while enrolling the student in the group',
+    receptionistFallback: 'Receptionist',
+  },
+  fr: {
+    title: 'Historique des Tests de Niveau',
+    subtitle: (count) => `${count.toLocaleString('fr-FR')} examens enregistrés — orientez et inscrivez directement les étudiants au bon niveau`,
+    exportCsv: 'Exporter CSV',
+    searchPlaceholder: 'Rechercher par nom, téléphone, certificat...',
+    allLanguages: 'Toutes les langues',
+    allLevels: 'Tous les niveaux',
+    loadingExams: 'Chargement des examens...',
+    noExamsTitle: 'Aucun test de niveau trouvé',
+    noExamsSearch: 'Aucun résultat ne correspond à votre recherche.',
+    noExamsDefault: 'Les résultats des tests de niveau terminés apparaîtront automatiquement ici.',
+    colName: 'Nom de l\'étudiant',
+    colPhone: 'Téléphone',
+    colLanguage: 'Langue',
+    colLevel: 'Niveau évalué',
+    colScore: 'Score',
+    colCertCode: 'Code Certificat',
+    colStatus: 'Statut',
+    colDate: 'Date de l\'examen',
+    colAction: 'Orientation & Inscription',
+    statusCompleted: 'Terminé',
+    statusInProgress: 'En cours',
+    btnGuideCourse: 'Orienter vers le cours adapté',
+    prevPage: 'Précédent',
+    nextPage: 'Suivant',
+    pageIndicator: (page, totalPages) => `Page ${page} sur ${totalPages}`,
+    certCodeLabel: 'Code Certificat :',
+    noCertCode: 'Sans code',
+    badgePhone: 'Téléphone',
+    badgeLang: 'Langue testée',
+    badgeLevel: 'Niveau évalué',
+    badgeScore: 'Score direct',
+    enrollSuccessTitle: (course, group) => `Étudiant inscrit avec succès à ${course} — ${group} !`,
+    enrollSuccessDesc: 'Étudiant associé au profil de l\'académie et ajouté à la feuille de présence officielle du groupe.',
+    btnOpenGroup: 'Ouvrir la page du groupe & présences →',
+    btnViewStudent: 'Voir le profil complet de l\'étudiant',
+    matchingGroupsTitle: (lvl) => `Groupes ouverts recommandés pour le niveau (${lvl}) :`,
+    matchingGroupsCount: (n) => `${n} groupe${n > 1 ? 's' : ''} correspondant${n > 1 ? 's' : ''}`,
+    matchingBadge: (lvl) => `Niveau correspondant (${lvl}) ⭐`,
+    startsLabel: 'Début :',
+    startsSoon: 'Bientôt',
+    feesLabel: 'Tarif :',
+    enrolledLabel: 'Inscrits :',
+    currency: 'DZD',
+    btnSelectedGroup: 'Groupe sélectionné',
+    btnEnrollHere: 'Inscrire l\'étudiant ici ⚡',
+    noMatchTitle: (lvl) => `Aucun groupe ouvert actuellement pour le niveau (${lvl}) exactement`,
+    noMatchDesc: 'Vous pouvez choisir l\'un des groupes disponibles pour la même langue ci-dessous, ou inscrire l\'étudiant pour ouvrir un nouveau groupe.',
+    otherGroupsLang: (lang) => `Autres groupes disponibles pour (${lang}) :`,
+    generalLevel: 'Général',
+    btnSelectThisGroup: 'Choisir ce groupe',
+    paymentTermsTitle: (group) => `Confirmer les conditions de paiement et inscrire l'étudiant dans « ${group} »`,
+    totalFees: (price, curr) => `Tarif total : ${price} ${curr}`,
+    payPaid: 'Payé en totalité (espèces)',
+    payUnpaid: 'Différé / À payer plus tard',
+    payPartial: 'Paiement partiel d\'avance',
+    paidNowLabel: (curr) => `Montant payé maintenant (${curr}) :`,
+    dueDateLabel: 'Date d\'échéance du reste (pour rappel de paiement) :',
+    btnCancelSelect: 'Annuler la sélection',
+    btnConfirmEnroll: 'Confirmer l\'inscription instantanée ⚡',
+    btnEnrolling: 'Inscription en cours...',
+    btnDetailedForm: 'Remplir le formulaire d\'inscription détaillé',
+    btnClose: 'Fermer',
+    enrollError: 'Une erreur s\'est produite lors de l\'inscription de l\'étudiant au groupe',
+    receptionistFallback: 'Réceptionniste',
+  }
+};
+
 export default function PlacementHistory() {
   const navigate = useNavigate();
   const { profile } = useAuth();
   const { language, isRtl } = useLanguage();
+  const tr = PLACEMENT_I18N[language] || PLACEMENT_I18N.en;
+
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openGroups, setOpenGroups] = useState([]);
@@ -89,21 +298,22 @@ export default function PlacementHistory() {
 
   function exportCSV() {
     const headers = [
-      language === 'en' ? 'Name' : language === 'fr' ? 'Nom' : 'الاسم',
-      language === 'en' ? 'Phone' : language === 'fr' ? 'Téléphone' : 'الهاتف',
-      language === 'en' ? 'Language' : language === 'fr' ? 'Langue' : 'اللغة',
-      language === 'en' ? 'Level' : language === 'fr' ? 'Niveau' : 'المستوى',
-      language === 'en' ? 'Score' : language === 'fr' ? 'Score' : 'النتيجة',
-      language === 'en' ? 'Cert Code' : language === 'fr' ? 'Code Cert' : 'رمز الشهادة',
-      language === 'en' ? 'Date' : language === 'fr' ? 'Date' : 'تاريخ الاختبار',
+      tr.colName,
+      tr.colPhone,
+      tr.colLanguage,
+      tr.colLevel,
+      tr.colScore,
+      tr.colCertCode,
+      tr.colDate,
     ];
+    const locale = language === 'ar' ? 'ar-DZ' : language === 'fr' ? 'fr-FR' : 'en-US';
     const rows = exams.map(e => [
       e.student_name, e.student_phone,
       LANG_MAP[e.subject_language]?.[language] || e.subject_language,
       e.final_level || e.current_level,
       `${e.score || 0}/${e.total_questions || 50}`,
       e.certificate_code || '',
-      new Date(e.created_at).toLocaleString(language === 'ar' ? 'ar-DZ' : language === 'fr' ? 'fr-FR' : 'en-US'),
+      new Date(e.created_at).toLocaleString(locale),
     ]);
     const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -172,7 +382,7 @@ export default function PlacementHistory() {
             target_language: selectedExam.subject_language || 'english',
             level: selectedExam.final_level || 'A2',
             status: 'active',
-            notes: `تم التسجيل مباشرة بناءً على نتيجة اختبار القبول (رمز الشهادة: ${selectedExam.certificate_code || '—'}، النتيجة: ${selectedExam.score || 0}/${selectedExam.total_questions || 50})`,
+            notes: `Placement exam enrollment (${selectedExam.certificate_code || '—'})`,
           }])
           .select('id')
           .single();
@@ -193,8 +403,8 @@ export default function PlacementHistory() {
         amount_paid: paid,
         remaining_balance: remaining,
         receipt_number: receiptNo,
-        enrolled_by: profile?.full_name || 'موظف الاستقبال',
-        notes: `مسجل بناءً على نتيجة اختبار القبول (${selectedExam.final_level || '—'})`,
+        enrolled_by: profile?.full_name || tr.receptionistFallback,
+        notes: `Placement exam enrollment (${selectedExam.final_level || '—'})`,
       };
 
       const { error: enrollErr } = await portalClient.database.from('course_enrollments').insert([payload]);
@@ -203,18 +413,19 @@ export default function PlacementHistory() {
       // 3. Record payment if paid
       if (paid > 0) {
         try {
+          const courseDisplayName = getCourseTitle(enrollTargetGroup.courses, language) || 'Course';
           await portalClient.database.from('academy_payments').insert([{
             receipt_number: receiptNo,
             student_id: studentId,
             student_name: selectedExam.student_name,
             student_phone: selectedExam.student_phone,
-            course_name: `${enrollTargetGroup.courses?.title_ar || 'الكورس'} - ${enrollTargetGroup.group_name || ''}`,
+            course_name: `${courseDisplayName} - ${enrollTargetGroup.group_name || ''}`,
             total_fee: groupPrice,
             amount_paid: paid,
             remaining_balance: remaining,
             payment_method: 'cash',
-            notes: `تسجيل فوري بناء على اختبار القبول (${selectedExam.certificate_code || ''})`,
-            received_by: profile?.full_name || 'موظف الاستقبال',
+            notes: `Placement exam instant payment (${selectedExam.certificate_code || ''})`,
+            received_by: profile?.full_name || tr.receptionistFallback,
           }]);
         } catch (payErr) {
           console.warn('Payment record warning:', payErr);
@@ -231,13 +442,13 @@ export default function PlacementHistory() {
         groupId: enrollTargetGroup.id,
         courseId: enrollTargetGroup.courses?.id,
         groupName: enrollTargetGroup.group_name,
-        courseTitle: enrollTargetGroup.courses?.title_ar,
+        courseTitle: getCourseTitle(enrollTargetGroup.courses, language),
         studentId: studentId,
       });
       setEnrollTargetGroup(null);
       load();
     } catch (err) {
-      alert(err.message || 'حدث خطأ أثناء تسجيل الطالب في المجموعة');
+      alert(err.message || tr.enrollError);
     } finally {
       setEnrolling(false);
     }
@@ -270,19 +481,24 @@ export default function PlacementHistory() {
   }, [selectedExam, openGroups, matchingGroups]);
 
   const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  const dateLocale = language === 'ar' ? 'ar-DZ' : language === 'fr' ? 'fr-FR' : 'en-US';
 
   return (
-    <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
+    <div style={{
+      padding: '2rem',
+      direction: isRtl ? 'rtl' : 'ltr',
+      textAlign: isRtl ? 'right' : 'left',
+      fontFamily: isRtl ? "'Cairo','Segoe UI',sans-serif" : "'Inter',-apple-system,BlinkMacSystemFont,sans-serif",
+      color: 'var(--ink)'
+    }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
-            {language === 'en' ? 'Placement Exam History' : language === 'fr' ? 'Historique des Tests de Niveau' : 'سجل اختبارات القبول'}
+            {tr.title}
           </h1>
           <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.88rem' }}>
-            {language === 'en'
-              ? `${total.toLocaleString('en-US')} exams recorded — match students with suitable level courses directly`
-              : `${total.toLocaleString('ar-DZ')} اختبار مسجل — توجيه وتسجيل مباشر للطلاب في الكورسات المناسبة لمستواهم`}
+            {tr.subtitle(total)}
           </p>
         </div>
         <button
@@ -296,7 +512,7 @@ export default function PlacementHistory() {
           }}
         >
           <Download size={16} />
-          {language === 'en' ? 'Export CSV' : language === 'fr' ? 'Exporter CSV' : 'تصدير CSV'}
+          {tr.exportCsv}
         </button>
       </div>
 
@@ -318,7 +534,7 @@ export default function PlacementHistory() {
           }} />
           <input
             type="text"
-            placeholder={language === 'en' ? 'Search by name, phone, certificate...' : 'البحث بالاسم، الهاتف، أو رمز الشهادة...'}
+            placeholder={tr.searchPlaceholder}
             value={search}
             onChange={e => setSearch(e.target.value)}
             style={{
@@ -344,11 +560,11 @@ export default function PlacementHistory() {
             fontSize: '0.875rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
           }}
         >
-          <option value="">{language === 'en' ? 'All Languages' : 'كل اللغات'}</option>
-          <option value="english">{LANG_MAP.english[language] || 'الإنجليزية'}</option>
-          <option value="french">{LANG_MAP.french[language] || 'الفرنسية'}</option>
-          <option value="german">{LANG_MAP.german[language] || 'الألمانية'}</option>
-          <option value="spanish">{LANG_MAP.spanish[language] || 'الإسبانية'}</option>
+          <option value="">{tr.allLanguages}</option>
+          <option value="english">{LANG_MAP.english[language] || 'English'}</option>
+          <option value="french">{LANG_MAP.french[language] || 'Français'}</option>
+          <option value="german">{LANG_MAP.german[language] || 'German'}</option>
+          <option value="spanish">{LANG_MAP.spanish[language] || 'Espagnol'}</option>
         </select>
 
         {/* Level Filter */}
@@ -362,7 +578,7 @@ export default function PlacementHistory() {
             fontSize: '0.875rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
           }}
         >
-          <option value="">{language === 'en' ? 'All Levels' : 'كل المستويات'}</option>
+          <option value="">{tr.allLevels}</option>
           {CEFR_LEVELS.map(lvl => (
             <option key={lvl} value={lvl}>{lvl}</option>
           ))}
@@ -373,12 +589,12 @@ export default function PlacementHistory() {
       <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden', boxShadow: 'var(--shadow-sm)' }}>
         {loading ? (
           <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--ink-light)' }}>
-            {language === 'en' ? 'Loading placement exams...' : 'جاري التحميل...'}
+            {tr.loadingExams}
           </div>
         ) : exams.length === 0 ? (
           <EmptyState
-            title={language === 'en' ? 'No placement exams found' : 'لم يتم العثور على أي اختبارات'}
-            description={search ? 'لا توجد نتائج مطابقة لبحثك.' : 'ستظهر هنا نتائج اختبارات تحديد المستوى المكتملة تلقائياً.'}
+            title={tr.noExamsTitle}
+            description={search ? tr.noExamsSearch : tr.noExamsDefault}
             icon={ClipboardList}
           />
         ) : (
@@ -386,15 +602,15 @@ export default function PlacementHistory() {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--cream)' }}>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>اسم الطالب</th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>الهاتف</th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>اللغة</th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>المستوى المقيم</th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>النتيجة</th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>رمز الشهادة</th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>الحالة</th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>تاريخ الاختبار</th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: 'center', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>التوجيه والتسجيل</th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>{tr.colName}</th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>{tr.colPhone}</th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>{tr.colLanguage}</th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>{tr.colLevel}</th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>{tr.colScore}</th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>{tr.colCertCode}</th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>{tr.colStatus}</th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>{tr.colDate}</th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: 'center', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.8rem' }}>{tr.colAction}</th>
                 </tr>
               </thead>
               <tbody>
@@ -441,12 +657,12 @@ export default function PlacementHistory() {
                       </td>
                       <td style={{ padding: '0.9rem 1rem' }}>
                         {exam.is_completed
-                          ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#16a34a', fontSize: '0.8rem', fontWeight: 600 }}><CheckCircle size={13} /> مكتمل</span>
-                          : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#d97706', fontSize: '0.8rem', fontWeight: 600 }}><Clock size={13} /> جارٍ</span>
+                          ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#16a34a', fontSize: '0.8rem', fontWeight: 600 }}><CheckCircle size={13} /> {tr.statusCompleted}</span>
+                          : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#d97706', fontSize: '0.8rem', fontWeight: 600 }}><Clock size={13} /> {tr.statusInProgress}</span>
                         }
                       </td>
                       <td style={{ padding: '0.9rem 1rem', color: 'var(--ink-light)', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
-                        {new Date(exam.created_at).toLocaleDateString('ar-DZ', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        {new Date(exam.created_at).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' })}
                       </td>
                       <td style={{ padding: '0.9rem 1rem', whiteSpace: 'nowrap', textAlign: 'center' }} onClick={e => e.stopPropagation()}>
                         <button
@@ -464,7 +680,7 @@ export default function PlacementHistory() {
                           }}
                         >
                           <Sparkles size={13} />
-                          توجيه للكورس المناسب
+                          {tr.btnGuideCourse}
                         </button>
                       </td>
                     </tr>
@@ -480,13 +696,13 @@ export default function PlacementHistory() {
       {total > PAGE_SIZE && (
         <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: '1.5rem', alignItems: 'center' }}>
           <button onClick={() => setPage(Math.max(0, page - 1))} disabled={page === 0} style={{ padding: '0.5rem 1.25rem', background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, color: page === 0 ? 'var(--border)' : 'var(--navy)', cursor: page === 0 ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
-            السابق
+            {tr.prevPage}
           </button>
           <span style={{ color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
-            الصفحة {page + 1} من {Math.ceil(total / PAGE_SIZE)}
+            {tr.pageIndicator(page + 1, Math.ceil(total / PAGE_SIZE))}
           </span>
           <button onClick={() => setPage(page + 1)} disabled={(page + 1) * PAGE_SIZE >= total} style={{ padding: '0.5rem 1.25rem', background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, color: (page + 1) * PAGE_SIZE >= total ? 'var(--border)' : 'var(--navy)', cursor: (page + 1) * PAGE_SIZE >= total ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
-            التالي
+            {tr.nextPage}
           </button>
         </div>
       )}
@@ -497,7 +713,9 @@ export default function PlacementHistory() {
           position: 'fixed', inset: 0, zIndex: 1000,
           background: 'rgba(0, 19, 38, 0.55)', backdropFilter: 'blur(5px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem',
-          direction: isRtl ? 'rtl' : 'ltr', fontFamily: "'Cairo','Segoe UI',sans-serif", textAlign: isRtl ? 'right' : 'left'
+          direction: isRtl ? 'rtl' : 'ltr',
+          fontFamily: isRtl ? "'Cairo','Segoe UI',sans-serif" : "'Inter',-apple-system,BlinkMacSystemFont,sans-serif",
+          textAlign: isRtl ? 'right' : 'left'
         }}>
           <div style={{
             background: 'var(--white)', border: '1px solid var(--border)',
@@ -526,7 +744,7 @@ export default function PlacementHistory() {
                     {selectedExam.student_name}
                   </h3>
                   <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: 2 }}>
-                    رمز الشهادة: <strong style={{ color: 'var(--gold-dark)', fontFamily: 'monospace' }}>{selectedExam.certificate_code || 'بدون رمز'}</strong>
+                    {tr.certCodeLabel} <strong style={{ color: 'var(--gold-dark)', fontFamily: 'monospace' }}>{selectedExam.certificate_code || tr.noCertCode}</strong>
                   </div>
                 </div>
               </div>
@@ -551,21 +769,21 @@ export default function PlacementHistory() {
               {/* Exam Result Badges */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem', marginBottom: '1.25rem' }}>
                 <div style={{ background: 'var(--cream)', padding: '0.75rem', borderRadius: 10, border: '1px solid var(--border)', textAlign: 'center' }}>
-                  <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>الهاتف</span>
+                  <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.badgePhone}</span>
                   <strong style={{ fontSize: '0.88rem', color: 'var(--navy)', direction: 'ltr', display: 'inline-block', marginTop: 2 }}>
                     {selectedExam.student_phone || '—'}
                   </strong>
                 </div>
 
                 <div style={{ background: 'var(--cream)', padding: '0.75rem', borderRadius: 10, border: '1px solid var(--border)', textAlign: 'center' }}>
-                  <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>اللغة المختبرة</span>
+                  <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.badgeLang}</span>
                   <strong style={{ fontSize: '0.88rem', color: LANG_COLORS[selectedExam.subject_language] || 'var(--gold)', display: 'inline-block', marginTop: 2 }}>
-                    {LANG_MAP[selectedExam.subject_language]?.ar || selectedExam.subject_language}
+                    {LANG_MAP[selectedExam.subject_language]?.[language] || selectedExam.subject_language}
                   </strong>
                 </div>
 
                 <div style={{ background: 'rgba(10,25,47,0.05)', padding: '0.75rem', borderRadius: 10, border: '1px solid rgba(196,149,42,0.3)', textAlign: 'center' }}>
-                  <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>المستوى المقيم</span>
+                  <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.badgeLevel}</span>
                   <span style={{
                     display: 'inline-block', background: 'var(--navy)', color: 'var(--gold)',
                     padding: '2px 10px', borderRadius: 100, fontWeight: 800, fontSize: '0.85rem', marginTop: 2
@@ -575,7 +793,7 @@ export default function PlacementHistory() {
                 </div>
 
                 <div style={{ background: 'var(--cream)', padding: '0.75rem', borderRadius: 10, border: '1px solid var(--border)', textAlign: 'center' }}>
-                  <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>النتيجة المباشرة</span>
+                  <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.badgeScore}</span>
                   <strong style={{ fontSize: '0.95rem', color: 'var(--navy)', fontFamily: 'monospace', display: 'inline-block', marginTop: 2 }}>
                     {selectedExam.score != null ? `${selectedExam.score}/${selectedExam.total_questions || 50}` : '—'}
                   </strong>
@@ -592,11 +810,11 @@ export default function PlacementHistory() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#16a34a' }}>
                     <CheckCircle size={22} />
                     <strong style={{ fontSize: '0.95rem' }}>
-                      تم تسجيل الطالب بنجاح في {enrollSuccessMessage.courseTitle} — {enrollSuccessMessage.groupName}!
+                      {tr.enrollSuccessTitle(enrollSuccessMessage.courseTitle, enrollSuccessMessage.groupName)}
                     </strong>
                   </div>
                   <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-                    تم ربط الطالب بملف الأكاديمية وإدراجه ضمن قائمة الحضور والغياب الرسمية للمجموعة.
+                    {tr.enrollSuccessDesc}
                   </p>
                   <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
                     <button
@@ -606,7 +824,7 @@ export default function PlacementHistory() {
                         color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit'
                       }}
                     >
-                      فتح صفحة المجموعة ومتابعة الحضور ←
+                      {tr.btnOpenGroup}
                     </button>
                     <button
                       onClick={() => navigate(`/portal/students/${enrollSuccessMessage.studentId}`)}
@@ -615,7 +833,7 @@ export default function PlacementHistory() {
                         color: 'var(--navy)', border: '1px solid var(--border)', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit'
                       }}
                     >
-                      عرض الملف الشامل للطالب
+                      {tr.btnViewStudent}
                     </button>
                   </div>
                 </div>
@@ -628,63 +846,66 @@ export default function PlacementHistory() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <Sparkles size={18} color="var(--gold)" />
                       <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: 'var(--navy)' }}>
-                        المجموعات المفتوحة المقترحة لهذا المستوى ({selectedExam.final_level || 'A2'}):
+                        {tr.matchingGroupsTitle(selectedExam.final_level || 'A2')}
                       </h4>
                     </div>
                     <span style={{ fontSize: '0.75rem', background: 'rgba(196,149,42,0.12)', color: 'var(--gold-dark)', padding: '2px 8px', borderRadius: 100, fontWeight: 700 }}>
-                      {matchingGroups.length} مجموعة مطابقة تماماً
+                      {tr.matchingGroupsCount(matchingGroups.length)}
                     </span>
                   </div>
 
                   {/* Matching Groups List */}
                   {matchingGroups.length > 0 ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: '1.25rem' }}>
-                      {matchingGroups.map(g => (
-                        <div
-                          key={g.id}
-                          style={{
-                            background: enrollTargetGroup?.id === g.id ? 'rgba(196,149,42,0.06)' : 'var(--white)',
-                            border: enrollTargetGroup?.id === g.id ? '2px solid var(--gold)' : '1px solid var(--border)',
-                            borderRadius: 12, padding: '1rem',
-                            display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10,
-                            transition: 'all 0.15s'
-                          }}
-                        >
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                              <strong style={{ fontSize: '0.95rem', color: 'var(--navy)' }}>
-                                {g.courses?.title_ar || 'الكورس'} — {g.group_name}
-                              </strong>
-                              <span style={{ fontSize: '0.7rem', fontWeight: 800, background: '#16a34a', color: '#fff', padding: '1px 7px', borderRadius: 100 }}>
-                                مستوى مطابق ({selectedExam.final_level}) ⭐
-                              </span>
-                            </div>
-                            <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 4, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                              <span>📅 تبدأ: {g.start_date || 'قريباً'}</span>
-                              <span>💰 الرسوم: {parseFloat(g.price || 0).toLocaleString()} د.ج</span>
-                              <span>👥 المسجلون: {g.enrolled_count || 0}/{g.max_students || 15}</span>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEnrollTargetGroup(g);
-                              setEnrollAmountPaid(g.price?.toString() || '');
-                            }}
+                      {matchingGroups.map(g => {
+                        const courseName = getCourseTitle(g.courses, language) || 'Course';
+                        return (
+                          <div
+                            key={g.id}
                             style={{
-                              padding: '0.55rem 1.1rem',
-                              background: enrollTargetGroup?.id === g.id ? 'var(--navy)' : 'linear-gradient(135deg, #c4952a, #d4a835)',
-                              color: enrollTargetGroup?.id === g.id ? '#fff' : '#001326',
-                              border: 'none', borderRadius: 8, fontWeight: 700, fontSize: '0.82rem',
-                              cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6,
+                              background: enrollTargetGroup?.id === g.id ? 'rgba(196,149,42,0.06)' : 'var(--white)',
+                              border: enrollTargetGroup?.id === g.id ? '2px solid var(--gold)' : '1px solid var(--border)',
+                              borderRadius: 12, padding: '1rem',
+                              display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10,
+                              transition: 'all 0.15s'
                             }}
                           >
-                            <UserPlus size={14} />
-                            {enrollTargetGroup?.id === g.id ? 'المجموعة المحددة' : 'تسجيل الطالب هنا ⚡'}
-                          </button>
-                        </div>
-                      ))}
+                            <div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <strong style={{ fontSize: '0.95rem', color: 'var(--navy)' }}>
+                                  {courseName} — {g.group_name}
+                                </strong>
+                                <span style={{ fontSize: '0.7rem', fontWeight: 800, background: '#16a34a', color: '#fff', padding: '1px 7px', borderRadius: 100 }}>
+                                  {tr.matchingBadge(selectedExam.final_level)}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 4, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                                <span>📅 {tr.startsLabel} {g.start_date || tr.startsSoon}</span>
+                                <span>💰 {tr.feesLabel} {parseFloat(g.price || 0).toLocaleString()} {tr.currency}</span>
+                                <span>👥 {tr.enrolledLabel} {g.enrolled_count || 0}/{g.max_students || 15}</span>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEnrollTargetGroup(g);
+                                setEnrollAmountPaid(g.price?.toString() || '');
+                              }}
+                              style={{
+                                padding: '0.55rem 1.1rem',
+                                background: enrollTargetGroup?.id === g.id ? 'var(--navy)' : 'linear-gradient(135deg, #c4952a, #d4a835)',
+                                color: enrollTargetGroup?.id === g.id ? '#fff' : '#001326',
+                                border: 'none', borderRadius: 8, fontWeight: 700, fontSize: '0.82rem',
+                                cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6,
+                              }}
+                            >
+                              <UserPlus size={14} />
+                              {enrollTargetGroup?.id === g.id ? tr.btnSelectedGroup : tr.btnEnrollHere}
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : (
                     <div style={{
@@ -693,10 +914,10 @@ export default function PlacementHistory() {
                     }}>
                       <Clock size={24} style={{ color: '#d97706', marginBottom: 6 }} />
                       <p style={{ margin: 0, fontWeight: 700, color: 'var(--navy)', fontSize: '0.9rem' }}>
-                        لا توجد مجموعة مفتوحة حالياً للمستوى ({selectedExam.final_level || 'A2'}) بالضبط
+                        {tr.noMatchTitle(selectedExam.final_level || 'A2')}
                       </p>
                       <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                        يمكنك اختيار إحدى المجموعات المتاحة لنفس اللغة أدناه، أو تسجيل الطالب في قاعدة البيانات لفتح مجموعة جديدة له.
+                        {tr.noMatchDesc}
                       </p>
                     </div>
                   )}
@@ -705,41 +926,44 @@ export default function PlacementHistory() {
                   {otherLangGroups.length > 0 && (
                     <div style={{ marginTop: '1rem', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
                       <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 8 }}>
-                        مجموعات أخرى متاحة لنفس اللغة ({LANG_MAP[selectedExam.subject_language]?.ar}):
+                        {tr.otherGroupsLang(LANG_MAP[selectedExam.subject_language]?.[language] || selectedExam.subject_language)}
                       </span>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        {otherLangGroups.map(g => (
-                          <div
-                            key={g.id}
-                            style={{
-                              background: 'var(--cream)', border: '1px solid var(--border)',
-                              borderRadius: 10, padding: '0.75rem 1rem',
-                              display: 'flex', justifyContent: 'space-between', alignItems: 'center'
-                            }}
-                          >
-                            <div>
-                              <strong style={{ fontSize: '0.85rem', color: 'var(--navy)' }}>
-                                {g.courses?.title_ar} — {g.group_name}
-                              </strong>
-                              <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginRight: 8 }}>
-                                (مستوى {g.courses?.level || 'عام'} - {parseFloat(g.price || 0).toLocaleString()} د.ج)
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEnrollTargetGroup(g);
-                                setEnrollAmountPaid(g.price?.toString() || '');
-                              }}
+                        {otherLangGroups.map(g => {
+                          const otherCourse = getCourseTitle(g.courses, language) || 'Course';
+                          return (
+                            <div
+                              key={g.id}
                               style={{
-                                padding: '4px 10px', background: 'var(--white)', border: '1px solid var(--border)',
-                                borderRadius: 6, fontSize: '0.75rem', fontWeight: 600, color: 'var(--navy)', cursor: 'pointer', fontFamily: 'inherit'
+                                background: 'var(--cream)', border: '1px solid var(--border)',
+                                borderRadius: 10, padding: '0.75rem 1rem',
+                                display: 'flex', justifyContent: 'space-between', alignItems: 'center'
                               }}
                             >
-                              اختيار هذه المجموعة
-                            </button>
-                          </div>
-                        ))}
+                              <div>
+                                <strong style={{ fontSize: '0.85rem', color: 'var(--navy)' }}>
+                                  {otherCourse} — {g.group_name}
+                                </strong>
+                                <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginInlineStart: 8 }}>
+                                  ({g.courses?.level || tr.generalLevel} - {parseFloat(g.price || 0).toLocaleString()} {tr.currency})
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEnrollTargetGroup(g);
+                                  setEnrollAmountPaid(g.price?.toString() || '');
+                                }}
+                                style={{
+                                  padding: '4px 10px', background: 'var(--white)', border: '1px solid var(--border)',
+                                  borderRadius: 6, fontSize: '0.75rem', fontWeight: 600, color: 'var(--navy)', cursor: 'pointer', fontFamily: 'inherit'
+                                }}
+                              >
+                                {tr.btnSelectThisGroup}
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -753,19 +977,19 @@ export default function PlacementHistory() {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                         <strong style={{ fontSize: '0.92rem', color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
                           <CreditCard size={16} color="var(--gold)" />
-                          تأكيد شروط الدفع وقيد الطالب في "{enrollTargetGroup.group_name}"
+                          {tr.paymentTermsTitle(enrollTargetGroup.group_name)}
                         </strong>
                         <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--gold-dark)' }}>
-                          إجمالي الرسوم: {parseFloat(enrollTargetGroup.price || 0).toLocaleString()} د.ج
+                          {tr.totalFees(parseFloat(enrollTargetGroup.price || 0).toLocaleString(), tr.currency)}
                         </span>
                       </div>
 
                       {/* Payment Options */}
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 12 }}>
                         {[
-                          { key: 'paid', label: 'مدفوع نقداً بالكامل' },
-                          { key: 'unpaid', label: 'مؤجل في تاريخ لاحق' },
-                          { key: 'partial', label: 'دفع جزئي مقدماً' },
+                          { key: 'paid', label: tr.payPaid },
+                          { key: 'unpaid', label: tr.payUnpaid },
+                          { key: 'partial', label: tr.payPartial },
                         ].map(st => (
                           <button
                             key={st.key}
@@ -789,7 +1013,9 @@ export default function PlacementHistory() {
 
                       {enrollPayStatus === 'partial' && (
                         <div style={{ marginBottom: 10 }}>
-                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>المبلغ المسدد الآن (د.ج):</label>
+                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>
+                            {tr.paidNowLabel(tr.currency)}
+                          </label>
                           <input
                             type="number"
                             value={enrollAmountPaid}
@@ -805,7 +1031,9 @@ export default function PlacementHistory() {
 
                       {(enrollPayStatus === 'unpaid' || enrollPayStatus === 'partial') && (
                         <div style={{ marginBottom: 10 }}>
-                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>تاريخ استحقاق المتبقي (لتفعيل منبه الدفع):</label>
+                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>
+                            {tr.dueDateLabel}
+                          </label>
                           <input
                             type="date"
                             value={enrollDueDate}
@@ -825,7 +1053,7 @@ export default function PlacementHistory() {
                           onClick={() => setEnrollTargetGroup(null)}
                           style={{ padding: '0.55rem 1rem', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.82rem' }}
                         >
-                          إلغاء التحديد
+                          {tr.btnCancelSelect}
                         </button>
                         <button
                           type="button"
@@ -839,7 +1067,7 @@ export default function PlacementHistory() {
                             display: 'flex', alignItems: 'center', gap: 6,
                           }}
                         >
-                          {enrolling ? 'جاري القيد والتسجيل...' : 'تأكيد التسجيل الفوري في الكورس ⚡'}
+                          {enrolling ? tr.btnEnrolling : tr.btnConfirmEnroll}
                         </button>
                       </div>
                     </div>
@@ -868,7 +1096,7 @@ export default function PlacementHistory() {
                 }}
               >
                 <UserPlus size={15} />
-                تعبئة استمارة التسجيل اليدوية المطولة
+                {tr.btnDetailedForm}
               </button>
               <button
                 onClick={() => {
@@ -882,7 +1110,7 @@ export default function PlacementHistory() {
                   color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem'
                 }}
               >
-                إغلاق
+                {tr.btnClose}
               </button>
             </div>
           </div>

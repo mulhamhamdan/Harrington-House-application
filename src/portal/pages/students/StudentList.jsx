@@ -225,6 +225,9 @@ export default function StudentList() {
     return filteredStudents.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   }, [filteredStudents, page]);
 
+  const currencyLabel = language === 'ar' ? 'د.ج' : 'DZD';
+  const dateLocale = language === 'ar' ? 'ar-DZ' : language === 'fr' ? 'fr-FR' : 'en-US';
+
   async function handleDelete(id, name) {
     const confirmMsg = language === 'en'
       ? `Are you sure you want to delete student "${name}"?`
@@ -236,7 +239,7 @@ export default function StudentList() {
       await portalClient.database.from('academy_students').delete().eq('id', id);
       loadData();
     } catch (err) {
-      alert(err.message || 'Error deleting student');
+      alert(err.message || (language === 'en' ? 'Error deleting student' : language === 'fr' ? 'Erreur de suppression de l\'étudiant' : 'خطأ أثناء حذف الطالب'));
     }
   }
 
@@ -246,7 +249,7 @@ export default function StudentList() {
     setEnrolling(true);
     try {
       const group = openGroups.find(g => g.id === selectedGroup);
-      const priceInfo = resolveStudentPrice(group, group?.courses, enrollModalStudent.date_of_birth, 'ar');
+      const priceInfo = resolveStudentPrice(group, group?.courses, enrollModalStudent.date_of_birth, language || 'ar');
       const studentPrice = priceInfo.applicablePrice;
       let paid = 0;
       let due = null;
@@ -264,7 +267,11 @@ export default function StudentList() {
       const remaining = Math.max(0, studentPrice - paid);
       const receiptNo = paid > 0 ? `REC-${Date.now().toString().slice(-6)}` : null;
 
-      const tierNote = `[فئة السعر: ${priceInfo.tierLabel} - ${studentPrice.toLocaleString()} ${group?.currency || 'د.ج'}]`;
+      const tierNote = language === 'en'
+        ? `[Price Tier: ${priceInfo.tierLabel} - ${studentPrice.toLocaleString()} ${currencyLabel}]`
+        : language === 'fr'
+        ? `[Tarif: ${priceInfo.tierLabel} - ${studentPrice.toLocaleString()} ${currencyLabel}]`
+        : `[فئة السعر: ${priceInfo.tierLabel} - ${studentPrice.toLocaleString()} ${group?.currency || 'د.ج'}]`;
 
       const payload = {
         group_id: selectedGroup,
@@ -280,7 +287,7 @@ export default function StudentList() {
         remaining_balance: remaining,
         receipt_number: receiptNo,
         notes: tierNote,
-        enrolled_by: profile?.full_name || 'موظف الاستقبال',
+        enrolled_by: profile?.full_name || (language === 'en' ? 'Reception Desk' : language === 'fr' ? 'Réception' : 'موظف الاستقبال'),
       };
 
       const { error } = await portalClient.database.from('course_enrollments').insert([payload]);
@@ -289,18 +296,23 @@ export default function StudentList() {
       // If paid, also record in academy_payments
       if (paid > 0) {
         try {
+          const courseTitle = (language === 'en' ? (group?.courses?.title_en || group?.courses?.title_ar) : group?.courses?.title_ar) || (language === 'en' ? 'Course' : 'الكورس');
           await portalClient.database.from('academy_payments').insert([{
             receipt_number: receiptNo,
             student_id: enrollModalStudent.id,
             student_name: enrollModalStudent.student_name,
             student_phone: enrollModalStudent.phone,
-            course_name: `${group?.courses?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
+            course_name: `${courseTitle} - ${group?.group_name || ''}`,
             total_fee: studentPrice,
             amount_paid: paid,
             remaining_balance: remaining,
             payment_method: 'cash',
-            notes: `تسجيل سريع من قائمة الطلاب (${priceInfo.tierLabel})`,
-            received_by: profile?.full_name || 'موظف الاستقبال',
+            notes: language === 'en'
+              ? `Quick enrollment from student list (${priceInfo.tierLabel})`
+              : language === 'fr'
+              ? `Inscription rapide depuis la liste (${priceInfo.tierLabel})`
+              : `تسجيل سريع من قائمة الطلاب (${priceInfo.tierLabel})`,
+            received_by: profile?.full_name || (language === 'en' ? 'Reception Desk' : language === 'fr' ? 'Réception' : 'موظف الاستقبال'),
           }]);
         } catch (payErr) {
           console.warn('Payment insert error:', payErr);
@@ -319,7 +331,7 @@ export default function StudentList() {
       setEnrollDueDate('');
       loadData();
     } catch (err) {
-      alert(err.message || 'خطأ أثناء تسجيل الطالب في المجموعة');
+      alert(err.message || (language === 'en' ? 'Error enrolling student in group' : language === 'fr' ? 'Erreur lors de l\'inscription de l\'étudiant' : 'خطأ أثناء تسجيل الطالب في المجموعة'));
     } finally {
       setEnrolling(false);
     }
@@ -330,10 +342,34 @@ export default function StudentList() {
     if (waCustomText) return waCustomText;
     const ens = student.course_enrollments || [];
     const activeEn = ens[0];
-    const courseTitle = activeEn?.course_groups?.courses?.title_ar || 'الكورس الأكاديمي';
+    const courseTitle = language === 'en'
+      ? (activeEn?.course_groups?.courses?.title_en || activeEn?.course_groups?.courses?.title_ar || 'Academic Course')
+      : language === 'fr'
+      ? (activeEn?.course_groups?.courses?.title_fr || activeEn?.course_groups?.courses?.title_en || activeEn?.course_groups?.courses?.title_ar || 'Cours Académique')
+      : (activeEn?.course_groups?.courses?.title_ar || 'الكورس الأكاديمي');
     const remaining = activeEn ? (parseFloat(activeEn.remaining_balance) || 0) : 0;
     const dueDate = activeEn?.payment_due_date || '';
     const absences = activeEn ? (parseInt(activeEn.absence_count, 10) || 0) : 0;
+
+    if (language === 'en') {
+      if (waTemplate === 'reminder') {
+        return `Hello ${student.student_name}, this is a reminder from Harrington House Academy regarding an outstanding payment of ${remaining.toLocaleString()} DZD for the course "${courseTitle}" ${dueDate ? `(Due date: ${dueDate})` : ''}. Please arrange to settle it at your earliest convenience. Thank you!`;
+      }
+      if (waTemplate === 'attendance') {
+        return `Hello ${student.student_name}, this is an attendance notice from Harrington House Academy administration: your recorded absences for "${courseTitle}" have reached ${absences} of the 3-day maximum limit. Please ensure consistent attendance to remain eligible for your certificate.`;
+      }
+      return `Hello ${student.student_name}, we are reaching out from Harrington House Language Academy regarding your studies. Please let us know if we can assist you with anything!`;
+    }
+
+    if (language === 'fr') {
+      if (waTemplate === 'reminder') {
+        return `Bonjour ${student.student_name}, nous vous rappelons de la part de Harrington House Academy qu'un versement de ${remaining.toLocaleString()} DZD est dû pour le cours "${courseTitle}" ${dueDate ? `(Échéance : ${dueDate})` : ''}. Merci de bien vouloir régulariser votre solde.`;
+      }
+      if (waTemplate === 'attendance') {
+        return `Bonjour ${student.student_name}, l'administration de Harrington House Academy vous informe que vos absences pour "${courseTitle}" ont atteint ${absences} sur un maximum de 3 jours. Merci de respecter vos cours pour conserver votre droit au certificat.`;
+      }
+      return `Bonjour ${student.student_name}, nous vous contactons de la part de Harrington House Academy concernant vos études. N'hésitez pas si vous avez des questions !`;
+    }
 
     if (waTemplate === 'reminder') {
       return `مرحباً ${student.student_name}، نود تذكيرك من أكاديمية Harrington House بأن هناك دفعة مستحقة بقيمة ${remaining.toLocaleString()} د.ج لكورس "${courseTitle}" ${dueDate ? `(تاريخ الاستحقاق: ${dueDate})` : ''}. يرجى التنسيق لتسديدها. نشكر تعاونك!`;
@@ -347,7 +383,7 @@ export default function StudentList() {
   function handleSendWhatsApp(student) {
     const rawPhone = student.phone?.replace(/[^0-9]/g, '') || '';
     if (!rawPhone) {
-      alert('لا يوجد رقم هاتف صالح لهذا الطالب');
+      alert(language === 'en' ? 'No valid phone number for this student' : language === 'fr' ? 'Aucun numéro de téléphone valide pour cet étudiant' : 'لا يوجد رقم هاتف صالح لهذا الطالب');
       return;
     }
     // format international for Algeria (+213) if starting with 0
@@ -386,8 +422,13 @@ export default function StudentList() {
 
       {/* Print only header */}
       <div className="print-header">
-        <h2 style={{ margin: 0 }}>Harrington House — كشف بيانات الطلاب الأكاديمي</h2>
-        <p style={{ margin: '4px 0', fontSize: '0.85rem' }}>تاريخ الاستخراج: {new Date().toLocaleDateString('ar-DZ')}</p>
+        <h2 style={{ margin: 0 }}>
+          {language === 'en' ? 'Harrington House — Student Academic Roster' : language === 'fr' ? 'Harrington House — Relevé Académique des Étudiants' : 'Harrington House — كشف بيانات الطلاب الأكاديمي'}
+        </h2>
+        <p style={{ margin: '4px 0', fontSize: '0.85rem' }}>
+          {language === 'en' ? 'Extraction Date: ' : language === 'fr' ? 'Date d\'extraction : ' : 'تاريخ الاستخراج: '}
+          {new Date().toLocaleDateString(dateLocale)}
+        </p>
       </div>
 
       {/* Main Page Header */}
@@ -413,12 +454,14 @@ export default function StudentList() {
               borderRadius: 100,
               letterSpacing: '0.02em',
             }}>
-              {filteredStudents.length} {language === 'en' ? 'students' : 'طالب'}
+              {filteredStudents.length} {language === 'en' ? 'students' : language === 'fr' ? 'étudiants' : 'طالب'}
             </span>
           </div>
           <p style={{ color: 'var(--ink-muted)', margin: '6px 0 0', fontSize: '0.88rem' }}>
             {language === 'en'
               ? 'Complete overview of student enrollments, payment health, attendance compliance, and direct contact.'
+              : language === 'fr'
+              ? 'Aperçu complet des inscriptions, état des paiements, assiduité et contact direct.'
               : 'متابعة مباشرة لكورسات الطلاب، مستحقات الدفع والديون، نسبة الحضور والغياب، مع قنوات تواصل سريعة.'}
           </p>
         </div>
@@ -434,10 +477,10 @@ export default function StudentList() {
               padding: '0.65rem 1rem', cursor: 'pointer', fontFamily: 'inherit',
               boxShadow: 'var(--shadow-sm)', transition: 'all 0.15s',
             }}
-            title="طباعة كشف الطلاب"
+            title={language === 'en' ? 'Print Student Roster' : language === 'fr' ? 'Imprimer la liste des étudiants' : 'طباعة كشف الطلاب'}
           >
             <Printer size={16} />
-            <span>{language === 'en' ? 'Print Roster' : 'طباعة الكشف'}</span>
+            <span>{language === 'en' ? 'Print Roster' : language === 'fr' ? 'Imprimer' : 'طباعة الكشف'}</span>
           </button>
 
           <button
@@ -449,7 +492,7 @@ export default function StudentList() {
               padding: '0.65rem 0.9rem', cursor: 'pointer', fontFamily: 'inherit',
               boxShadow: 'var(--shadow-sm)',
             }}
-            title="تحديث البيانات"
+            title={language === 'en' ? 'Refresh Data' : language === 'fr' ? 'Actualiser les données' : 'تحديث البيانات'}
           >
             <RefreshCw size={15} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
           </button>
@@ -496,7 +539,9 @@ export default function StudentList() {
             <User size={22} />
           </div>
           <div>
-            <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 600 }}>إجمالي الطلاب المسجلين</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+              {language === 'en' ? 'Total Registered Students' : language === 'fr' ? 'Total étudiants inscrits' : 'إجمالي الطلاب المسجلين'}
+            </span>
             <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--navy)', lineHeight: 1.2, marginTop: 2 }}>
               {summaryStats.total}
             </div>
@@ -518,11 +563,13 @@ export default function StudentList() {
             <BookOpen size={22} />
           </div>
           <div>
-            <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 600 }}>النشطون في مجموعات وكورسات</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+              {language === 'en' ? 'Active in Groups & Courses' : language === 'fr' ? 'Actifs en groupes et cours' : 'النشطون في مجموعات وكورسات'}
+            </span>
             <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#16a34a', lineHeight: 1.2, marginTop: 2 }}>
               {summaryStats.enrolled}
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', marginRight: 6 }}>
-                ({summaryStats.notEnrolled} غير مسجل بعد)
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', [isRtl ? 'marginRight' : 'marginLeft']: 6 }}>
+                ({summaryStats.notEnrolled} {language === 'en' ? 'not enrolled yet' : language === 'fr' ? 'non inscrits' : 'غير مسجل بعد'})
               </span>
             </div>
           </div>
@@ -544,11 +591,13 @@ export default function StudentList() {
             <CreditCard size={22} />
           </div>
           <div>
-            <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 600 }}>دفعات مستحقة ومتأخرات</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+              {language === 'en' ? 'Due & Overdue Payments' : language === 'fr' ? 'Paiements échus & dus' : 'دفعات مستحقة ومتأخرات'}
+            </span>
             <div style={{ fontSize: '1.45rem', fontWeight: 800, color: summaryStats.overdue > 0 ? '#ef4444' : 'var(--navy)', lineHeight: 1.2, marginTop: 2 }}>
               {summaryStats.overdue}
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#ef4444', marginRight: 6 }}>
-                ({summaryStats.totalDueAmount.toLocaleString()} د.ج)
+              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#ef4444', [isRtl ? 'marginRight' : 'marginLeft']: 6 }}>
+                ({summaryStats.totalDueAmount.toLocaleString()} {currencyLabel})
               </span>
             </div>
           </div>
@@ -570,11 +619,17 @@ export default function StudentList() {
             <ShieldAlert size={22} />
           </div>
           <div>
-            <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 600 }}>إنذارات وحرمان الغياب (حد 3)</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+              {language === 'en' ? 'Absence Warnings & Exclusions (Max 3)' : language === 'fr' ? 'Avertissements & exclusions (Max 3)' : 'إنذارات وحرمان الغياب (حد 3)'}
+            </span>
             <div style={{ fontSize: '1.45rem', fontWeight: 800, color: summaryStats.disqualified > 0 ? '#ef4444' : (summaryStats.warnings > 0 ? '#d97706' : 'var(--navy)'), lineHeight: 1.2, marginTop: 2 }}>
               {summaryStats.warnings + summaryStats.disqualified}
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', marginRight: 6 }}>
-                ({summaryStats.warnings} إنذار | {summaryStats.disqualified} محروم)
+              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', [isRtl ? 'marginRight' : 'marginLeft']: 6 }}>
+                {language === 'en'
+                  ? `(${summaryStats.warnings} warning${summaryStats.warnings === 1 ? '' : 's'} | ${summaryStats.disqualified} excluded)`
+                  : language === 'fr'
+                  ? `(${summaryStats.warnings} avert. | ${summaryStats.disqualified} exclu${summaryStats.disqualified === 1 ? '' : 's'})`
+                  : `(${summaryStats.warnings} إنذار | ${summaryStats.disqualified} محروم)`}
               </span>
             </div>
           </div>
@@ -604,6 +659,8 @@ export default function StudentList() {
             placeholder={
               language === 'en'
                 ? 'Search by name, phone, course, guardian...'
+                : language === 'fr'
+                ? 'Recherche par nom, tél, cours, tuteur...'
                 : 'بحث بالاسم، الهاتف، الكورس، المجموعة، أو ولي الأمر...'
             }
             value={search}
@@ -648,9 +705,9 @@ export default function StudentList() {
             fontSize: '0.85rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
           }}
         >
-          <option value="">كل حالات التسجيل (المسجلون وغيرهم)</option>
-          <option value="enrolled">🎓 مسجل في كورس حالياً</option>
-          <option value="not_enrolled">⚪ غير مسجل في أي كورس بعد</option>
+          <option value="">{language === 'en' ? 'All Enrollment Statuses' : language === 'fr' ? 'Tous les statuts d\'inscription' : 'كل حالات التسجيل (المسجلون وغيرهم)'}</option>
+          <option value="enrolled">{language === 'en' ? '🎓 Currently Enrolled' : language === 'fr' ? '🎓 Actuellement inscrit' : '🎓 مسجل في كورس حالياً'}</option>
+          <option value="not_enrolled">{language === 'en' ? '⚪ Not Enrolled Yet' : language === 'fr' ? '⚪ Pas encore inscrit' : '⚪ غير مسجل في أي كورس بعد'}</option>
         </select>
 
         {/* Filter: Payment Health */}
@@ -665,11 +722,11 @@ export default function StudentList() {
             fontSize: '0.85rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
           }}
         >
-          <option value="">كل الأوضاع المالية</option>
-          <option value="paid">🟢 مسدد بالكامل (خالص)</option>
-          <option value="overdue">🔴 متأخرات مالية مستحقة الآن</option>
-          <option value="deferred">🟠 دفعات مؤجلة بتاريخ لاحق</option>
-          <option value="due">🟡 عليه رصيد متبقٍ / دفع جزئي</option>
+          <option value="">{language === 'en' ? 'All Financial Statuses' : language === 'fr' ? 'Tous les statuts financiers' : 'كل الأوضاع المالية'}</option>
+          <option value="paid">{language === 'en' ? '🟢 Fully Paid' : language === 'fr' ? '🟢 Totalement réglé' : '🟢 مسدد بالكامل (خالص)'}</option>
+          <option value="overdue">{language === 'en' ? '🔴 Overdue Payments' : language === 'fr' ? '🔴 Paiements en retard' : '🔴 متأخرات مالية مستحقة الآن'}</option>
+          <option value="deferred">{language === 'en' ? '🟠 Deferred (Upcoming)' : language === 'fr' ? '🟠 Paiements différés' : '🟠 دفعات مؤجلة بتاريخ لاحق'}</option>
+          <option value="due">{language === 'en' ? '🟡 Balance Due / Partial' : language === 'fr' ? '🟡 Solde restant / Partiel' : '🟡 عليه رصيد متبقٍ / دفع جزئي'}</option>
         </select>
 
         {/* Filter: Attendance & Disciplinary Health */}
@@ -684,11 +741,11 @@ export default function StudentList() {
             fontSize: '0.85rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
           }}
         >
-          <option value="">كل حالات الحضور والغياب</option>
-          <option value="regular">🟢 منتظم (0-1 غياب)</option>
-          <option value="warning">⚠️ إنذار أخير (2 غياب - خطر)</option>
-          <option value="disqualified">❌ محروم من الشهادة (3+ غياب)</option>
-          <option value="tardy">⏱️ لديه تأخير مسجل بالدقائق</option>
+          <option value="">{language === 'en' ? 'All Attendance Statuses' : language === 'fr' ? 'Tous les statuts d\'assiduité' : 'كل حالات الحضور والغياب'}</option>
+          <option value="regular">{language === 'en' ? '🟢 Regular (0-1 absence)' : language === 'fr' ? '🟢 Régulier (0-1 absence)' : '🟢 منتظم (0-1 غياب)'}</option>
+          <option value="warning">{language === 'en' ? '⚠️ Final Warning (2 absences)' : language === 'fr' ? '⚠️ Dernier avertissement (2 abs)' : '⚠️ إنذار أخير (2 غياب - خطر)'}</option>
+          <option value="disqualified">{language === 'en' ? '❌ Excluded from Certificate (3+)' : language === 'fr' ? '❌ Exclu du certificat (3+ abs)' : '❌ محروم من الشهادة (3+ غياب)'}</option>
+          <option value="tardy">{language === 'en' ? '⏱️ Has Recorded Tardiness' : language === 'fr' ? '⏱️ Retards enregistrés' : '⏱️ لديه تأخير مسجل بالدقائق'}</option>
         </select>
 
         {/* Filter: Target Language */}
@@ -703,11 +760,11 @@ export default function StudentList() {
             fontSize: '0.85rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
           }}
         >
-          <option value="">كل اللغات المستهدفة</option>
-          <option value="english">🇬🇧 {LANG_LABELS.english.ar}</option>
-          <option value="french">🇫🇷 {LANG_LABELS.french.ar}</option>
-          <option value="german">🇩🇪 {LANG_LABELS.german.ar}</option>
-          <option value="spanish">🇪🇸 {LANG_LABELS.spanish.ar}</option>
+          <option value="">{language === 'en' ? 'All Target Languages' : language === 'fr' ? 'Toutes les langues cibles' : 'كل اللغات المستهدفة'}</option>
+          <option value="english">🇬🇧 {LANG_LABELS.english[language] || LANG_LABELS.english.ar}</option>
+          <option value="french">🇫🇷 {LANG_LABELS.french[language] || LANG_LABELS.french.ar}</option>
+          <option value="german">🇩🇪 {LANG_LABELS.german[language] || LANG_LABELS.german.ar}</option>
+          <option value="spanish">🇪🇸 {LANG_LABELS.spanish[language] || LANG_LABELS.spanish.ar}</option>
         </select>
 
         {/* Filter: Account Status */}
@@ -722,11 +779,11 @@ export default function StudentList() {
             fontSize: '0.85rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
           }}
         >
-          <option value="">كل الحالات</option>
-          <option value="active">نشط</option>
-          <option value="inactive">غير نشط</option>
-          <option value="graduated">متخرج</option>
-          <option value="suspended">موقوف</option>
+          <option value="">{language === 'en' ? 'All Account Statuses' : language === 'fr' ? 'Tous les statuts' : 'كل الحالات'}</option>
+          <option value="active">{STATUS_CONFIG.active.label[language] || STATUS_CONFIG.active.label.ar}</option>
+          <option value="inactive">{STATUS_CONFIG.inactive.label[language] || STATUS_CONFIG.inactive.label.ar}</option>
+          <option value="graduated">{STATUS_CONFIG.graduated.label[language] || STATUS_CONFIG.graduated.label.ar}</option>
+          <option value="suspended">{STATUS_CONFIG.suspended.label[language] || STATUS_CONFIG.suspended.label.ar}</option>
         </select>
 
         {/* Clear Filters Button */}
@@ -748,7 +805,7 @@ export default function StudentList() {
               cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4,
             }}
           >
-            <X size={14} /> مسح الفلاتر
+            <X size={14} /> {language === 'en' ? 'Clear Filters' : language === 'fr' ? 'Effacer les filtres' : 'مسح الفلاتر'}
           </button>
         )}
       </div>
@@ -761,16 +818,26 @@ export default function StudentList() {
         {loading ? (
           <div style={{ textAlign: 'center', padding: '5rem 2rem', color: 'var(--ink-light)' }}>
             <RefreshCw size={28} style={{ animation: 'spin 1s linear infinite', marginBottom: 10, display: 'inline-block' }} />
-            <p style={{ margin: 0, fontWeight: 600 }}>جاري تحميل بيانات الطلاب والكورسات والمستحقات...</p>
+            <p style={{ margin: 0, fontWeight: 600 }}>
+              {language === 'en' ? 'Loading student records, courses, and balances...' : language === 'fr' ? 'Chargement des étudiants, cours et soldes...' : 'جاري تحميل بيانات الطلاب والكورسات والمستحقات...'}
+            </p>
           </div>
         ) : filteredStudents.length === 0 ? (
           <EmptyState
-            title={language === 'en' ? 'No students found' : 'لم يتم العثور على أي طالب'}
-            description={search || filterPayment || filterAttendance || filterLang
-              ? 'لا توجد نتائج تطابق الفلاتر المحددة حالياً. جرب تغيير كلمة البحث أو إعادة تعيين الفلاتر.'
-              : 'لا يوجد طلاب مسجلون حالياً في الأكاديمية.'}
+            title={language === 'en' ? 'No students found' : language === 'fr' ? 'Aucun étudiant trouvé' : 'لم يتم العثور على أي طالب'}
+            description={search || filterPayment || filterAttendance || filterLang || filterEnrollment || filterStatus
+              ? (language === 'en'
+                  ? 'No results match the selected filters. Try changing your search query or resetting filters.'
+                  : language === 'fr'
+                  ? 'Aucun résultat ne correspond aux filtres sélectionnés. Essayez de modifier la recherche ou de réinitialiser.'
+                  : 'لا توجد نتائج تطابق الفلاتر المحددة حالياً. جرب تغيير كلمة البحث أو إعادة تعيين الفلاتر.')
+              : (language === 'en'
+                  ? 'No students are currently registered in the academy.'
+                  : language === 'fr'
+                  ? 'Aucun étudiant n\'est actuellement inscrit à l\'académie.'
+                  : 'لا يوجد طلاب مسجلون حالياً في الأكاديمية.')}
             icon={User}
-            actionLabel={language === 'en' ? 'Register New Student' : 'تسجيل طالب جديد'}
+            actionLabel={language === 'en' ? 'Register New Student' : language === 'fr' ? 'Ajouter un étudiant' : 'تسجيل طالب جديد'}
             onAction={() => navigate('/portal/students/add')}
           />
         ) : (
@@ -778,13 +845,27 @@ export default function StudentList() {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--cream)' }}>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>الطالب والبيانات</th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>التواصل والولي</th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>الكورس والمجموعة المسجل بها</th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>الوضع المالي والدفعات</th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>الحضور والغياب والتأخير</th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>اللغة والمستوى</th>
-                  <th className="no-print" style={{ padding: '0.9rem 1rem', textAlign: 'center', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>إجراءات سريعة</th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
+                    {language === 'en' ? 'Student & Details' : language === 'fr' ? 'Étudiant & Détails' : 'الطالب والبيانات'}
+                  </th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
+                    {language === 'en' ? 'Contact & Guardian' : language === 'fr' ? 'Contact & Tuteur' : 'التواصل والولي'}
+                  </th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
+                    {language === 'en' ? 'Enrolled Course & Group' : language === 'fr' ? 'Cours & Groupe inscrits' : 'الكورس والمجموعة المسجل بها'}
+                  </th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
+                    {language === 'en' ? 'Financial Status & Payments' : language === 'fr' ? 'Statut financier & Paiements' : 'الوضع المالي والدفعات'}
+                  </th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
+                    {language === 'en' ? 'Attendance & Tardiness' : language === 'fr' ? 'Assiduité & Retards' : 'الحضور والغياب والتأخير'}
+                  </th>
+                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
+                    {language === 'en' ? 'Language & Level' : language === 'fr' ? 'Langue & Niveau' : 'اللغة والمستوى'}
+                  </th>
+                  <th className="no-print" style={{ padding: '0.9rem 1rem', textAlign: 'center', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
+                    {language === 'en' ? 'Quick Actions' : language === 'fr' ? 'Actions rapides' : 'إجراءات سريعة'}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -860,12 +941,13 @@ export default function StudentList() {
                             <div
                               onClick={() => navigate(`/portal/students/${s.id}`)}
                               style={{ fontWeight: 700, color: 'var(--navy)', cursor: 'pointer', fontSize: '0.92rem' }}
-                              title="فتح الملف الشامل"
+                              title={language === 'en' ? 'Open Full Profile' : language === 'fr' ? 'Voir le profil complet' : 'فتح الملف الشامل'}
                             >
                               {s.student_name}
                             </div>
                             <div style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', marginTop: 2 }}>
-                              مسجل منذ: {s.created_at ? new Date(s.created_at).toLocaleDateString('ar-DZ') : '—'}
+                              {language === 'en' ? 'Registered: ' : language === 'fr' ? 'Inscrit le : ' : 'مسجل منذ: '}
+                              {s.created_at ? new Date(s.created_at).toLocaleDateString(dateLocale) : '—'}
                             </div>
                           </div>
                         </div>
@@ -886,7 +968,7 @@ export default function StudentList() {
                               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                               color: 'var(--navy)', textDecoration: 'none',
                             }}
-                            title={`اتصال بـ ${s.student_name}`}
+                            title={language === 'en' ? `Call ${s.student_name}` : language === 'fr' ? `Appeler ${s.student_name}` : `اتصال بـ ${s.student_name}`}
                           >
                             <Phone size={12} />
                           </a>
@@ -902,14 +984,15 @@ export default function StudentList() {
                               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                               color: '#16a34a', cursor: 'pointer',
                             }}
-                            title="مراسلة سريعة عبر واتساب"
+                            title={language === 'en' ? 'Quick WhatsApp Message' : language === 'fr' ? 'Message WhatsApp rapide' : 'مراسلة سريعة عبر واتساب'}
                           >
                             <MessageCircle size={12} />
                           </button>
                         </div>
                         {s.guardian_name && (
                           <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginTop: 3 }}>
-                            ولي الأمر: {s.guardian_name} {s.guardian_phone ? `(${s.guardian_phone})` : ''}
+                            {language === 'en' ? 'Guardian: ' : language === 'fr' ? 'Tuteur : ' : 'ولي الأمر: '}
+                            {s.guardian_name} {s.guardian_phone ? `(${s.guardian_phone})` : ''}
                           </div>
                         )}
                       </td>
@@ -923,7 +1006,7 @@ export default function StudentList() {
                               background: 'var(--cream)', padding: '2px 8px', borderRadius: 6,
                               border: '1px dashed var(--border)'
                             }}>
-                              غير مسجل في كورس بعد
+                              {language === 'en' ? 'Not enrolled in a course yet' : language === 'fr' ? 'Pas encore inscrit' : 'غير مسجل في كورس بعد'}
                             </span>
                             {(isAdmin || isReceptionist) && (
                               <button
@@ -939,15 +1022,19 @@ export default function StudentList() {
                                   fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
                                 }}
                               >
-                                ➕ تسجيل في كورس
+                                {language === 'en' ? '➕ Enroll in Course' : language === 'fr' ? '➕ Inscrire au cours' : '➕ تسجيل في كورس'}
                               </button>
                             )}
                           </div>
                         ) : (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                             {enrollments.map(e => {
-                              const cTitle = e.course_groups?.courses?.title_ar || 'الكورس';
-                              const gName = e.course_groups?.group_name || 'مجموعة';
+                              const cTitle = language === 'en'
+                                ? (e.course_groups?.courses?.title_en || (e.course_groups?.courses?.teaching_language && LANG_LABELS[e.course_groups.courses.teaching_language]?.[language]) || e.course_groups?.courses?.title_ar || 'Course')
+                                : language === 'fr'
+                                ? (e.course_groups?.courses?.title_fr || (e.course_groups?.courses?.teaching_language && LANG_LABELS[e.course_groups.courses.teaching_language]?.[language]) || e.course_groups?.courses?.title_en || e.course_groups?.courses?.title_ar || 'Cours')
+                                : (e.course_groups?.courses?.title_ar || e.course_groups?.courses?.title_en || 'الكورس');
+                              const gName = e.course_groups?.group_name || (language === 'en' ? 'Group' : language === 'fr' ? 'Groupe' : 'مجموعة');
                               const cId = e.course_groups?.courses?.id;
                               const gId = e.group_id;
 
@@ -962,7 +1049,7 @@ export default function StudentList() {
                                     fontSize: '0.8rem', color: 'var(--navy)', fontWeight: 600,
                                     width: 'fit-content',
                                   }}
-                                  title="فتح تفاصيل المجموعة ومتابعة الحضور"
+                                  title={language === 'en' ? 'Open group details and attendance' : language === 'fr' ? 'Voir les détails du groupe et l\'assiduité' : 'فتح تفاصيل المجموعة ومتابعة الحضور'}
                                 >
                                   <BookOpen size={12} color="var(--gold)" />
                                   <span>{cTitle} — {gName}</span>
@@ -977,7 +1064,9 @@ export default function StudentList() {
                       {/* 4. Financial & Payment Status */}
                       <td style={{ padding: '0.9rem 1rem' }}>
                         {enrollments.length === 0 ? (
-                          <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)' }}>— لا توجد دفعات</span>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)' }}>
+                            {language === 'en' ? '— No payments' : language === 'fr' ? '— Aucun paiement' : '— لا توجد دفعات'}
+                          </span>
                         ) : payStatusType === 'paid' ? (
                           <div>
                             <span style={{
@@ -986,11 +1075,11 @@ export default function StudentList() {
                               border: '1px solid rgba(22,163,74,0.25)',
                               padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
                             }}>
-                              <CheckCircle size={12} /> خالص ومسدد
+                              <CheckCircle size={12} /> {language === 'en' ? 'Fully Paid' : language === 'fr' ? 'Totalement réglé' : 'خالص ومسدد'}
                             </span>
                             {activeEn?.amount_paid > 0 && (
                               <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginTop: 2 }}>
-                                {parseFloat(activeEn.amount_paid).toLocaleString()} د.ج
+                                {parseFloat(activeEn.amount_paid).toLocaleString()} {currencyLabel}
                               </div>
                             )}
                           </div>
@@ -1002,11 +1091,11 @@ export default function StudentList() {
                               border: '1px solid rgba(239,68,68,0.3)',
                               padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
                             }}>
-                              <AlertTriangle size={12} /> متأخر {totalRemaining.toLocaleString()} د.ج 🔔
+                              <AlertTriangle size={12} /> {language === 'en' ? `Overdue ${totalRemaining.toLocaleString()} ${currencyLabel} 🔔` : language === 'fr' ? `En retard ${totalRemaining.toLocaleString()} ${currencyLabel} 🔔` : `متأخر ${totalRemaining.toLocaleString()} د.ج 🔔`}
                             </span>
                             {nextDueDate && (
                               <div style={{ fontSize: '0.72rem', color: '#ef4444', fontWeight: 600, marginTop: 2 }}>
-                                استحق في: {nextDueDate}
+                                {language === 'en' ? 'Due on: ' : language === 'fr' ? 'Échu le : ' : 'استحق في: '}{nextDueDate}
                               </div>
                             )}
                           </div>
@@ -1018,11 +1107,11 @@ export default function StudentList() {
                               border: '1px solid rgba(217,119,6,0.3)',
                               padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
                             }}>
-                              <Clock size={12} /> مؤجل {totalRemaining.toLocaleString()} د.ج
+                              <Clock size={12} /> {language === 'en' ? `Deferred ${totalRemaining.toLocaleString()} ${currencyLabel}` : language === 'fr' ? `Différé ${totalRemaining.toLocaleString()} ${currencyLabel}` : `مؤجل ${totalRemaining.toLocaleString()} د.ج`}
                             </span>
                             {nextDueDate && (
                               <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginTop: 2 }}>
-                                يستحق في: {nextDueDate}
+                                {language === 'en' ? 'Due on: ' : language === 'fr' ? 'Échéance : ' : 'يستحق في: '}{nextDueDate}
                               </div>
                             )}
                           </div>
@@ -1034,7 +1123,11 @@ export default function StudentList() {
                               border: '1px solid rgba(234,179,8,0.3)',
                               padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
                             }}>
-                              دفع جزئي (باقٍ {totalRemaining.toLocaleString()} د.ج)
+                              {language === 'en'
+                                ? `Partial (${totalRemaining.toLocaleString()} ${currencyLabel} remaining)`
+                                : language === 'fr'
+                                ? `Partiel (reste ${totalRemaining.toLocaleString()} ${currencyLabel})`
+                                : `دفع جزئي (باقٍ ${totalRemaining.toLocaleString()} د.ج)`}
                             </span>
                           </div>
                         )}
@@ -1043,7 +1136,9 @@ export default function StudentList() {
                       {/* 5. Attendance & Tardiness Health */}
                       <td style={{ padding: '0.9rem 1rem' }}>
                         {enrollments.length === 0 ? (
-                          <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)' }}>— لم يبدأ بعد</span>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)' }}>
+                            {language === 'en' ? '— Not started yet' : language === 'fr' ? '— Pas encore commencé' : '— لم يبدأ بعد'}
+                          </span>
                         ) : (
                           <div>
                             {/* Absence badge */}
@@ -1068,11 +1163,11 @@ export default function StudentList() {
                                   : '1px solid rgba(22,163,74,0.2)',
                               }}>
                                 {isDisqualified ? (
-                                  <>❌ {maxAbsence}/3 غياب (محروم من الشهادة)</>
+                                  <>❌ {maxAbsence}/3 {language === 'en' ? 'absences (Disqualified)' : language === 'fr' ? 'absences (Exclu)' : 'غياب (محروم من الشهادة)'}</>
                                 ) : isWarning ? (
-                                  <>⚠️ {maxAbsence}/3 غياب (إنذار أخير!)</>
+                                  <>⚠️ {maxAbsence}/3 {language === 'en' ? 'absences (Final Warning!)' : language === 'fr' ? 'absences (Dernier avertissement !)' : 'غياب (إنذار أخير!)'}</>
                                 ) : (
-                                  <>🟢 {maxAbsence}/3 غياب (منتظم ومؤهل)</>
+                                  <>🟢 {maxAbsence}/3 {language === 'en' ? 'absences (Regular & Eligible)' : language === 'fr' ? 'absences (Assidu & Éligible)' : 'غياب (منتظم ومؤهل)'}</>
                                 )}
                               </span>
                             </div>
@@ -1080,7 +1175,11 @@ export default function StudentList() {
                             {/* Tardiness info if any */}
                             {totalLateMinutes > 0 && (
                               <div style={{ fontSize: '0.72rem', color: '#ea580c', fontWeight: 600, marginTop: 3 }}>
-                                ⏱️ إجمالي التأخير: {totalLateMinutes} دقيقة
+                                {language === 'en'
+                                  ? `⏱️ Total Tardiness: ${totalLateMinutes} min${totalLateMinutes === 1 ? '' : 's'}`
+                                  : language === 'fr'
+                                  ? `⏱️ Retard total : ${totalLateMinutes} min`
+                                  : `⏱️ إجمالي التأخير: ${totalLateMinutes} دقيقة`}
                               </div>
                             )}
                           </div>
@@ -1094,7 +1193,7 @@ export default function StudentList() {
                             background: `${langColor}10`, border: `1px solid ${langColor}30`,
                             color: langColor, padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
                           }}>
-                            {LANG_LABELS[s.target_language]?.ar || s.target_language}
+                            {LANG_LABELS[s.target_language]?.[language] || LANG_LABELS[s.target_language]?.ar || s.target_language}
                           </span>
                           <span style={{
                             background: 'var(--cream)', border: '1px solid var(--border)',
@@ -1117,7 +1216,7 @@ export default function StudentList() {
                               cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                               color: '#2563eb',
                             }}
-                            title="عرض الملف الشامل"
+                            title={language === 'en' ? 'View Full Profile' : language === 'fr' ? 'Voir le profil complet' : 'عرض الملف الشامل'}
                           >
                             <Eye size={15} />
                           </button>
@@ -1134,7 +1233,7 @@ export default function StudentList() {
                               cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                               color: '#16a34a',
                             }}
-                            title="إرسال رسالة واتساب للطالب"
+                            title={language === 'en' ? 'Send WhatsApp message' : language === 'fr' ? 'Envoyer un message WhatsApp' : 'إرسال رسالة واتساب للطالب'}
                           >
                             <MessageCircle size={15} />
                           </button>
@@ -1154,7 +1253,7 @@ export default function StudentList() {
                                 cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 color: 'var(--gold-dark)',
                               }}
-                              title="تسجيل في مجموعة كورس"
+                              title={language === 'en' ? 'Enroll in Course Group' : language === 'fr' ? 'Inscrire dans un groupe' : 'تسجيل في مجموعة كورس'}
                             >
                               <Plus size={15} />
                             </button>
@@ -1170,7 +1269,7 @@ export default function StudentList() {
                                 cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 color: '#ef4444',
                               }}
-                              title="حذف الطالب"
+                              title={language === 'en' ? 'Delete student' : language === 'fr' ? 'Supprimer l\'étudiant' : 'حذف الطالب'}
                             >
                               <Trash2 size={15} />
                             </button>
@@ -1202,10 +1301,14 @@ export default function StudentList() {
               cursor: page === 0 ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
             }}
           >
-            {language === 'en' ? 'Previous' : 'السابق'}
+            {language === 'en' ? 'Previous' : language === 'fr' ? 'Précédent' : 'السابق'}
           </button>
           <span style={{ color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
-            الصفحة {page + 1} من {Math.ceil(filteredStudents.length / PAGE_SIZE)} (إجمالي {filteredStudents.length} طالب)
+            {language === 'en'
+              ? `Page ${page + 1} of ${Math.ceil(filteredStudents.length / PAGE_SIZE)} (${filteredStudents.length} total students)`
+              : language === 'fr'
+              ? `Page ${page + 1} sur ${Math.ceil(filteredStudents.length / PAGE_SIZE)} (${filteredStudents.length} étudiants au total)`
+              : `الصفحة ${page + 1} من ${Math.ceil(filteredStudents.length / PAGE_SIZE)} (إجمالي ${filteredStudents.length} طالب)`}
           </span>
           <button
             onClick={() => setPage(page + 1)}
@@ -1217,7 +1320,7 @@ export default function StudentList() {
               cursor: (page + 1) * PAGE_SIZE >= filteredStudents.length ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
             }}
           >
-            {language === 'en' ? 'Next' : 'التالي'}
+            {language === 'en' ? 'Next' : language === 'fr' ? 'Suivant' : 'التالي'}
           </button>
         </div>
       )}
@@ -1240,8 +1343,12 @@ export default function StudentList() {
                   <MessageCircle size={20} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--navy)', fontWeight: 800 }}>مراسلة واتساب سريعة</h3>
-                  <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>الطالب: {waModalStudent.student_name} ({waModalStudent.phone})</p>
+                  <h3 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--navy)', fontWeight: 800 }}>
+                    {language === 'en' ? 'Quick WhatsApp Message' : language === 'fr' ? 'Message WhatsApp Rapide' : 'مراسلة واتساب سريعة'}
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                    {language === 'en' ? 'Student: ' : language === 'fr' ? 'Étudiant : ' : 'الطالب: '}{waModalStudent.student_name} ({waModalStudent.phone})
+                  </p>
                 </div>
               </div>
               <button
@@ -1254,7 +1361,9 @@ export default function StudentList() {
 
             {/* Template Buttons */}
             <div style={{ marginBottom: '1rem' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--navy)', display: 'block', marginBottom: 6 }}>اختر نموذج الرسالة الجاهزة:</span>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--navy)', display: 'block', marginBottom: 6 }}>
+                {language === 'en' ? 'Choose message template:' : language === 'fr' ? 'Choisir un modèle de message :' : 'اختر نموذج الرسالة الجاهزة:'}
+              </span>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <button
                   type="button"
@@ -1266,7 +1375,7 @@ export default function StudentList() {
                     border: '1px solid var(--border)',
                   }}
                 >
-                  💳 تذكير بدفعة مستحقة
+                  {language === 'en' ? '💳 Payment Due Reminder' : language === 'fr' ? '💳 Rappel de paiement' : '💳 تذكير بدفعة مستحقة'}
                 </button>
                 <button
                   type="button"
@@ -1278,7 +1387,7 @@ export default function StudentList() {
                     border: '1px solid var(--border)',
                   }}
                 >
-                  ⚠️ إنذار غياب والتزام
+                  {language === 'en' ? '⚠️ Attendance Warning' : language === 'fr' ? '⚠️ Avertissement d\'assiduité' : '⚠️ إنذار غياب والتزام'}
                 </button>
                 <button
                   type="button"
@@ -1290,14 +1399,16 @@ export default function StudentList() {
                     border: '1px solid var(--border)',
                   }}
                 >
-                  💬 رسالة ترحيب وتواصل
+                  {language === 'en' ? '💬 Welcome & Inquiries' : language === 'fr' ? '💬 Message de bienvenue' : '💬 رسالة ترحيب وتواصل'}
                 </button>
               </div>
             </div>
 
             {/* Message preview / edit */}
             <div style={{ marginBottom: '1.25rem' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--navy)', display: 'block', marginBottom: 6 }}>نص الرسالة (يمكنك التعديل عليه):</span>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--navy)', display: 'block', marginBottom: 6 }}>
+                {language === 'en' ? 'Message content (you can edit):' : language === 'fr' ? 'Contenu du message (modifiable) :' : 'نص الرسالة (يمكنك التعديل عليه):'}
+              </span>
               <textarea
                 rows={4}
                 value={waCustomText || getWhatsAppMessage(waModalStudent)}
@@ -1317,7 +1428,7 @@ export default function StudentList() {
                 onClick={() => setWaModalStudent(null)}
                 style={{ padding: '0.6rem 1.2rem', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem' }}
               >
-                إلغاء
+                {language === 'en' ? 'Cancel' : language === 'fr' ? 'Annuler' : 'إلغاء'}
               </button>
               <button
                 type="button"
@@ -1328,7 +1439,7 @@ export default function StudentList() {
                   cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6,
                 }}
               >
-                <MessageCircle size={16} /> فتح في واتساب وإرسال
+                <MessageCircle size={16} /> {language === 'en' ? 'Open in WhatsApp & Send' : language === 'fr' ? 'Ouvrir WhatsApp et envoyer' : 'فتح في واتساب وإرسال'}
               </button>
             </div>
           </div>
@@ -1353,8 +1464,12 @@ export default function StudentList() {
                   <BookOpen size={20} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--navy)', fontWeight: 800 }}>تسجيل سريع في كورس ومجموعة</h3>
-                  <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>الطالب: {enrollModalStudent.student_name}</p>
+                  <h3 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--navy)', fontWeight: 800 }}>
+                    {language === 'en' ? 'Quick Course & Group Enrollment' : language === 'fr' ? 'Inscription Rapide au Cours et Groupe' : 'تسجيل سريع في كورس ومجموعة'}
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                    {language === 'en' ? 'Student: ' : language === 'fr' ? 'Étudiant : ' : 'الطالب: '}{enrollModalStudent.student_name}
+                  </p>
                 </div>
               </div>
               <button
@@ -1367,7 +1482,9 @@ export default function StudentList() {
 
             {/* Select Group */}
             <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 6 }}>اختر المجموعة المفتوحة:</label>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 6 }}>
+                {language === 'en' ? 'Select Open Group:' : language === 'fr' ? 'Sélectionner un groupe ouvert :' : 'اختر المجموعة المفتوحة:'}
+              </label>
               <select
                 value={selectedGroup}
                 onChange={e => {
@@ -1375,7 +1492,7 @@ export default function StudentList() {
                   setSelectedGroup(gId);
                   const grp = openGroups.find(g => g.id === gId);
                   if (grp) {
-                    const pInfo = resolveStudentPrice(grp, grp?.courses, enrollModalStudent.date_of_birth, 'ar');
+                    const pInfo = resolveStudentPrice(grp, grp?.courses, enrollModalStudent.date_of_birth, language || 'ar');
                     setEnrollAmountPaid(pInfo.applicablePrice.toString());
                   }
                 }}
@@ -1385,12 +1502,23 @@ export default function StudentList() {
                   fontSize: '0.88rem', fontFamily: 'inherit', outline: 'none',
                 }}
               >
-                <option value="">-- اضغط لاختيار كورس ومجموعة --</option>
-                {openGroups.map(g => (
-                  <option key={g.id} value={g.id}>
-                    {g.courses?.title_ar || 'الكورس'} — {g.group_name} ({parseFloat(g.price || 0).toLocaleString()} د.ج) - تبدأ: {g.start_date || 'قريباً'}
-                  </option>
-                ))}
+                <option value="">
+                  {language === 'en' ? '-- Click to select course and group --' : language === 'fr' ? '-- Cliquer pour choisir un cours et groupe --' : '-- اضغط لاختيار كورس ومجموعة --'}
+                </option>
+                {openGroups.map(g => {
+                  const grpCourseTitle = language === 'en'
+                    ? (g.courses?.title_en || (g.courses?.teaching_language && LANG_LABELS[g.courses.teaching_language]?.[language]) || g.courses?.title_ar || 'Course')
+                    : language === 'fr'
+                    ? (g.courses?.title_fr || (g.courses?.teaching_language && LANG_LABELS[g.courses.teaching_language]?.[language]) || g.courses?.title_en || g.courses?.title_ar || 'Cours')
+                    : (g.courses?.title_ar || g.courses?.title_en || 'الكورس');
+                  const startsLabel = language === 'en' ? 'Starts: ' : language === 'fr' ? 'Débute : ' : 'تبدأ: ';
+                  const startsVal = g.start_date || (language === 'en' ? 'Soon' : language === 'fr' ? 'Bientôt' : 'قريباً');
+                  return (
+                    <option key={g.id} value={g.id}>
+                      {grpCourseTitle} — {g.group_name} ({parseFloat(g.price || 0).toLocaleString()} {currencyLabel}) - {startsLabel}{startsVal}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
@@ -1399,7 +1527,7 @@ export default function StudentList() {
               const selGrp = openGroups.find(g => g.id === selectedGroup);
               if (!selGrp) return null;
               const grpPricing = parseGroupPricing(selGrp, selGrp?.courses);
-              const pInfo = resolveStudentPrice(selGrp, selGrp?.courses, enrollModalStudent.date_of_birth, 'ar');
+              const pInfo = resolveStudentPrice(selGrp, selGrp?.courses, enrollModalStudent.date_of_birth, language || 'ar');
               const hasDob = Boolean(enrollModalStudent.date_of_birth && pInfo.age !== null);
 
               return (
@@ -1424,15 +1552,25 @@ export default function StudentList() {
                       </div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
                         {hasDob
-                          ? `العمر: ${pInfo.age} سنة (محسوب بناء على تاريخ الميلاد بالسجل)`
-                          : `لم يتم تسجيل تاريخ ميلاد الطالب بالسجل (تم اعتماد السعر الافتراضي)`}
+                          ? (language === 'en'
+                              ? `Age: ${pInfo.age} yrs (calculated from birth date in record)`
+                              : language === 'fr'
+                              ? `Âge : ${pInfo.age} ans (calculé d'après la date de naissance)`
+                              : `العمر: ${pInfo.age} سنة (محسوب بناء على تاريخ الميلاد بالسجل)`)
+                          : (language === 'en'
+                              ? `No birth date recorded for student (standard price applied)`
+                              : language === 'fr'
+                              ? `Date de naissance non renseignée (tarif standard appliqué)`
+                              : `لم يتم تسجيل تاريخ ميلاد الطالب بالسجل (تم اعتماد السعر الافتراضي)`)}
                       </div>
                     </div>
                   </div>
-                  <div style={{ textAlign: 'left', flexShrink: 0 }}>
-                    <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)', display: 'block' }}>المبلغ المستحق</span>
+                  <div style={{ textAlign: isRtl ? 'left' : 'right', flexShrink: 0 }}>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)', display: 'block' }}>
+                      {language === 'en' ? 'Amount Due' : language === 'fr' ? 'Montant Dû' : 'المبلغ المستحق'}
+                    </span>
                     <strong style={{ fontSize: '1rem', color: 'var(--navy)' }}>
-                      {pInfo.applicablePrice.toLocaleString()} {selGrp.currency || 'د.ج'}
+                      {pInfo.applicablePrice.toLocaleString()} {currencyLabel}
                     </strong>
                   </div>
                 </div>
@@ -1443,12 +1581,23 @@ export default function StudentList() {
             {selectedGroup && (
               <>
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 6 }}>حالة الدفع عند التسجيل:</label>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 6 }}>
+                    {language === 'en' ? 'Payment Status upon Enrollment:' : language === 'fr' ? 'Statut de paiement à l\'inscription :' : 'حالة الدفع عند التسجيل:'}
+                  </label>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
                     {[
-                      { key: 'paid', label: 'مدفوع نقداً بالكامل' },
-                      { key: 'unpaid', label: 'مؤجل في تاريخ لاحق' },
-                      { key: 'partial', label: 'دفع جزئي مقدماً' },
+                      {
+                        key: 'paid',
+                        label: language === 'en' ? 'Paid in Full (Cash)' : language === 'fr' ? 'Payé comptant (espèces)' : 'مدفوع نقداً بالكامل'
+                      },
+                      {
+                        key: 'unpaid',
+                        label: language === 'en' ? 'Deferred to Later Date' : language === 'fr' ? 'Différé à plus tard' : 'مؤجل في تاريخ لاحق'
+                      },
+                      {
+                        key: 'partial',
+                        label: language === 'en' ? 'Partial Upfront Payment' : language === 'fr' ? 'Acompte partiel' : 'دفع جزئي مقدماً'
+                      },
                     ].map(st => (
                       <button
                         key={st.key}
@@ -1456,7 +1605,7 @@ export default function StudentList() {
                         onClick={() => {
                           setEnrollPayStatus(st.key);
                           const grp = openGroups.find(g => g.id === selectedGroup);
-                          const pInfo = resolveStudentPrice(grp, grp?.courses, enrollModalStudent.date_of_birth, 'ar');
+                          const pInfo = resolveStudentPrice(grp, grp?.courses, enrollModalStudent.date_of_birth, language || 'ar');
                           if (st.key === 'paid') setEnrollAmountPaid(pInfo.applicablePrice.toString());
                           else if (st.key === 'unpaid') setEnrollAmountPaid('0');
                           else if (st.key === 'partial') setEnrollAmountPaid((Math.round(pInfo.applicablePrice / 2)).toString());
@@ -1476,12 +1625,14 @@ export default function StudentList() {
 
                 {enrollPayStatus === 'partial' && (
                   <div style={{ marginBottom: '1rem' }}>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 6 }}>المبلغ المدفوع مقدماً (د.ج):</label>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 6 }}>
+                      {language === 'en' ? `Upfront Amount Paid (${currencyLabel}):` : language === 'fr' ? `Montant payé d'avance (${currencyLabel}) :` : 'المبلغ المدفوع مقدماً (د.ج):'}
+                    </label>
                     <input
                       type="number"
                       value={enrollAmountPaid}
                       onChange={e => setEnrollAmountPaid(e.target.value)}
-                      placeholder="أدخل المبلغ المسدد..."
+                      placeholder={language === 'en' ? 'Enter amount paid...' : language === 'fr' ? 'Entrez le montant payé...' : 'أدخل المبلغ المسدد...'}
                       style={{
                         width: '100%', boxSizing: 'border-box', padding: '0.65rem',
                         borderRadius: 8, border: '1px solid var(--border)', background: 'var(--cream)',
@@ -1493,7 +1644,9 @@ export default function StudentList() {
 
                 {(enrollPayStatus === 'unpaid' || enrollPayStatus === 'partial') && (
                   <div style={{ marginBottom: '1.25rem' }}>
-                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 6 }}>تاريخ استحقاق المتبقي (منبه الدفع):</label>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 6 }}>
+                      {language === 'en' ? 'Balance Due Date (Payment Reminder):' : language === 'fr' ? 'Date d\'échéance du solde (Rappel) :' : 'تاريخ استحقاق المتبقي (منبه الدفع):'}
+                    </label>
                     <input
                       type="date"
                       value={enrollDueDate}
@@ -1516,7 +1669,7 @@ export default function StudentList() {
                 onClick={() => setEnrollModalStudent(null)}
                 style={{ padding: '0.6rem 1.2rem', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem' }}
               >
-                إلغاء
+                {language === 'en' ? 'Cancel' : language === 'fr' ? 'Annuler' : 'إلغاء'}
               </button>
               <button
                 type="button"
@@ -1530,7 +1683,9 @@ export default function StudentList() {
                   display: 'flex', alignItems: 'center', gap: 6,
                 }}
               >
-                {enrolling ? 'جاري التسجيل...' : 'تأكيد التسجيل السريع'}
+                {enrolling
+                  ? (language === 'en' ? 'Enrolling...' : language === 'fr' ? 'Inscription en cours...' : 'جاري التسجيل...')
+                  : (language === 'en' ? 'Confirm Quick Enrollment' : language === 'fr' ? 'Confirmer l\'inscription rapide' : 'تأكيد التسجيل السريع')}
               </button>
             </div>
           </div>

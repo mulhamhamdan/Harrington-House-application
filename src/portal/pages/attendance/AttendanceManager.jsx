@@ -1,23 +1,183 @@
 import React, { useEffect, useState } from 'react';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { 
   ClipboardCheck, Calendar, Users, Check, X, Clock, AlertTriangle, 
-  Search, CheckCircle2, ChevronRight, UserCheck, BookOpen, AlertOctagon, 
+  Search, CheckCircle2, ChevronRight, ChevronLeft, UserCheck, BookOpen, AlertOctagon, 
   Sparkles, Save, ShieldAlert, Award
 } from 'lucide-react';
 import { ABSENCE_LIMIT, getAbsenceStatus, getTardinessStatus, calculateCertificateEligibility } from '../../utils/attendanceEngine';
 
-const DAYS_KEY_MAP = {
-  sunday: 'الأحد', monday: 'الاثنين', tuesday: 'الثلاثاء', wednesday: 'الأربعاء',
-  thursday: 'الخميس', friday: 'الجمعة', saturday: 'السبت'
+const DAYS_MAP = {
+  ar: {
+    sunday: 'الأحد', monday: 'الاثنين', tuesday: 'الثلاثاء', wednesday: 'الأربعاء',
+    thursday: 'الخميس', friday: 'الجمعة', saturday: 'السبت'
+  },
+  en: {
+    sunday: 'Sunday', monday: 'Monday', tuesday: 'Tuesday', wednesday: 'Wednesday',
+    thursday: 'Thursday', friday: 'Friday', saturday: 'Saturday'
+  },
+  fr: {
+    sunday: 'Dimanche', monday: 'Lundi', tuesday: 'Mardi', wednesday: 'Mercredi',
+    thursday: 'Jeudi', friday: 'Vendredi', saturday: 'Samedi'
+  }
 };
 
 const DAY_NAMES_EN = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
+function getCourseTitle(course, lang) {
+  if (!course) return '';
+  if (lang === 'ar') return course.title_ar || course.title_en || '';
+  return course.title_en || course.title_ar || '';
+}
+
+const ATTENDANCE_I18N = {
+  ar: {
+    titleTeacher: 'سجل الحضور والغياب لأفواجي التعليمية',
+    titleAdmin: 'تحضير الحضور والغياب اليومي',
+    subTeacher: 'تسجيل حضور وغياب طلاب أفواجك الدراسية ومتابعة التزامهم الأكاديمي',
+    subAdmin: 'تسجيل حضور وغياب الطلاب بنقرة واحدة قبل بدء الحصص وتطبيق قاعدة الحرمان (3 غيابات)',
+    sessionDateLabel: 'تاريخ جلسة التحضير',
+    classesForDay: (day, count) => `حصص يوم ${day} (${count})`,
+    loadingGroups: 'جاري تحميل المجموعات...',
+    noGroups: 'لا توجد مجموعات مسجلة',
+    noTeacher: 'بدون أستاذ',
+    mainHall: 'القاعة الرئيسية',
+    studentCount: (n) => `${n} طالب`,
+    otherGroupsHeader: 'مجموعات أخرى (أيام بديلة):',
+    selectGroupTitle: 'اختر المجموعة من القائمة الجانبية',
+    selectGroupDesc: 'انقر على أي حصة لبدء تحضير طلابها وتسجيل الغيابات بضغطة زر',
+    classroomDefault: 'القاعة الدراسية',
+    teacherPrefix: 'المعلم:',
+    datePrefix: 'تاريخ التحضير:',
+    markAllPresent: 'تحديد الكل حاضر (نقرة واحدة)',
+    groupDetails: 'تفاصيل المجموعة',
+    presentPill: (n) => `🟢 حاضرون: ${n}`,
+    latePill: (n) => `🟠 متأخرون: ${n}`,
+    absentPill: (n) => `🔴 غائبون: ${n}`,
+    excusedPill: (n) => `🟡 معذورون: ${n}`,
+    totalEnrolled: (n) => `إجمالي المسجلين: ${n} طالب`,
+    saveSuccessNotice: 'تم حفظ سجل الحضور والتأخير بنجاح وتحديث إحصائيات الغياب والأهلية للشهادة!',
+    loadingStudents: 'جاري تحميل الطلاب...',
+    noStudents: 'لا يوجد طلاب مسجلون ومؤكدون في هذه المجموعة بعد',
+    noPhone: 'بدون هاتف',
+    priorLatenessTitle: (count, minutes) => `إجمالي التأخيرات السابقة: ${count} مرات (${minutes} دقيقة)`,
+    priorLatenessLabel: (count, minutes) => `⏰ ${count} تأخير (${minutes} د)`,
+    btnPresent: 'حاضر',
+    btnLate: 'متأخر',
+    btnAbsent: 'غائب',
+    btnExcused: 'معذور',
+    lateLabel: 'تأخر:',
+    minShort: 'د',
+    minuteLabel: 'دقيقة',
+    customMinutesTitle: 'أو حدد عدد الدقائق يدوياً',
+    notesPlaceholder: 'ملاحظة سريعة (سبب التأخير أو الغياب)...',
+    saveWarningNote: 'ℹ️ حفظ التحضير يحدث تلقائياً سجل الغياب لكل طالب ويطبق قاعدة الحرمان من الشهادة فور بلوغ 3 غيابات.',
+    saveBtn: 'حفظ سجل حضور الجلسة',
+    savingBtn: 'جاري الحفظ...',
+    saveError: 'حدث خطأ أثناء حفظ الحضور والغياب',
+    recordedByReceptionist: 'موظف الاستقبال',
+  },
+  en: {
+    titleTeacher: 'Attendance & Absence Record for My Groups',
+    titleAdmin: 'Daily Attendance & Absence Tracking',
+    subTeacher: 'Track student attendance and absences across your groups and monitor their academic engagement',
+    subAdmin: 'One-click student attendance logging before sessions start, enforcing the 3-absence disqualification rule',
+    sessionDateLabel: 'Attendance Session Date',
+    classesForDay: (day, count) => `Classes for ${day} (${count})`,
+    loadingGroups: 'Loading groups...',
+    noGroups: 'No groups registered',
+    noTeacher: 'No teacher assigned',
+    mainHall: 'Main Classroom',
+    studentCount: (n) => `${n} student${n === 1 ? '' : 's'}`,
+    otherGroupsHeader: 'Other Groups (Alternate Days):',
+    selectGroupTitle: 'Select a group from the sidebar',
+    selectGroupDesc: 'Click on any class session to begin taking student attendance and logging absences with a single click',
+    classroomDefault: 'Classroom',
+    teacherPrefix: 'Teacher:',
+    datePrefix: 'Session Date:',
+    markAllPresent: 'Mark All Present (One-Click)',
+    groupDetails: 'Group Details',
+    presentPill: (n) => `🟢 Present: ${n}`,
+    latePill: (n) => `🟠 Late: ${n}`,
+    absentPill: (n) => `🔴 Absent: ${n}`,
+    excusedPill: (n) => `🟡 Excused: ${n}`,
+    totalEnrolled: (n) => `Total Enrolled: ${n} student${n === 1 ? '' : 's'}`,
+    saveSuccessNotice: 'Attendance & tardiness records saved successfully! Absence counts and certificate statuses updated.',
+    loadingStudents: 'Loading students...',
+    noStudents: 'No confirmed students enrolled in this group yet',
+    noPhone: 'No phone',
+    priorLatenessTitle: (count, minutes) => `Total prior delays: ${count} times (${minutes} min)`,
+    priorLatenessLabel: (count, minutes) => `⏰ ${count} late (${minutes}m)`,
+    btnPresent: 'Present',
+    btnLate: 'Late',
+    btnAbsent: 'Absent',
+    btnExcused: 'Excused',
+    lateLabel: 'Late by:',
+    minShort: 'm',
+    minuteLabel: 'min',
+    customMinutesTitle: 'Or specify minutes manually',
+    notesPlaceholder: 'Quick note (reason for absence or tardiness)...',
+    saveWarningNote: 'ℹ️ Saving automatically updates student absence records and enforces certificate disqualification upon reaching 3 absences.',
+    saveBtn: 'Save Attendance Record',
+    savingBtn: 'Saving...',
+    saveError: 'An error occurred while saving attendance',
+    recordedByReceptionist: 'Receptionist',
+  },
+  fr: {
+    titleTeacher: 'Registre des présences et absences de mes groupes',
+    titleAdmin: 'Feuille d\'appel et de présence quotidienne',
+    subTeacher: 'Enregistrez la présence et les absences de vos groupes et suivez leur assiduité académique',
+    subAdmin: 'Pointage rapide des présences avant le début des cours et application de la règle d\'exclusion (3 absences)',
+    sessionDateLabel: 'Date de la séance d\'appel',
+    classesForDay: (day, count) => `Séances du ${day} (${count})`,
+    loadingGroups: 'Chargement des groupes...',
+    noGroups: 'Aucun groupe enregistré',
+    noTeacher: 'Sans enseignant',
+    mainHall: 'Salle principale',
+    studentCount: (n) => `${n} étudiant${n > 1 ? 's' : ''}`,
+    otherGroupsHeader: 'Autres groupes (jours alternatifs) :',
+    selectGroupTitle: 'Sélectionnez un groupe dans la liste latérale',
+    selectGroupDesc: 'Cliquez sur une séance pour pointer les présences et enregistrer les absences en un clic',
+    classroomDefault: 'Salle de cours',
+    teacherPrefix: 'Enseignant :',
+    datePrefix: 'Date d\'appel :',
+    markAllPresent: 'Tous présents (en un clic)',
+    groupDetails: 'Détails du groupe',
+    presentPill: (n) => `🟢 Présents : ${n}`,
+    latePill: (n) => `🟠 En retard : ${n}`,
+    absentPill: (n) => `🔴 Absents : ${n}`,
+    excusedPill: (n) => `🟡 Excusés : ${n}`,
+    totalEnrolled: (n) => `Total inscrits : ${n} étudiant${n > 1 ? 's' : ''}`,
+    saveSuccessNotice: 'Présences et retards enregistrés avec succès ! Statistiques d\'absence et certificats mis à jour.',
+    loadingStudents: 'Chargement des étudiants...',
+    noStudents: 'Aucun étudiant confirmé inscrit dans ce groupe pour le moment',
+    noPhone: 'Sans téléphone',
+    priorLatenessTitle: (count, minutes) => `Total des retards précédents : ${count} fois (${minutes} min)`,
+    priorLatenessLabel: (count, minutes) => `⏰ ${count} retards (${minutes}m)`,
+    btnPresent: 'Présent',
+    btnLate: 'En retard',
+    btnAbsent: 'Absent',
+    btnExcused: 'Excusé',
+    lateLabel: 'Retard :',
+    minShort: 'm',
+    minuteLabel: 'min',
+    customMinutesTitle: 'Ou spécifiez les minutes manuellement',
+    notesPlaceholder: 'Note rapide (motif d\'absence ou de retard)...',
+    saveWarningNote: 'ℹ️ L\'enregistrement met à jour automatiquement l\'assiduité et applique l\'exclusion du certificat dès 3 absences.',
+    saveBtn: 'Enregistrer la séance',
+    savingBtn: 'Enregistrement...',
+    saveError: 'Une erreur s\'est produite lors de l\'enregistrement des présences',
+    recordedByReceptionist: 'Réceptionniste',
+  }
+};
+
 export default function AttendanceManager() {
   const { profile, isTeacher } = useAuth();
+  const { language, isRtl } = useLanguage();
+  const tr = ATTENDANCE_I18N[language] || ATTENDANCE_I18N.en;
   const navigate = useNavigate();
 
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
@@ -29,7 +189,7 @@ export default function AttendanceManager() {
   const [enrollments, setEnrollments] = useState([]);
   const [loadingEnrollments, setLoadingEnrollments] = useState(false);
 
-  // Attendance state: { [enrollmentId]: { status: 'present'|'absent'|'excused', notes: '' } }
+  // Attendance state: { [enrollmentId]: { status: 'present'|'absent'|'excused'|'late', late_minutes: number, notes: '' } }
   const [attendanceMap, setAttendanceMap] = useState({});
   const [savingAttendance, setSavingAttendance] = useState(false);
   const [saveSuccessNotice, setSaveSuccessNotice] = useState(false);
@@ -39,7 +199,7 @@ export default function AttendanceManager() {
 
   // Calculate day of week for selected date
   const selectedDayEn = DAY_NAMES_EN[new Date(selectedDate).getDay()];
-  const selectedDayAr = DAYS_KEY_MAP[selectedDayEn] || '';
+  const selectedDayLocalized = DAYS_MAP[language]?.[selectedDayEn] || DAYS_MAP.en[selectedDayEn] || '';
 
   // Load all groups
   async function loadGroups() {
@@ -47,7 +207,7 @@ export default function AttendanceManager() {
     try {
       const { data, error } = await portalClient.database
         .from('course_groups')
-        .select('*, courses(title_ar, level), academy_teachers(full_name)')
+        .select('*, courses(title_ar, title_en, level), academy_teachers(full_name)')
         .in('status', ['open', 'full', 'active'])
         .order('session_time', { ascending: true });
 
@@ -203,7 +363,7 @@ export default function AttendanceManager() {
           ? (parseInt(attendanceMap[e.id]?.late_minutes, 10) || 15) 
           : 0,
         notes: attendanceMap[e.id]?.notes || '',
-        recorded_by: profile?.full_name || 'موظف الاستقبال',
+        recorded_by: profile?.full_name || tr.recordedByReceptionist,
       }));
 
       const { error: insError } = await portalClient.database
@@ -257,7 +417,7 @@ export default function AttendanceManager() {
       setTimeout(() => setSaveSuccessNotice(false), 4000);
 
     } catch (err) {
-      alert(err.message || 'حدث خطأ أثناء حفظ الحضور والغياب');
+      alert(err.message || tr.saveError);
     } finally {
       setSavingAttendance(false);
     }
@@ -270,7 +430,12 @@ export default function AttendanceManager() {
   const excusedCount = Object.values(attendanceMap).filter(v => v.status === 'excused').length;
 
   return (
-    <div style={{ padding: '2rem', direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
+    <div style={{
+      padding: '2rem',
+      direction: isRtl ? 'rtl' : 'ltr',
+      fontFamily: isRtl ? "'Cairo','Segoe UI',sans-serif" : "'Inter',-apple-system,BlinkMacSystemFont,sans-serif",
+      color: 'var(--ink)'
+    }}>
       
       {/* Page Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
@@ -281,12 +446,10 @@ export default function AttendanceManager() {
             </div>
             <div>
               <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
-                {isTeacher ? 'سجل الحضور والغياب لأفواجي التعليمية' : 'تحضير الحضور والغياب اليومي'}
+                {isTeacher ? tr.titleTeacher : tr.titleAdmin}
               </h1>
               <p style={{ margin: '3px 0 0', color: 'var(--ink-muted)', fontSize: '0.88rem' }}>
-                {isTeacher
-                  ? 'تسجيل حضور وغياب طلاب أفواجك الدراسية ومتابعة التزامهم الأكاديمي'
-                  : 'تسجيل حضور وغياب الطلاب بنقرة واحدة قبل بدء الحصص وتطبيق قاعدة الحرمان (3 غيابات)'}
+                {isTeacher ? tr.subTeacher : tr.subAdmin}
               </p>
             </div>
           </div>
@@ -296,7 +459,7 @@ export default function AttendanceManager() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 12, padding: '0.5rem 1rem', boxShadow: 'var(--shadow-sm)' }}>
           <Calendar size={18} color="var(--gold)" />
           <div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--ink-light)', fontWeight: 600 }}>تاريخ جلسة التحضير</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--ink-light)', fontWeight: 600 }}>{tr.sessionDateLabel}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input
                 type="date"
@@ -312,7 +475,7 @@ export default function AttendanceManager() {
                 }}
               />
               <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--gold)' }}>
-                ({selectedDayAr})
+                ({selectedDayLocalized})
               </span>
             </div>
           </div>
@@ -326,19 +489,20 @@ export default function AttendanceManager() {
         <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden', boxShadow: 'var(--shadow-sm)' }}>
           <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', background: 'var(--cream)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <strong style={{ fontSize: '0.9rem', color: 'var(--navy)' }}>
-              حصص يوم {selectedDayAr} ({todayGroups.length})
+              {tr.classesForDay(selectedDayLocalized, todayGroups.length)}
             </strong>
           </div>
 
           <div style={{ maxHeight: '72vh', overflowY: 'auto', padding: '0.75rem' }}>
             {loadingGroups ? (
-              <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--ink-light)', fontSize: '0.85rem' }}>جاري تحميل المجموعات...</div>
+              <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--ink-light)', fontSize: '0.85rem' }}>{tr.loadingGroups}</div>
             ) : todayGroups.length === 0 && otherGroups.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--ink-light)', fontSize: '0.85rem' }}>لا توجد مجموعات مسجلة</div>
+              <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--ink-light)', fontSize: '0.85rem' }}>{tr.noGroups}</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {todayGroups.map(g => {
                   const isPicked = selectedGroup?.id === g.id;
+                  const groupCourseTitle = getCourseTitle(g.courses, language);
                   return (
                     <div
                       key={g.id}
@@ -353,20 +517,20 @@ export default function AttendanceManager() {
                       onMouseLeave={e => { if (!isPicked) e.currentTarget.style.borderColor = 'var(--border)'; }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                        <strong style={{ fontSize: '0.9rem', color: 'var(--navy)' }}>{g.courses?.title_ar}</strong>
+                        <strong style={{ fontSize: '0.9rem', color: 'var(--navy)' }}>{groupCourseTitle}</strong>
                         <span style={{ fontSize: '0.72rem', background: 'var(--cream)', padding: '2px 8px', borderRadius: 6, fontWeight: 700, color: 'var(--navy)' }}>
                           {g.session_time || '09:00'}
                         </span>
                       </div>
                       <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 2 }}>
-                        {g.group_name} • {g.academy_teachers?.full_name || 'بدون أستاذ'}
+                        {g.group_name} • {g.academy_teachers?.full_name || tr.noTeacher}
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, fontSize: '0.72rem' }}>
                         <span style={{ color: 'var(--gold)', fontWeight: 700 }}>
-                          {g.location || 'القاعة الرئيسية'}
+                          {g.location || tr.mainHall}
                         </span>
                         <span style={{ color: 'var(--ink-light)' }}>
-                          {g.enrolled_count || 0} طالب
+                          {tr.studentCount(g.enrolled_count || 0)}
                         </span>
                       </div>
                     </div>
@@ -377,10 +541,11 @@ export default function AttendanceManager() {
                 {otherGroups.length > 0 && (
                   <div style={{ marginTop: 12 }}>
                     <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-light)', marginBottom: 6, padding: '0 4px' }}>
-                      مجموعات أخرى (أيام بديلة):
+                      {tr.otherGroupsHeader}
                     </div>
                     {otherGroups.map(g => {
                       const isPicked = selectedGroup?.id === g.id;
+                      const otherCourseTitle = getCourseTitle(g.courses, language);
                       return (
                         <div
                           key={g.id}
@@ -392,7 +557,7 @@ export default function AttendanceManager() {
                             fontSize: '0.8rem', opacity: isPicked ? 1 : 0.75
                           }}
                         >
-                          <strong>{g.courses?.title_ar}</strong> — {g.group_name}
+                          <strong>{otherCourseTitle}</strong> — {g.group_name}
                         </div>
                       );
                     })}
@@ -408,9 +573,9 @@ export default function AttendanceManager() {
           {!selectedGroup ? (
             <div style={{ textAlign: 'center', padding: '5rem 2rem', color: 'var(--ink-light)' }}>
               <ClipboardCheck size={48} style={{ opacity: 0.3, marginBottom: 12 }} />
-              <h3 style={{ margin: 0, color: 'var(--navy)', fontWeight: 800 }}>اختر المجموعة من القائمة الجانبية</h3>
+              <h3 style={{ margin: 0, color: 'var(--navy)', fontWeight: 800 }}>{tr.selectGroupTitle}</h3>
               <p style={{ margin: '6px 0 0', fontSize: '0.88rem' }}>
-                انقر على أي حصة لبدء تحضير طلابها وتسجيل الغيابات بضغطة زر
+                {tr.selectGroupDesc}
               </p>
             </div>
           ) : (
@@ -421,14 +586,14 @@ export default function AttendanceManager() {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--navy)' }}>
-                        {selectedGroup.courses?.title_ar} — {selectedGroup.group_name}
+                        {getCourseTitle(selectedGroup.courses, language)} — {selectedGroup.group_name}
                       </h2>
                       <span style={{ background: 'var(--white)', border: '1px solid var(--border)', padding: '2px 8px', borderRadius: 6, fontSize: '0.75rem', fontWeight: 700 }}>
-                        {selectedGroup.session_time} • {selectedGroup.location || 'القاعة الدراسية'}
+                        {selectedGroup.session_time} • {selectedGroup.location || tr.classroomDefault}
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: 4 }}>
-                      المعلم: <strong>{selectedGroup.academy_teachers?.full_name || 'بدون أستاذ'}</strong> • تاريخ التحضير: <strong>{selectedDate} ({selectedDayAr})</strong>
+                      {tr.teacherPrefix} <strong>{selectedGroup.academy_teachers?.full_name || tr.noTeacher}</strong> • {tr.datePrefix} <strong>{selectedDate} ({selectedDayLocalized})</strong>
                     </div>
                   </div>
 
@@ -445,20 +610,22 @@ export default function AttendanceManager() {
                         fontFamily: 'inherit', boxShadow: '0 2px 4px rgba(22,163,74,0.2)'
                       }}
                     >
-                      <Sparkles size={15} /> تحديد الكل حاضر (نقرة واحدة)
+                      <Sparkles size={15} /> {tr.markAllPresent}
                     </button>
 
                     <button
                       type="button"
                       onClick={() => navigate(`/portal/courses/${selectedGroup.course_id}/groups/${selectedGroup.id}`)}
                       style={{
+                        display: 'flex', alignItems: 'center', gap: 4,
                         padding: '0.6rem 1rem', borderRadius: 8,
                         background: 'var(--white)', color: 'var(--navy)',
                         border: '1px solid var(--border)', fontSize: '0.82rem',
                         fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit'
                       }}
                     >
-                      تفاصيل المجموعة <ChevronRight size={14} style={{ display: 'inline', marginRight: 4 }} />
+                      <span>{tr.groupDetails}</span>
+                      {isRtl ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
                     </button>
                   </div>
                 </div>
@@ -466,21 +633,21 @@ export default function AttendanceManager() {
                 {/* Counters row */}
                 <div style={{ display: 'flex', gap: 10, marginTop: 12, fontSize: '0.82rem', flexWrap: 'wrap' }}>
                   <span style={{ background: 'rgba(22,163,74,0.1)', color: '#16a34a', padding: '3px 10px', borderRadius: 6, fontWeight: 700 }}>
-                    🟢 حاضرون: {presentCount}
+                    {tr.presentPill(presentCount)}
                   </span>
                   <span style={{ background: 'rgba(234,88,12,0.1)', color: '#ea580c', padding: '3px 10px', borderRadius: 6, fontWeight: 700 }}>
-                    🟠 متأخرون: {lateCount}
+                    {tr.latePill(lateCount)}
                   </span>
                   <span style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', padding: '3px 10px', borderRadius: 6, fontWeight: 700 }}>
-                    🔴 غائبون: {absentCount}
+                    {tr.absentPill(absentCount)}
                   </span>
                   {excusedCount > 0 && (
                     <span style={{ background: 'rgba(217,119,6,0.1)', color: '#d97706', padding: '3px 10px', borderRadius: 6, fontWeight: 700 }}>
-                      🟡 معذورون: {excusedCount}
+                      {tr.excusedPill(excusedCount)}
                     </span>
                   )}
-                  <span style={{ color: 'var(--ink-light)', marginRight: 'auto' }}>
-                    إجمالي المسجلين: {enrollments.length} طالب
+                  <span style={{ color: 'var(--ink-light)', marginInlineStart: 'auto' }}>
+                    {tr.totalEnrolled(enrollments.length)}
                   </span>
                 </div>
               </div>
@@ -488,18 +655,18 @@ export default function AttendanceManager() {
               {/* Success alert banner */}
               {saveSuccessNotice && (
                 <div style={{ background: 'rgba(22,163,74,0.1)', borderBottom: '1px solid rgba(22,163,74,0.3)', padding: '0.75rem 1.5rem', color: '#16a34a', display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.85rem', fontWeight: 700 }}>
-                  <CheckCircle2 size={18} /> تم حفظ سجل الحضور والتأخير بنجاح وتحديث إحصائيات الغياب والأهلية للشهادة!
+                  <CheckCircle2 size={18} /> {tr.saveSuccessNotice}
                 </div>
               )}
 
               {/* Students List */}
               <div style={{ padding: '1rem 1.5rem' }}>
                 {loadingEnrollments ? (
-                  <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--ink-light)' }}>جاري تحميل الطلاب...</div>
+                  <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--ink-light)' }}>{tr.loadingStudents}</div>
                 ) : enrollments.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--ink-light)' }}>
                     <Users size={32} style={{ opacity: 0.3, marginBottom: 8 }} />
-                    <p style={{ margin: 0 }}>لا يوجد طلاب مسجلون ومؤكدون في هذه المجموعة بعد</p>
+                    <p style={{ margin: 0 }}>{tr.noStudents}</p>
                   </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -507,7 +674,7 @@ export default function AttendanceManager() {
                       const curStatus = attendanceMap[e.id]?.status || 'present';
                       const curLateMin = attendanceMap[e.id]?.late_minutes !== undefined ? attendanceMap[e.id]?.late_minutes : 15;
                       const curNotes = attendanceMap[e.id]?.notes || '';
-                      const absenceInfo = getAbsenceStatus(e.absence_count || 0);
+                      const absenceInfo = getAbsenceStatus(e.absence_count || 0, language);
                       const isDisqualified = (e.absence_count || 0) >= ABSENCE_LIMIT;
 
                       return (
@@ -542,14 +709,14 @@ export default function AttendanceManager() {
                                 <span style={{
                                   padding: '2px 7px', borderRadius: 6, fontSize: '0.7rem', fontWeight: 700,
                                   background: 'rgba(234,88,12,0.09)', color: '#ea580c', border: '1px solid rgba(234,88,12,0.25)'
-                                }} title={`إجمالي التأخيرات السابقة: ${e.late_count || 0} مرات (${e.total_late_minutes || 0} دقيقة)`}>
-                                  ⏰ {e.late_count || 0} تأخير ({e.total_late_minutes || 0} د)
+                                }} title={tr.priorLatenessTitle(e.late_count || 0, e.total_late_minutes || 0)}>
+                                  {tr.priorLatenessLabel(e.late_count || 0, e.total_late_minutes || 0)}
                                 </span>
                               )}
                             </div>
 
-                            <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 3, paddingRight: 30, direction: 'ltr', textAlign: 'right' }}>
-                              {e.student_phone || 'بدون هاتف'}
+                            <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 3, paddingInlineStart: 30, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
+                              {e.student_phone || tr.noPhone}
                             </div>
                           </div>
 
@@ -568,7 +735,7 @@ export default function AttendanceManager() {
                                 display: 'flex', alignItems: 'center', gap: 5, fontFamily: 'inherit'
                               }}
                             >
-                              <Check size={14} /> حاضر
+                              <Check size={14} /> {tr.btnPresent}
                             </button>
 
                             {/* Late Button */}
@@ -584,7 +751,7 @@ export default function AttendanceManager() {
                                 display: 'flex', alignItems: 'center', gap: 5, fontFamily: 'inherit'
                               }}
                             >
-                              <Clock size={14} /> متأخر
+                              <Clock size={14} /> {tr.btnLate}
                             </button>
 
                             {/* Absent Button */}
@@ -600,7 +767,7 @@ export default function AttendanceManager() {
                                 display: 'flex', alignItems: 'center', gap: 5, fontFamily: 'inherit'
                               }}
                             >
-                              <X size={14} /> غائب
+                              <X size={14} /> {tr.btnAbsent}
                             </button>
 
                             {/* Excused Button */}
@@ -616,7 +783,7 @@ export default function AttendanceManager() {
                                 display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'inherit'
                               }}
                             >
-                              معذور
+                              {tr.btnExcused}
                             </button>
                           </div>
 
@@ -627,7 +794,7 @@ export default function AttendanceManager() {
                               background: 'rgba(234,88,12,0.08)', border: '1px solid rgba(234,88,12,0.25)',
                               borderRadius: 8, padding: '4px 8px', flexWrap: 'wrap'
                             }}>
-                              <span style={{ fontSize: '0.72rem', color: '#c2410c', fontWeight: 800 }}>تأخر:</span>
+                              <span style={{ fontSize: '0.72rem', color: '#c2410c', fontWeight: 800 }}>{tr.lateLabel}</span>
                               {[10, 15, 20, 30, 45].map(min => (
                                 <button
                                   key={min}
@@ -640,7 +807,7 @@ export default function AttendanceManager() {
                                     fontSize: '0.7rem', fontWeight: 800, cursor: 'pointer'
                                   }}
                                 >
-                                  {min}د
+                                  {min}{tr.minShort}
                                 </button>
                               ))}
                               <input
@@ -654,9 +821,9 @@ export default function AttendanceManager() {
                                   border: '1px solid rgba(234,88,12,0.3)', textAlign: 'center',
                                   fontSize: '0.72rem', fontWeight: 800, color: '#c2410c', background: '#fff'
                                 }}
-                                title="أو حدد عدد الدقائق يدوياً"
+                                title={tr.customMinutesTitle}
                               />
-                              <span style={{ fontSize: '0.7rem', color: '#c2410c' }}>دقيقة</span>
+                              <span style={{ fontSize: '0.7rem', color: '#c2410c' }}>{tr.minuteLabel}</span>
                             </div>
                           )}
 
@@ -664,7 +831,7 @@ export default function AttendanceManager() {
                           <div style={{ flex: '1 1 180px' }}>
                             <input
                               type="text"
-                              placeholder="ملاحظة سريعة (سبب التأخير أو الغياب)..."
+                              placeholder={tr.notesPlaceholder}
                               value={curNotes}
                               onChange={ev => setStudentNote(e.id, ev.target.value)}
                               style={{
@@ -684,9 +851,9 @@ export default function AttendanceManager() {
 
                 {/* Save Bar */}
                 {enrollments.length > 0 && (
-                  <div style={{ marginTop: '1.75rem', borderTop: '1px solid var(--border)', paddingTop: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ marginTop: '1.75rem', borderTop: '1px solid var(--border)', paddingTop: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                     <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-                      ℹ️ حفظ التحضير يحدث تلقائياً سجل الغياب لكل طالب ويطبق قاعدة الحرمان من الشهادة فور بلوغ 3 غيابات.
+                      {tr.saveWarningNote}
                     </div>
 
                     <button
@@ -702,7 +869,7 @@ export default function AttendanceManager() {
                       }}
                     >
                       <Save size={18} color="var(--gold)" />
-                      {savingAttendance ? 'جاري الحفظ...' : 'حفظ سجل حضور الجلسة'}
+                      {savingAttendance ? tr.savingBtn : tr.saveBtn}
                     </button>
                   </div>
                 )}
