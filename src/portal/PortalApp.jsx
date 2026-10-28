@@ -109,30 +109,38 @@ export default function PortalApp() {
 
             {/* Stage 3: Core ERP Modules */}
             <Route path="teachers" element={
-              <RequireAuth roles={['admin', 'receptionist']}>
+              <RequireAuth roles={['admin', 'academic_director']}>
                 <TeacherList />
               </RequireAuth>
             } />
             <Route path="teachers/add" element={
-              <RequireAuth roles={['admin']}>
+              <RequireAuth roles={['admin', 'academic_director', 'receptionist']}>
                 <AddTeacher />
               </RequireAuth>
             } />
-            <Route path="teachers/:id" element={<TeacherProfile />} />
+            <Route path="teachers/:id" element={
+              <RequireAuth roles={['admin', 'academic_director', 'teacher', 'receptionist']}>
+                <TeacherProfile />
+              </RequireAuth>
+            } />
 
             <Route path="finance" element={
-              <RequireAuth roles={['admin', 'receptionist']}>
+              <RequireAuth roles={['admin', 'accountant']}>
                 <FinanceOverview />
               </RequireAuth>
             } />
 
             <Route path="scheduling" element={
-              <RequireAuth roles={['admin', 'teacher', 'receptionist']}>
+              <RequireAuth roles={['admin', 'academic_director', 'teacher', 'receptionist']}>
                 <ScheduleManager />
               </RequireAuth>
             } />
 
-            <Route path="virtual-rooms" element={<VirtualRooms />} />
+            <Route path="virtual-rooms" element={
+              <RequireAuth roles={['admin', 'academic_director', 'teacher']}>
+                <VirtualRooms />
+              </RequireAuth>
+            } />
 
             {/* Staff & User Management */}
             <Route path="users" element={

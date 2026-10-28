@@ -14,10 +14,10 @@ const NAV_ITEMS = [
   { to: '/portal/students', icon: Users, key: 'students', label: 'إدارة الطلاب', labelEn: 'Students', labelFr: 'Gestion des étudiants', roles: ['admin', 'academic_director', 'receptionist'] },
   { to: '/portal/placement', icon: ClipboardList, key: 'placement', label: 'اختبارات القبول', labelEn: 'Placement Exams', labelFr: 'Tests de niveau', roles: ['admin', 'academic_director', 'receptionist'] },
   { to: '/portal/courses', icon: BookMarked, key: 'courses', label: 'إدارة الكورسات', labelEn: 'Courses & Groups', labelFr: 'Cours & Groupes', roles: ['admin', 'academic_director', 'receptionist'] },
-  { to: '/portal/teachers', icon: GraduationCap, key: 'teachers', label: 'إدارة المعلمين', labelEn: 'Teachers', labelFr: 'Enseignants', roles: ['admin', 'academic_director', 'receptionist'] },
-  { to: '/portal/finance', icon: DollarSign, key: 'finance', label: 'إدارة الماليات', labelEn: 'Finance', labelFr: 'Finances', roles: ['admin', 'receptionist', 'accountant'] },
-  { to: '/portal/scheduling', icon: Calendar, key: 'scheduling', label: 'الجدول والحصص', labelEn: 'Scheduling', labelFr: 'Planning', roles: ['admin', 'academic_director', 'teacher'] },
-  { to: '/portal/virtual-rooms', icon: BookOpen, key: 'virtual_rooms', label: 'الغرف الافتراضية', labelEn: 'Virtual Rooms', labelFr: 'Salles virtuelles', roles: ['admin', 'academic_director', 'teacher', 'receptionist'] },
+  { to: '/portal/teachers', icon: GraduationCap, key: 'teachers', label: 'إدارة المعلمين', labelEn: 'Teachers', labelFr: 'Enseignants', roles: ['admin', 'academic_director'] },
+  { to: '/portal/finance', icon: DollarSign, key: 'finance', label: 'إدارة الماليات', labelEn: 'Finance', labelFr: 'Finances', roles: ['admin', 'accountant'] },
+  { to: '/portal/scheduling', icon: Calendar, key: 'scheduling', label: 'الجدول والحصص', labelEn: 'Scheduling', labelFr: 'Planning', roles: ['admin', 'academic_director', 'teacher', 'receptionist'] },
+  { to: '/portal/virtual-rooms', icon: BookOpen, key: 'virtual_rooms', label: 'الغرف الافتراضية', labelEn: 'Virtual Rooms', labelFr: 'Salles virtuelles', roles: ['admin', 'academic_director', 'teacher'] },
   { to: '/portal/users', icon: Shield, key: 'users', label: 'المستخدمون والصلاحيات', labelEn: 'Users & Roles', labelFr: 'Utilisateurs & Rôles', roles: ['admin'] },
 ];
 

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { portalClient } from '../../lib/portalClient';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { Users, GraduationCap, DollarSign, ClipboardList, TrendingUp, CheckCircle, AlertCircle, Clock, Plus, UserPlus, BookOpen, Search } from 'lucide-react';
 
 function StatCard({ icon: Icon, label, value, sub, color = '#c4952a', trend, isRtl, language }) {
@@ -47,6 +48,10 @@ function StatCard({ icon: Icon, label, value, sub, color = '#c4952a', trend, isR
 export default function DashboardOverview() {
   const navigate = useNavigate();
   const { language, isRtl } = useLanguage();
+  const { profile, role, isAdmin, isReceptionist } = useAuth();
+  const effectiveRole = role || profile?.role || 'receptionist';
+  const isRecep = isReceptionist || effectiveRole === 'receptionist';
+
   const [stats, setStats] = useState({ students: 0, teachers: 0, exams: 0, payments: 0 });
   const [recentExams, setRecentExams] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -54,17 +59,18 @@ export default function DashboardOverview() {
   useEffect(() => {
     async function load() {
       try {
+        const fetchPayments = !isRecep;
         const [studRes, teachRes, examRes, payRes, recentExamRes] = await Promise.all([
           portalClient.database.from('academy_students').select('id', { count: 'exact', head: true }),
           portalClient.database.from('academy_teachers').select('id', { count: 'exact', head: true }),
           portalClient.database.from('placement_exams').select('id', { count: 'exact', head: true }).eq('is_completed', true),
-          portalClient.database.from('academy_payments').select('amount_paid'),
+          fetchPayments ? portalClient.database.from('academy_payments').select('amount_paid') : Promise.resolve({ data: [] }),
           portalClient.database.from('placement_exams')
             .select('student_name, subject_language, final_level, score, total_questions, created_at, is_completed')
             .order('created_at', { ascending: false })
             .limit(5),
         ]);
-        const totalPaid = (payRes.data || []).reduce((s, r) => s + Number(r.amount_paid || 0), 0);
+        const totalPaid = (payRes?.data || []).reduce((s, r) => s + Number(r.amount_paid || 0), 0);
         setStats({
           students: studRes.count || 0,
           teachers: teachRes.count || 0,
@@ -79,7 +85,7 @@ export default function DashboardOverview() {
       }
     }
     load();
-  }, []);
+  }, [isRecep]);
 
   const LANG_MAP = {
     english: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
@@ -131,18 +137,20 @@ export default function DashboardOverview() {
             {language === 'en' ? '+ Course' : language === 'fr' ? '+ Cours' : '+ إنشاء كورس'}
           </button>
 
-          <button
-            onClick={() => navigate('/portal/teachers/add')}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              padding: '0.65rem 1.15rem', background: 'var(--white)', color: 'var(--ink)',
-              border: '1px solid var(--border)', borderRadius: 10, fontWeight: 700, fontSize: '0.85rem',
-              cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'var(--shadow-sm)',
-            }}
-          >
-            <Plus size={16} />
-            {language === 'en' ? '+ Teacher' : language === 'fr' ? '+ Enseignant' : '+ إضافة معلم'}
-          </button>
+          {(isAdmin || isRecep || effectiveRole === 'admin' || effectiveRole === 'academic_director' || effectiveRole === 'receptionist') && (
+            <button
+              onClick={() => navigate('/portal/teachers/add')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                padding: '0.65rem 1.15rem', background: 'var(--white)', color: 'var(--ink)',
+                border: '1px solid var(--border)', borderRadius: 10, fontWeight: 700, fontSize: '0.85rem',
+                cursor: 'pointer', fontFamily: 'inherit', boxShadow: 'var(--shadow-sm)',
+              }}
+            >
+              <GraduationCap size={16} />
+              {language === 'en' ? '+ Teacher' : language === 'fr' ? '+ Enseignant' : '+ إضافة معلم'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -182,15 +190,17 @@ export default function DashboardOverview() {
             isRtl={isRtl}
             language={language}
           />
-          <StatCard
-            icon={DollarSign}
-            label={language === 'en' ? 'Total Revenue' : language === 'fr' ? 'Revenu Total' : 'إجمالي المحصلات'}
-            value={`${stats.payments.toLocaleString(language === 'ar' ? 'ar-DZ' : 'fr-FR')} ${currencyText}`}
-            sub={language === 'en' ? 'Recorded payments' : language === 'fr' ? 'Paiements enregistrés' : 'المدفوعات المسجلة'}
-            color="#a78bfa"
-            isRtl={isRtl}
-            language={language}
-          />
+          {!isRecep && (
+            <StatCard
+              icon={DollarSign}
+              label={language === 'en' ? 'Total Revenue' : language === 'fr' ? 'Revenu Total' : 'إجمالي المحصلات'}
+              value={`${stats.payments.toLocaleString(language === 'ar' ? 'ar-DZ' : 'fr-FR')} ${currencyText}`}
+              sub={language === 'en' ? 'Recorded payments' : language === 'fr' ? 'Paiements enregistrés' : 'المدفوعات المسجلة'}
+              color="#a78bfa"
+              isRtl={isRtl}
+              language={language}
+            />
+          )}
         </div>
       )}
 

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { portalClient } from '../../../lib/portalClient';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 import {
   ArrowRight, ArrowLeft, Save, User, Loader2, CheckCircle2,
   Upload, Image, FileText, Trash2, Eye, Award, FileCheck, X,
@@ -35,7 +36,17 @@ const TEXT = {
   pageTitle: { ar: 'إضافة أستاذ جديد', en: 'Add New Teacher', fr: 'Ajouter un nouvel enseignant' },
   pageSubtitle: { ar: 'إدخال بيانات الأستاذ الشخصية والأكاديمية وإرفاق الوثائق الرسمية', en: 'Enter instructor details and upload official documents', fr: "Saisir les détails de l'enseignant et joindre les documents" },
   sectionPersonal: { ar: 'البيانات الشخصية والمهنية', en: 'Personal & Professional Info', fr: 'Informations personnelles et professionnelles' },
-  sectionDocuments: { ar: 'الوثائق الرسمية والمستندات (إلزامية)', en: 'Official Documents (Required)', fr: 'Documents officiels (Requis)' },
+  sectionDocuments: { ar: 'الوثائق الرسمية والمستندات (اختيارية)', en: 'Official Documents (Optional)', fr: 'Documents officiels (Optionnel)' },
+  sectionDocumentsDesc: {
+    ar: 'يمكن إرفاق الوثائق الرسمية الآن أو إضافتها لاحقاً من الملف الشخصي للأستاذ.',
+    en: 'Documents can be uploaded now or added later from the teacher profile.',
+    fr: 'Les documents peuvent être téléversés maintenant ou ajoutés plus tard depuis le profil de l’enseignant.'
+  },
+  fileSizeLimit: {
+    ar: 'JPG, PNG, WebP أو PDF (أقصى 10MB)',
+    en: 'JPG, PNG, WebP or PDF (Max 10MB)',
+    fr: 'JPG, PNG, WebP ou PDF (Max 10 Mo)'
+  },
   fullName: { ar: 'الاسم الكامل *', en: 'Full Name *', fr: 'Nom complet *' },
   fullNamePlaceholder: { ar: 'أدخل اسم الأستاذ الثلاثي', en: 'Enter instructor full name', fr: "Saisir le nom complet de l'enseignant" },
   phone: { ar: 'رقم الهاتف *', en: 'Phone Number *', fr: 'Numéro de téléphone *' },
@@ -45,10 +56,10 @@ const TEXT = {
   teacherStatus: { ar: 'حالة الأستاذ', en: 'Teacher Status', fr: "Statut de l'enseignant" },
   customSpecPlaceholder: { ar: 'اكتب التخصص المحدد هنا...', en: 'Type custom specialization...', fr: 'Saisir la spécialité personnalisée...' },
 
-  idCardTitle: { ar: 'بطاقة الهوية الوطنية أو جواز السفر *', en: 'National ID Card or Passport *', fr: "Carte d'identité ou Passeport *" },
-  idCardDesc: { ar: 'يرجى إرفاق صورة واضحة لبطاقة الهوية أو ملف PDF', en: 'Attach a clear photo of ID or PDF file', fr: "Joindre une photo claire de la pièce d'identité ou un PDF" },
-  certTitle: { ar: 'الشهادة الحاصل عليها / المؤهل العلمي *', en: 'Degree / Academic Certificate *', fr: 'Diplôme ou Certificat académique *' },
-  certDesc: { ar: 'يرجى إرفاق صورة الشهادة الجامعية أو الماستر أو المؤهل المهني', en: 'Attach diploma, degree, or professional certificate', fr: 'Joindre le diplôme universitaire ou le certificat' },
+  idCardTitle: { ar: 'بطاقة الهوية الوطنية أو جواز السفر', en: 'National ID Card or Passport', fr: "Carte d'identité ou Passeport" },
+  idCardDesc: { ar: 'يرجى إرفاق صورة واضحة لبطاقة الهوية أو ملف PDF (اختياري)', en: 'Attach a clear photo of ID or PDF file (Optional)', fr: "Joindre une photo claire de la pièce d'identité ou un PDF (Optionnel)" },
+  certTitle: { ar: 'الشهادة الحاصل عليها / المؤهل العلمي', en: 'Degree / Academic Certificate', fr: 'Diplôme ou Certificat académique' },
+  certDesc: { ar: 'يرجى إرفاق صورة الشهادة الجامعية أو الماستر أو المؤهل المهني (اختياري)', en: 'Attach diploma, degree, or professional certificate (Optional)', fr: 'Joindre le diplôme universitaire ou le certificat (Optionnel)' },
 
   statusActive: { ar: 'نشط', en: 'Active', fr: 'Actif' },
   statusInactive: { ar: 'غير نشط', en: 'Inactive', fr: 'Inactif' },
@@ -56,7 +67,7 @@ const TEXT = {
   valRequired: { ar: 'الاسم الكامل ورقم الهاتف مطلوبان.', en: 'Full name and phone number are required.', fr: 'Le nom complet et le numéro de téléphone sont obligatoires.' },
   valIdCardRequired: { ar: 'يرجى إرفاق بطاقة الهوية الخاصة بالأستاذ.', en: 'Teacher ID card is required.', fr: "La pièce d'identité de l'enseignant est obligatoire." },
   valCertRequired: { ar: 'يرجى إرفاق الشهادة الحاصل عليها الأستاذ.', en: 'Teacher certificate/degree is required.', fr: "Le diplôme de l'enseignant est obligatoire." },
-  saveSuccess: { ar: 'تم تسجيل الأستاذ ورفع مستنداته بنجاح!', en: 'Teacher registered with documents successfully!', fr: 'Enseignant enregistré avec succès !' },
+  saveSuccess: { ar: 'تم تسجيل بيانات الأستاذ بنجاح!', en: 'Teacher registered successfully!', fr: 'Enseignant enregistré avec succès !' },
   saveError: { ar: 'حدث خطأ أثناء حفظ بيانات الأستاذ.', en: 'An error occurred while saving teacher data.', fr: "Une erreur est survenue lors de l'enregistrement de l'enseignant." },
   
   saveAndContract: { ar: 'حفظ وإصدار عقد العمل فوراً للتوقيع', en: 'Save & Issue Employment Contract Now', fr: 'Enregistrer et Établir le Contrat' },
@@ -68,6 +79,9 @@ const TEXT = {
 export default function AddTeacher() {
   const navigate = useNavigate();
   const { language, isRtl } = useLanguage();
+  const { profile, role, isReceptionist } = useAuth();
+  const effectiveRole = role || profile?.role;
+  const isRecep = isReceptionist || effectiveRole === 'receptionist';
   const lang = language || 'ar';
   const t = (k) => TEXT[k]?.[lang] || TEXT[k]?.ar || '';
 
@@ -113,16 +127,6 @@ export default function AddTeacher() {
       showToast(t('valRequired'), 'warning');
       return;
     }
-    if (!idCardFile) {
-      setError(t('valIdCardRequired'));
-      showToast(t('valIdCardRequired'), 'warning');
-      return;
-    }
-    if (!certFile) {
-      setError(t('valCertRequired'));
-      showToast(t('valCertRequired'), 'warning');
-      return;
-    }
 
     setSaving(true);
     setError('');
@@ -131,10 +135,10 @@ export default function AddTeacher() {
         ? (customSpec.trim() || 'General')
         : form.specialization;
 
-      // 1. Upload both documents to 'teacher-documents' bucket
+      // 1. Upload documents if provided to 'teacher-documents' bucket
       const [idUpload, certUpload] = await Promise.all([
-        uploadTeacherDocument(idCardFile, 'id_card', form.phone.trim() || form.full_name.trim()),
-        uploadTeacherDocument(certFile, 'certificate', form.phone.trim() || form.full_name.trim()),
+        idCardFile ? uploadTeacherDocument(idCardFile, 'id_card', form.phone.trim() || form.full_name.trim()) : Promise.resolve({ url: null, key: null }),
+        certFile ? uploadTeacherDocument(certFile, 'certificate', form.phone.trim() || form.full_name.trim()) : Promise.resolve({ url: null, key: null }),
       ]);
 
       // 2. Build teacher payload
@@ -145,10 +149,10 @@ export default function AddTeacher() {
         specialization: finalSpecialization,
         hourly_rate: form.hourly_rate ? parseFloat(form.hourly_rate) : 0,
         status: form.status,
-        id_card_url: idUpload.url || null,
-        id_card_key: idUpload.key || null,
-        certificate_url: certUpload.url || null,
-        certificate_key: certUpload.key || null,
+        id_card_url: idUpload?.url || null,
+        id_card_key: idUpload?.key || null,
+        certificate_url: certUpload?.url || null,
+        certificate_key: certUpload?.key || null,
       };
 
       const { data, error: err } = await portalClient.database
@@ -187,7 +191,7 @@ export default function AddTeacher() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: '2rem' }}>
         <button
-          onClick={() => navigate('/portal/teachers')}
+          onClick={() => (isRecep ? navigate('/portal/dashboard') : (window.history.length > 1 ? navigate(-1) : navigate('/portal/teachers')))}
           style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 8, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--navy)', flexShrink: 0 }}
         >
           <BackIcon size={16} />
@@ -261,7 +265,7 @@ export default function AddTeacher() {
             <FileCheck size={18} color="var(--gold)" /> {t('sectionDocuments')}
           </h3>
           <p style={{ margin: '0 0 1.5rem', color: 'var(--ink-muted)', fontSize: '0.82rem' }}>
-            {lang === 'en' ? 'Both documents are required to complete the instructor registration.' : 'إرفاق بطاقة الهوية والشهادة إلزامي لإتمام تسجيل الأستاذ في النظام.'}
+            {t('sectionDocumentsDesc')}
           </p>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
@@ -340,7 +344,7 @@ export default function AddTeacher() {
                   <strong style={{ fontSize: '0.85rem', color: 'var(--navy)', marginBottom: 2 }}>
                     {lang === 'en' ? 'Choose ID Card File' : 'انقر لاختيار بطاقة الهوية'}
                   </strong>
-                  <span style={{ fontSize: '0.73rem', color: 'var(--ink-muted)' }}>JPG, PNG, WebP أو PDF (أقصى 10MB)</span>
+                  <span style={{ fontSize: '0.73rem', color: 'var(--ink-muted)' }}>{t('fileSizeLimit')}</span>
                   <input
                     id="teacher-idcard-input"
                     type="file"
@@ -435,7 +439,7 @@ export default function AddTeacher() {
                   <strong style={{ fontSize: '0.85rem', color: 'var(--navy)', marginBottom: 2 }}>
                     {lang === 'en' ? 'Choose Certificate File' : 'انقر لاختيار الشهادة الأكاديمية'}
                   </strong>
-                  <span style={{ fontSize: '0.73rem', color: 'var(--ink-muted)' }}>JPG, PNG, WebP أو PDF (أقصى 10MB)</span>
+                  <span style={{ fontSize: '0.73rem', color: 'var(--ink-muted)' }}>{t('fileSizeLimit')}</span>
                   <input
                     id="teacher-cert-input"
                     type="file"
@@ -514,7 +518,7 @@ export default function AddTeacher() {
 
           <button
             type="button"
-            onClick={() => navigate('/portal/teachers')}
+            onClick={() => (isRecep ? navigate('/portal/dashboard') : (window.history.length > 1 ? navigate(-1) : navigate('/portal/teachers')))}
             style={{
               padding: '0.8rem 1.5rem', background: 'var(--white)',
               border: '1px solid var(--border)', borderRadius: 10,
@@ -581,13 +585,13 @@ export default function AddTeacher() {
               </button>
 
               <button
-                onClick={() => navigate('/portal/teachers')}
+                onClick={() => (isRecep ? navigate('/portal/dashboard') : navigate('/portal/teachers'))}
                 style={{
                   padding: '0.65rem 1rem', background: 'transparent', border: 'none',
                   color: '#64748b', fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'inherit'
                 }}
               >
-                {isRtl ? 'العودة لقائمة الأساتذة' : 'Back to Teachers Directory'}
+                {isRecep ? (isRtl ? 'العودة للوحة التحكم' : 'Back to Dashboard') : (isRtl ? 'العودة لقائمة الأساتذة' : 'Back to Teachers Directory')}
               </button>
             </div>
           </div>

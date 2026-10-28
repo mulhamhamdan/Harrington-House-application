@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { Search, User, BookOpen, GraduationCap, FileCheck, X, ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import { portalClient } from '../../lib/portalClient';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { getSpecializationLabel } from '../constants/teacherSpecializations';
 
 const TEXT = {
-  placeholder: { ar: 'ابحث عن طالب، كورس، معلم، أو نتيجة اختبا الجاهزية... (Esc للإغلاق)', en: 'Search for student, course, teacher, or placement exam... (Esc to close)', fr: 'Rechercher un étudiant, cours, enseignant ou résultat... (Esc pour fermer)' },
+  placeholder: { ar: 'ابحث عن طالب، كورس، معلم، أو نتيجة اختبار الجاهزية... (Esc للإغلاق)', en: 'Search for student, course, teacher, or placement exam... (Esc to close)', fr: 'Rechercher un étudiant, cours, enseignant ou résultat... (Esc pour fermer)' },
+  placeholderRecep: { ar: 'ابحث عن طالب، كورس، أو نتيجة اختبار الجاهزية... (Esc للإغلاق)', en: 'Search for student, course, or placement exam... (Esc to close)', fr: 'Rechercher un étudiant, cours ou résultat... (Esc pour fermer)' },
   noResults: { ar: 'لم يتم العثور على نتائج مطابقة لـ', en: 'No matching results found for', fr: 'Aucun résultat trouvé pour' },
   students: { ar: 'الطلاب', en: 'Students', fr: 'Étudiants' },
   courses: { ar: 'الكورسات الأكاديمية', en: 'Courses', fr: 'Cours' },
@@ -18,6 +20,9 @@ const TEXT = {
 export default function GlobalSearchModal({ isOpen, onClose }) {
   const navigate = useNavigate();
   const { language, isRtl } = useLanguage();
+  const { profile, role, isReceptionist } = useAuth();
+  const effectiveRole = role || profile?.role;
+  const isRecep = isReceptionist || effectiveRole === 'receptionist';
   const lang = language || 'ar';
   const t = (k) => TEXT[k]?.[lang] || TEXT[k]?.ar || '';
 
@@ -55,7 +60,9 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
         const [stRes, crRes, tcRes, plRes] = await Promise.all([
           portalClient.database.from('academy_students').select('id, full_name, phone, target_language, status').or(`full_name.ilike.%${q}%,phone.ilike.%${q}%,email.ilike.%${q}%`).limit(4),
           portalClient.database.from('academy_courses').select('id, title_ar, title_en, title_fr, status, price').or(`title_ar.ilike.%${q}%,title_en.ilike.%${q}%,title_fr.ilike.%${q}%`).limit(4),
-          portalClient.database.from('academy_teachers').select('id, full_name, phone, specialization, status').or(`full_name.ilike.%${q}%,phone.ilike.%${q}%`).limit(4),
+          isRecep
+            ? Promise.resolve({ data: [] })
+            : portalClient.database.from('academy_teachers').select('id, full_name, phone, specialization, status').or(`full_name.ilike.%${q}%,phone.ilike.%${q}%`).limit(4),
           portalClient.database.from('placement_test_results').select('id, full_name, phone, target_language, recommended_level').or(`full_name.ilike.%${q}%,phone.ilike.%${q}%`).limit(4),
         ]);
 
@@ -73,7 +80,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, isRecep]);
 
   if (!isOpen) return null;
 
@@ -137,7 +144,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
             type="text"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder={t('placeholder')}
+            placeholder={isRecep ? t('placeholderRecep') : t('placeholder')}
             style={{
               flex: 1,
               border: 'none',

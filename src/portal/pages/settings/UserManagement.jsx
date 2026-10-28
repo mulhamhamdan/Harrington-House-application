@@ -40,9 +40,9 @@ export const ROLE_CONFIG = {
     color: '#3b82f6',
     bg: 'rgba(59,130,246,0.12)',
     icon: Briefcase,
-    descAr: 'تسجيل الطلاب، استلام الرسوم، إصدار الفواتير، بدون صلاحية لحذف السجلات أو رؤية الأجور',
-    descEn: 'Enroll students, collect tuition, issue receipts; restricted from deleting or viewing salaries',
-    descFr: 'Inscriptions, encaissements, reçus ; accès restreint à la suppression et salaires'
+    descAr: 'تسجيل وإدارة الطلاب، الكورسات والمجموعات، الجداول والحصص، الحضور والغياب، واختبارات القبول (بدون ماليات أو إدارة الأساتذة)',
+    descEn: 'Students, courses & groups, scheduling, attendance, and placement exams (restricted from finances and faculty management)',
+    descFr: 'Étudiants, cours & groupes, plannings, présences et tests de niveau (accès restreint aux finances et enseignants)'
   },
   teacher: {
     labelAr: 'أستاذ محاضر (Teacher)',

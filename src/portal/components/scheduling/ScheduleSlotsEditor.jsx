@@ -10,14 +10,14 @@ import {
 } from 'lucide-react';
 
 const DURATION_OPTIONS = [
-  { value: 0.75, label: '45 دقيقة' },
-  { value: 1.0,  label: 'ساعة واحدة (1:00)' },
-  { value: 1.25, label: 'ساعة و15 دقيقة (1:15)' },
-  { value: 1.5,  label: 'ساعة ونصف (1:30)' },
-  { value: 1.75, label: 'ساعة و45 دقيقة (1:45)' },
-  { value: 2.0,  label: 'ساعتان (2:00)' },
-  { value: 2.5,  label: 'ساعتان ونصف (2:30)' },
-  { value: 3.0,  label: '3 ساعات (3:00)' },
+  { value: 0.75, label: { ar: '45 دقيقة', en: '45 mins', fr: '45 minutes' } },
+  { value: 1.0,  label: { ar: 'ساعة واحدة (1:00)', en: '1 hour (1:00)', fr: '1 heure (1:00)' } },
+  { value: 1.25, label: { ar: 'ساعة و15 دقيقة (1:15)', en: '1h 15m (1:15)', fr: '1h 15m (1:15)' } },
+  { value: 1.5,  label: { ar: 'ساعة ونصف (1:30)', en: '1.5 hours (1:30)', fr: '1 heure et demie (1:30)' } },
+  { value: 1.75, label: { ar: 'ساعة و45 دقيقة (1:45)', en: '1h 45m (1:45)', fr: '1h 45m (1:45)' } },
+  { value: 2.0,  label: { ar: 'ساعتان (2:00)', en: '2 hours (2:00)', fr: '2 heures (2:00)' } },
+  { value: 2.5,  label: { ar: 'ساعتان ونصف (2:30)', en: '2.5 hours (2:30)', fr: '2 heures et demie (2:30)' } },
+  { value: 3.0,  label: { ar: '3 ساعات (3:00)', en: '3 hours (3:00)', fr: '3 heures (3:00)' } },
 ];
 
 export default function ScheduleSlotsEditor({
@@ -191,7 +191,11 @@ export default function ScheduleSlotsEditor({
           display: 'block', fontSize: '0.78rem', fontWeight: 700,
           color: 'var(--ink-muted)', marginBottom: 6
         }}>
-          أيام الأسبوع (اختر الأيام لتخصيص توقيت كل حصة):
+          {lang === 'en'
+            ? 'Days of the week (select days to customize session timing):'
+            : lang === 'fr'
+              ? 'Jours de la semaine (sélectionnez les jours pour personnaliser les horaires) :'
+              : 'أيام الأسبوع (اختر الأيام لتخصيص توقيت كل حصة):'}
         </label>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {ALL_DAYS.map(dayKey => {
@@ -235,11 +239,19 @@ export default function ScheduleSlotsEditor({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
             <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)' }}>
-              توقيت الحصص لكل يوم ({slots.length} أيام مختارة):
+              {lang === 'en'
+                ? `Session timing per day (${slots.length} ${slots.length === 1 ? 'day' : 'days'} selected):`
+                : lang === 'fr'
+                  ? `Horaires des séances par jour (${slots.length} ${slots.length === 1 ? 'jour' : 'jours'} sélectionnés) :`
+                  : `توقيت الحصص لكل يوم (${slots.length} أيام مختارة):`}
             </span>
             {slots.length > 1 && (
               <span style={{ fontSize: '0.72rem', color: 'var(--ink-light)' }}>
-                💡 يمكنك وضع وقت مختلف لكل يوم أو الضغط على "تطبيق على الكل"
+                {lang === 'en'
+                  ? '💡 You can set a different time for each day or click "Apply to All"'
+                  : lang === 'fr'
+                    ? '💡 Vous pouvez définir un horaire différent pour chaque jour ou cliquer sur "Appliquer à tous"'
+                    : '💡 يمكنك وضع وقت مختلف لكل يوم أو الضغط على "تطبيق على الكل"'}
               </span>
             )}
           </div>
@@ -288,7 +300,7 @@ export default function ScheduleSlotsEditor({
                         fontWeight: 700, background: 'rgba(239,68,68,0.12)', color: '#dc2626',
                         border: '1px solid rgba(239,68,68,0.25)'
                       }}>
-                        <AlertTriangle size={12} /> تعارض في الوقت
+                        <AlertTriangle size={12} /> {lang === 'en' ? 'Time Conflict' : lang === 'fr' ? 'Conflit d’horaire' : 'تعارض في الوقت'}
                       </span>
                     ) : (
                       <span style={{
@@ -296,7 +308,7 @@ export default function ScheduleSlotsEditor({
                         padding: '2px 8px', borderRadius: 100, fontSize: '0.72rem',
                         fontWeight: 700, background: 'rgba(22,163,74,0.1)', color: '#16a34a'
                       }}>
-                        <CheckCircle2 size={12} /> الوقت متاح
+                        <CheckCircle2 size={12} /> {lang === 'en' ? 'Time Available' : lang === 'fr' ? 'Créneau disponible' : 'الوقت متاح'}
                       </span>
                     )}
                   </div>
@@ -307,7 +319,7 @@ export default function ScheduleSlotsEditor({
                       <button
                         type="button"
                         onClick={() => handleApplyToAll(index)}
-                        title="تطبيق هذا التوقيت على جميع الأيام المحددة"
+                        title={lang === 'en' ? 'Apply this schedule to all selected days' : lang === 'fr' ? 'Appliquer cet horaire à tous les jours sélectionnés' : 'تطبيق هذا التوقيت على جميع الأيام المحددة'}
                         style={{
                           display: 'inline-flex', alignItems: 'center', gap: 4,
                           background: 'none', border: '1px dashed var(--border)',
@@ -316,13 +328,13 @@ export default function ScheduleSlotsEditor({
                           fontWeight: 600
                         }}
                       >
-                        <Copy size={11} color="var(--gold)" /> تطبيق على الكل
+                        <Copy size={11} color="var(--gold)" /> {lang === 'en' ? 'Apply to All' : lang === 'fr' ? 'Appliquer à tous' : 'تطبيق على الكل'}
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => handleRemoveSlot(index)}
-                      title="إزالة هذا اليوم"
+                      title={lang === 'en' ? 'Remove this day' : lang === 'fr' ? 'Supprimer ce jour' : 'إزالة هذا اليوم'}
                       style={{
                         background: 'none', border: 'none',
                         color: 'var(--ink-light)', cursor: 'pointer',
@@ -346,7 +358,7 @@ export default function ScheduleSlotsEditor({
                   {/* Start Time */}
                   <div>
                     <label style={{ display: 'block', fontSize: '0.7rem', color: 'var(--ink-muted)', marginBottom: 3, fontWeight: 600 }}>
-                      وقت البدء
+                      {lang === 'en' ? 'Start Time' : lang === 'fr' ? 'Heure de début' : 'وقت البدء'}
                     </label>
                     <div style={{ position: 'relative' }}>
                       <input
@@ -367,7 +379,7 @@ export default function ScheduleSlotsEditor({
                   {/* Duration */}
                   <div>
                     <label style={{ display: 'block', fontSize: '0.7rem', color: 'var(--ink-muted)', marginBottom: 3, fontWeight: 600 }}>
-                      مدة الحصة
+                      {lang === 'en' ? 'Duration' : lang === 'fr' ? 'Durée' : 'مدة الحصة'}
                     </label>
                     <select
                       value={slot.duration_hours || defaultDuration || 1.5}
@@ -380,7 +392,9 @@ export default function ScheduleSlotsEditor({
                       }}
                     >
                       {DURATION_OPTIONS.map(opt => (
-                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                        <option key={opt.value} value={opt.value}>
+                          {typeof opt.label === 'object' ? (opt.label[lang] || opt.label.ar) : opt.label}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -388,7 +402,7 @@ export default function ScheduleSlotsEditor({
                   {/* Calculated End Time & Range */}
                   <div>
                     <label style={{ display: 'block', fontSize: '0.7rem', color: 'var(--ink-muted)', marginBottom: 3, fontWeight: 600 }}>
-                      الفترة الزمنية المحسوبة
+                      {lang === 'en' ? 'Calculated Range' : lang === 'fr' ? 'Plage horaire calculée' : 'الفترة الزمنية المحسوبة'}
                     </label>
                     <div style={{
                       padding: '0.45rem 0.65rem', borderRadius: 8,

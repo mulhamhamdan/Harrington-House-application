@@ -223,18 +223,24 @@ const TEXT = {
   optSkipGroup: { ar: 'حفظ الكورس كقالب فقط (بدون مجموعة الآن)', en: 'Save Course Only as Template (No group yet)', fr: 'Enregistrer comme modèle seulement (Sans groupe)' },
   optSkipGroupDesc: { ar: 'حفظ مواصفات وأهداف الكورس في الكتالوج، وإضافة الأفواج وتعيين المعلمين لاحقاً في أي وقت', en: 'Save course specs to catalog, and add cohorts/assign teachers later at any time', fr: 'Enregistrer les spécifications du cours et ajouter des groupes plus tard' },
   addTeacherBtn: { ar: 'إضافة معلم جديد', en: 'Add New Teacher', fr: 'Ajouter un enseignant' },
+  addTeacherTooltip: { ar: 'إضافة معلم جديد دون مغادرة الصفحة', en: 'Add new teacher without leaving page', fr: 'Ajouter un enseignant sans quitter la page' },
   quickTeacherModalTitle: { ar: 'إضافة معلم جديد', en: 'Add New Teacher', fr: 'Ajouter un nouvel enseignant' },
   quickTeacherModalSubtitle: { ar: 'إدخال بيانات المحاضر الأكاديمية والشخصية في النظام وتعيينه لهذا الفوج', en: 'Enter academic and personal details for the instructor and assign to this group', fr: 'Saisir les détails académiques et personnels de l’enseignant et l’affecter à ce groupe' },
   sectionPersonal: { ar: 'البيانات الشخصية والأكاديمية', en: 'Personal & Academic Info', fr: 'Informations personnelles et académiques' },
-  teacherFullName: { ar: 'الاسم الكامل *', en: 'Full Name *', fr: 'Nom complet *' },
+  teacherFullName: { ar: 'الاسم الكامل', en: 'Full Name', fr: 'Nom complet' },
   fullNamePlaceholder: { ar: 'أدخل اسم المعلم الثلاثي', en: 'Enter instructor full name', fr: "Saisir le nom complet de l'enseignant" },
-  teacherPhone: { ar: 'رقم الهاتف *', en: 'Phone Number *', fr: 'Numéro de téléphone *' },
+  teacherPhone: { ar: 'رقم الهاتف', en: 'Phone Number', fr: 'Numéro de téléphone' },
   teacherEmail: { ar: 'البريد الإلكتروني', en: 'Email Address', fr: 'Adresse e-mail' },
   teacherSpecialization: { ar: 'التخصص / المادة المدرّسة', en: 'Specialization / Taught Subject', fr: 'Spécialité / Matière enseignée' },
   hourlyRate: { ar: 'الأجر بالساعة (د.ج)', en: 'Hourly Rate (DZD)', fr: 'Taux horaire (DZD)' },
   teacherStatus: { ar: 'حالة المعلم', en: 'Teacher Status', fr: "Statut de l'enseignant" },
+  statusActive: { ar: 'نشط', en: 'Active', fr: 'Actif' },
+  statusInactive: { ar: 'غير نشط', en: 'Inactive', fr: 'Inactif' },
   customSpecPlaceholder: { ar: 'اكتب التخصص المحدد هنا...', en: 'Type custom specialization...', fr: 'Saisir la spécialité personnalisée...' },
   saveAndSelectTeacher: { ar: 'حفظ وتعيين المعلم', en: 'Save & Select Teacher', fr: 'Enregistrer et sélectionner' },
+  groupNamePlaceholder: { ar: 'مثال: الفوج 1 (صباحي)', en: 'e.g. Cohort 1 (Morning)', fr: 'ex. Groupe 1 (Matin)' },
+  sessionsPlaceholder: { ar: 'مثال: 24 حصة', en: 'e.g. 24 sessions', fr: 'ex. 24 séances' },
+  locationPlaceholder: { ar: 'اختر القاعة أو اكتب اسماً...', en: 'Select room or type a name...', fr: 'Choisir une salle ou saisir un nom...' },
   btnSaveCourseAndGroup: { ar: 'حفظ الكورس وإنشاء الفوج الأول', en: 'Save Course & Create First Group', fr: 'Enregistrer le cours et créer le groupe' },
   btnSaveCourseOnly: { ar: 'حفظ الكورس فقط (كقالب)', en: 'Save Course Only (as Template)', fr: 'Enregistrer le cours seulement (Modèle)' },
 
@@ -1330,7 +1336,7 @@ export default function CreateCourse() {
                             gap: 4,
                             fontFamily: 'inherit',
                           }}
-                          title="إضافة معلم جديد دون مغادرة الصفحة"
+                          title={t('addTeacherTooltip')}
                         >
                           <Plus size={13} strokeWidth={2.5} />
                           <span>{t('addTeacherBtn')}</span>
@@ -1352,7 +1358,7 @@ export default function CreateCourse() {
                         style={IS}
                         value={form.group_name}
                         onChange={e => setF('group_name', e.target.value)}
-                        placeholder="مثال: الفوج 1 (صباحي)"
+                        placeholder={t('groupNamePlaceholder')}
                       />
                     </Field>
                   </Row>
@@ -1371,20 +1377,24 @@ export default function CreateCourse() {
                   <Row>
                     <Field half>
                       <Label>{t('totalSessions')}</Label>
-                      <input style={IS} type="number" min={1} value={form.total_sessions} onChange={e => setF('total_sessions', e.target.value)} placeholder="مثال: 24 حصة" />
+                      <input style={IS} type="number" min={1} value={form.total_sessions} onChange={e => setF('total_sessions', e.target.value)} placeholder={t('sessionsPlaceholder')} />
                     </Field>
                     <Field half>
                       <Label>{form.teaching_mode === 'online' ? t('onlineLink') : t('locationLabel')}</Label>
                       <input
-                        style={{ ...IS, direction: form.teaching_mode === 'online' ? 'ltr' : 'rtl' }}
+                        style={{ ...IS, direction: form.teaching_mode === 'online' ? 'ltr' : (isRtl ? 'rtl' : 'ltr') }}
                         value={form.location}
                         onChange={e => setF('location', e.target.value)}
-                        placeholder={form.teaching_mode === 'online' ? 'https://meet.google.com/...' : 'اختر القاعة أو اكتب اسماً...'}
+                        placeholder={form.teaching_mode === 'online' ? 'https://meet.google.com/...' : t('locationPlaceholder')}
                         list="create-course-classrooms-list"
                       />
                       <datalist id="create-course-classrooms-list">
                         {classrooms.map(c => (
-                          <option key={c.id} value={c.room_name} label={`${c.room_name} (${c.building_floor || ''} - سعة ${c.capacity})`} />
+                          <option
+                            key={c.id}
+                            value={c.room_name}
+                            label={`${c.room_name} (${c.building_floor ? `${c.building_floor} - ` : ''}${lang === 'en' ? `Capacity ${c.capacity}` : lang === 'fr' ? `Capacité ${c.capacity}` : `سعة ${c.capacity}`})`}
+                          />
                         ))}
                       </datalist>
                     </Field>
