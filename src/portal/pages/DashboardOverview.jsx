@@ -3,7 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { portalClient } from '../../lib/portalClient';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import { Users, GraduationCap, DollarSign, ClipboardList, TrendingUp, CheckCircle, AlertCircle, Clock, Plus, UserPlus, BookOpen, Search } from 'lucide-react';
+import {
+  Users, GraduationCap, DollarSign, ClipboardList, TrendingUp,
+  CheckCircle, Clock, UserPlus, BookOpen, BookMarked, CalendarDays,
+} from 'lucide-react';
 
 function StatCard({ icon: Icon, label, value, sub, color = '#c4952a', trend, isRtl, language }) {
   return (
@@ -48,36 +51,105 @@ function StatCard({ icon: Icon, label, value, sub, color = '#c4952a', trend, isR
 export default function DashboardOverview() {
   const navigate = useNavigate();
   const { language, isRtl } = useLanguage();
-  const { profile, role, isAdmin, isReceptionist } = useAuth();
+  const { profile, role, isAdmin, isReceptionist, isTeacher } = useAuth();
   const effectiveRole = role || profile?.role || 'receptionist';
   const isRecep = isReceptionist || effectiveRole === 'receptionist';
 
+  // General stats (admin/receptionist)
   const [stats, setStats] = useState({ students: 0, teachers: 0, exams: 0, payments: 0 });
   const [recentExams, setRecentExams] = useState([]);
+
+  // Teacher-specific stats
+  const [teacherStats, setTeacherStats] = useState({ courses: 0, groups: 0, students: 0 });
+  const [teacherCourses, setTeacherCourses] = useState([]);
+
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
       try {
-        const fetchPayments = !isRecep;
-        const [studRes, teachRes, examRes, payRes, recentExamRes] = await Promise.all([
-          portalClient.database.from('academy_students').select('id', { count: 'exact', head: true }),
-          portalClient.database.from('academy_teachers').select('id', { count: 'exact', head: true }),
-          portalClient.database.from('placement_exams').select('id', { count: 'exact', head: true }).eq('is_completed', true),
-          fetchPayments ? portalClient.database.from('academy_payments').select('amount_paid') : Promise.resolve({ data: [] }),
-          portalClient.database.from('placement_exams')
-            .select('student_name, subject_language, final_level, score, total_questions, created_at, is_completed')
-            .order('created_at', { ascending: false })
-            .limit(5),
-        ]);
-        const totalPaid = (payRes?.data || []).reduce((s, r) => s + Number(r.amount_paid || 0), 0);
-        setStats({
-          students: studRes.count || 0,
-          teachers: teachRes.count || 0,
-          exams: examRes.count || 0,
-          payments: totalPaid,
-        });
-        setRecentExams(recentExamRes.data || []);
+        if (isTeacher) {
+          // ── Teacher view: only data relevant to this teacher ──────────────
+          let targetTeacherId = profile?.linked_teacher_id;
+          if (!targetTeacherId && profile?.email) {
+            const { data: tData } = await portalClient.database
+              .from('academy_teachers')
+              .select('id')
+              .eq('email', profile.email)
+              .maybeSingle();
+            targetTeacherId = tData?.id;
+          }
+
+          if (!targetTeacherId) {
+            setLoading(false);
+            return;
+          }
+
+          // Fetch groups assigned to this teacher with course info
+          const { data: groups } = await portalClient.database
+            .from('course_groups')
+            .select('id, group_name, course_id, courses(id, title_ar, title_en, teaching_language)')
+            .eq('teacher_id', targetTeacherId);
+
+          const safeGroups = groups || [];
+          const courseIds = [...new Set(safeGroups.map(g => g.course_id).filter(Boolean))];
+
+          // Fetch enrolled students across all teacher's groups
+          let totalStudents = 0;
+          if (safeGroups.length > 0) {
+            const groupIds = safeGroups.map(g => g.id);
+            const { count } = await portalClient.database
+              .from('course_enrollments')
+              .select('id', { count: 'exact', head: true })
+              .in('group_id', groupIds);
+            totalStudents = count || 0;
+          }
+
+          // Build course summary list
+          const coursesMap = {};
+          for (const g of safeGroups) {
+            const cid = g.course_id;
+            if (!cid) continue;
+            if (!coursesMap[cid]) {
+              const cObj = g.courses;
+              const courseTitle = language === 'ar'
+                ? (cObj?.title_ar || cObj?.title_en || '—')
+                : (cObj?.title_en || cObj?.title_ar || '—');
+
+              coursesMap[cid] = {
+                id: cid,
+                title: courseTitle,
+                language: cObj?.teaching_language || '',
+                groups: [],
+              };
+            }
+            coursesMap[cid].groups.push(g.group_name || g.id);
+          }
+
+          setTeacherStats({ courses: courseIds.length, groups: safeGroups.length, students: totalStudents });
+          setTeacherCourses(Object.values(coursesMap));
+        } else {
+          // ── Admin / Receptionist view ─────────────────────────────────────
+          const fetchPayments = !isRecep;
+          const [studRes, teachRes, examRes, payRes, recentExamRes] = await Promise.all([
+            portalClient.database.from('academy_students').select('id', { count: 'exact', head: true }),
+            portalClient.database.from('academy_teachers').select('id', { count: 'exact', head: true }),
+            portalClient.database.from('placement_exams').select('id', { count: 'exact', head: true }).eq('is_completed', true),
+            fetchPayments ? portalClient.database.from('academy_payments').select('amount_paid') : Promise.resolve({ data: [] }),
+            portalClient.database.from('placement_exams')
+              .select('student_name, subject_language, final_level, score, total_questions, created_at, is_completed')
+              .order('created_at', { ascending: false })
+              .limit(5),
+          ]);
+          const totalPaid = (payRes?.data || []).reduce((s, r) => s + Number(r.amount_paid || 0), 0);
+          setStats({
+            students: studRes.count || 0,
+            teachers: teachRes.count || 0,
+            exams: examRes.count || 0,
+            payments: totalPaid,
+          });
+          setRecentExams(recentExamRes.data || []);
+        }
       } catch (e) {
         console.warn('Dashboard load error:', e);
       } finally {
@@ -85,7 +157,7 @@ export default function DashboardOverview() {
       }
     }
     load();
-  }, [isRecep]);
+  }, [isTeacher, isRecep, profile?.linked_teacher_id, profile?.email, language]);
 
   const LANG_MAP = {
     english: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
@@ -96,6 +168,137 @@ export default function DashboardOverview() {
 
   const currencyText = language === 'en' ? 'DZD' : language === 'fr' ? 'DZD' : 'دج';
 
+  // ── Teacher Dashboard ─────────────────────────────────────────────────────
+  if (isTeacher) {
+    return (
+      <div style={{ padding: '2.5rem 2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink)' }}>
+        {/* Header — no action buttons for teachers */}
+        <div style={{ marginBottom: '2rem' }}>
+          <h1 style={{ fontSize: '1.8rem', fontWeight: 700, margin: 0, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
+            {language === 'en'
+              ? `Welcome, ${profile?.full_name || 'Teacher'} 👋`
+              : language === 'fr'
+              ? `Bienvenue, ${profile?.full_name || 'Enseignant'} 👋`
+              : `أهلاً، ${profile?.full_name || 'أستاذ'} 👋`}
+          </h1>
+          <p style={{ color: 'var(--ink-muted)', marginTop: 8, fontSize: '0.95rem' }}>
+            {language === 'en'
+              ? 'Here is a summary of your courses and students.'
+              : language === 'fr'
+              ? 'Voici un résumé de vos cours et étudiants.'
+              : 'فيما يلي ملخص بكوراتك وطلابك.'}
+          </p>
+        </div>
+
+        {/* Teacher stat cards — no financial data */}
+        {loading ? (
+          <div style={{ textAlign: 'center', color: 'var(--ink-muted)', padding: '3rem' }}>
+            {language === 'en' ? 'Loading statistics...' : language === 'fr' ? 'Chargement...' : 'جاري التحميل...'}
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem', marginBottom: '2.5rem' }}>
+            <StatCard
+              icon={BookMarked}
+              label={language === 'en' ? 'My Courses' : language === 'fr' ? 'Mes cours' : 'كوراتي'}
+              value={teacherStats.courses}
+              sub={language === 'en' ? 'Assigned courses' : language === 'fr' ? 'Cours assignés' : 'كورس معيّن لي'}
+              color="#c4952a"
+              isRtl={isRtl}
+              language={language}
+            />
+            <StatCard
+              icon={CalendarDays}
+              label={language === 'en' ? 'My Groups' : language === 'fr' ? 'Mes groupes' : 'مجموعاتي'}
+              value={teacherStats.groups}
+              sub={language === 'en' ? 'Active class groups' : language === 'fr' ? 'Groupes actifs' : 'مجموعة دراسية'}
+              color="#60a5fa"
+              isRtl={isRtl}
+              language={language}
+            />
+            <StatCard
+              icon={Users}
+              label={language === 'en' ? 'My Students' : language === 'fr' ? 'Mes étudiants' : 'طلابي'}
+              value={teacherStats.students}
+              sub={language === 'en' ? 'Enrolled in my groups' : language === 'fr' ? 'Inscrits dans mes groupes' : 'مسجلون في مجموعاتي'}
+              color="#4ade80"
+              isRtl={isRtl}
+              language={language}
+            />
+          </div>
+        )}
+
+        {/* My Courses table */}
+        <div style={{
+          background: 'var(--white)', border: '1px solid var(--border)',
+          borderRadius: 14, overflow: 'hidden', boxShadow: 'var(--shadow-sm)',
+        }}>
+          <div style={{
+            padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)',
+            display: 'flex', alignItems: 'center', gap: 10,
+          }}>
+            <BookMarked size={18} color="var(--gold)" />
+            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
+              {language === 'en' ? 'My Courses' : language === 'fr' ? 'Mes cours' : 'كوراتي'}
+            </h3>
+          </div>
+          {loading ? (
+            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--ink-light)' }}>
+              {language === 'en' ? 'Loading...' : language === 'fr' ? 'Chargement...' : 'جاري التحميل...'}
+            </div>
+          ) : teacherCourses.length === 0 ? (
+            <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--ink-light)' }}>
+              <BookOpen size={36} style={{ opacity: 0.3, marginBottom: 12 }} />
+              <div style={{ fontWeight: 600 }}>
+                {language === 'en' ? 'No courses assigned yet' : language === 'fr' ? 'Aucun cours assigné' : 'لا توجد كورسات معيّنة لك بعد'}
+              </div>
+            </div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                <thead>
+                  <tr style={{ background: 'var(--cream)', borderBottom: '1px solid var(--border)' }}>
+                    {[
+                      language === 'en' ? 'Course Title' : language === 'fr' ? 'Titre du cours' : 'اسم الكورس',
+                      language === 'en' ? 'Language' : language === 'fr' ? 'Langue' : 'اللغة',
+                      language === 'en' ? 'Groups' : language === 'fr' ? 'Groupes' : 'المجموعات',
+                    ].map(h => (
+                      <th key={h} style={{ padding: '0.85rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 600, whiteSpace: 'nowrap', fontFamily: 'var(--font-ui)', fontSize: '0.75rem' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {teacherCourses.map((course, i) => (
+                    <tr key={i} style={{ borderBottom: '1px solid var(--border)', transition: 'background 0.15s' }}
+                      onMouseEnter={e => e.currentTarget.style.background = 'var(--cream)'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                    >
+                      <td style={{ padding: '0.85rem 1rem', fontWeight: 600, color: 'var(--navy)' }}>{course.title}</td>
+                      <td style={{ padding: '0.85rem 1rem', color: 'var(--ink-muted)' }}>
+                        {LANG_MAP[course.language]?.[language] || course.language || '—'}
+                      </td>
+                      <td style={{ padding: '0.85rem 1rem' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                          {course.groups.map((g, gi) => (
+                            <span key={gi} style={{
+                              background: 'var(--cream)', border: '1px solid var(--border)',
+                              color: 'var(--gold)', padding: '2px 8px', borderRadius: 100,
+                              fontWeight: 700, fontSize: '0.78rem',
+                            }}>{g}</span>
+                          ))}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ── Admin / Receptionist Dashboard ────────────────────────────────────────
   return (
     <div style={{ padding: '2.5rem 2rem', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink)' }}>
       {/* Page header & Quick Actions */}

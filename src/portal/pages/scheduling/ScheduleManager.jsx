@@ -389,18 +389,14 @@ export default function ScheduleManager() {
           </div>
 
           {isTeacher && (
-            <button
-              onClick={() => setTeacherOnly(p => !p)}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                padding: '0.45rem 0.9rem', borderRadius: 8, border: '1px solid var(--border)',
-                background: teacherOnly ? 'var(--gold)' : 'var(--cream)',
-                color: teacherOnly ? '#fff' : 'var(--navy)',
-                fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', fontFamily: 'inherit'
-              }}
-            >
-              <User size={14} /> {teacherOnly ? tr.myClassesOnlyActive : tr.showMyClassesOnly}
-            </button>
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              padding: '0.45rem 0.9rem', borderRadius: 8, border: '1px solid rgba(217,119,6,0.3)',
+              background: 'rgba(217,119,6,0.08)',
+              color: 'var(--gold)', fontWeight: 700, fontSize: '0.8rem', fontFamily: 'inherit'
+            }}>
+              <User size={14} /> {tr.myClassesOnlyActive || 'My Classes'}
+            </div>
           )}
 
           {canManageSchedule && (
@@ -432,7 +428,7 @@ export default function ScheduleManager() {
           if (viewFilter === 'all' || viewFilter === 'courses') {
             dayItems.push(...courseGroupSlots.filter(s => s.day_key === dayKey));
           }
-          if (teacherOnly) {
+          if (teacherOnly || isTeacher) {
             dayItems = dayItems.filter(item => {
               const matchId = profile?.linked_teacher_id && (String(item.teacher_id) === String(profile.linked_teacher_id));
               const matchName = profile?.full_name && (

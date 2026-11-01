@@ -44,6 +44,7 @@ export default function CourseList() {
   const navigate = useNavigate();
   const { profile } = useAuth();
   const { language, isRtl } = useLanguage();
+  const isTeacher = profile?.role === 'teacher';
   const canManage = ['admin', 'receptionist'].includes(profile?.role);
 
   const [courses, setCourses] = useState([]);
@@ -53,21 +54,54 @@ export default function CourseList() {
   const [filterCat, setFilterCat] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [filterAudience, setFilterAudience] = useState('');
+  // Teacher courses loaded state
+  const [isTeacherFiltered, setIsTeacherFiltered] = useState(false);
 
   async function loadData() {
     setLoading(true);
     try {
+      // 1. If user is a teacher, resolve all course IDs assigned to their specific teacher ID
+      let teacherAllowedCourseIds = null;
+      if (isTeacher && profile) {
+        let targetTeacherId = profile.linked_teacher_id;
+        if (!targetTeacherId && profile.email) {
+          const { data: tData } = await portalClient.database
+            .from('academy_teachers')
+            .select('id')
+            .eq('email', profile.email)
+            .maybeSingle();
+          targetTeacherId = tData?.id;
+        }
+
+        if (targetTeacherId) {
+          const { data: groups } = await portalClient.database
+            .from('course_groups')
+            .select('course_id')
+            .eq('teacher_id', targetTeacherId);
+
+          teacherAllowedCourseIds = [...new Set((groups || []).map(g => g.course_id).filter(Boolean))];
+        } else {
+          teacherAllowedCourseIds = [];
+        }
+      }
+
+      // 2. Fetch categories and courses
       const [{ data: cats }, { data: crs }] = await Promise.all([
         portalClient.database.from('course_categories').select('*'),
         portalClient.database
           .from('courses')
-          .select('*, course_categories(name_ar, slug), course_subjects(name_ar), course_groups(id, status, enrolled_count, max_students)')
+          .select('*, course_categories(name_ar, slug), course_subjects(name_ar), course_groups(id, status, enrolled_count, max_students, teacher_id)')
           .order('created_at', { ascending: false }),
       ]);
       const orderMap = { school_support: 1, languages: 2, it: 3, other: 4 };
       const sortedCats = (cats || []).sort((a, b) => (orderMap[a.slug] || 99) - (orderMap[b.slug] || 99));
       setCategories(sortedCats);
+
       let rows = crs || [];
+      // Teacher: strictly filter BEFORE setting state so all courses never flash on screen
+      if (isTeacher) {
+        rows = rows.filter(c => (teacherAllowedCourseIds || []).includes(c.id));
+      }
       if (filterCat) rows = rows.filter(c => c.category_id === filterCat);
       if (filterStatus) rows = rows.filter(c => c.status === filterStatus);
       if (filterAudience) {
@@ -86,6 +120,7 @@ export default function CourseList() {
         );
       }
       setCourses(rows);
+      setIsTeacherFiltered(true);
     } catch (e) {
       console.warn('CourseList load error:', e);
     } finally {
@@ -93,7 +128,10 @@ export default function CourseList() {
     }
   }
 
-  useEffect(() => { loadData(); }, [filterCat, filterStatus, filterAudience, search]);
+  // Load data on filter changes or profile initialization
+  useEffect(() => {
+    loadData();
+  }, [filterCat, filterStatus, filterAudience, search, profile?.linked_teacher_id, profile?.email]);
 
   const langAudience = AUDIENCE_LABELS[language] || AUDIENCE_LABELS.ar;
   const langFormat = FORMAT_LABELS[language] || FORMAT_LABELS.ar;
@@ -105,14 +143,22 @@ export default function CourseList() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
-            {language === 'en' ? 'Course & Group Management' : language === 'fr' ? 'Gestion des cours & groupes' : 'إدارة الكورسات'}
+            {isTeacher
+              ? (language === 'en' ? 'My Courses & Groups' : language === 'fr' ? 'Mes Cours & Groupes' : 'كورساتي ومجموعاتي')
+              : (language === 'en' ? 'Course & Group Management' : language === 'fr' ? 'Gestion des cours & groupes' : 'إدارة الكورسات')}
           </h1>
           <p style={{ color: 'var(--ink-muted)', margin: '4px 0 0', fontSize: '0.88rem' }}>
-            {language === 'en'
-              ? `Course catalog and groups (${courses.length} courses)`
-              : language === 'fr'
-              ? `Catalogue des cours et groupes (${courses.length} cours)`
-              : `كتالوج الدورات التعليمية ومجموعاتها (${courses.length} كورس)`}
+            {isTeacher
+              ? (language === 'en'
+                ? `Your assigned courses and groups (${courses.length} course${courses.length !== 1 ? 's' : ''})`
+                : language === 'fr'
+                ? `Vos cours assignés (${courses.length} cours)`
+                : `كورساتك وفصولك المسندة إليك (${courses.length} كورس)`)
+              : (language === 'en'
+                ? `Course catalog and groups (${courses.length} courses)`
+                : language === 'fr'
+                ? `Catalogue des cours et groupes (${courses.length} cours)`
+                : `كتالوج الدورات التعليمية ومجموعاتها (${courses.length} كورس)`)}
           </p>
         </div>
         {canManage && (
@@ -129,6 +175,23 @@ export default function CourseList() {
           </button>
         )}
       </div>
+
+      {/* Teacher scoped notice */}
+      {isTeacher && (
+        <div style={{
+          background: 'rgba(217,119,6,0.08)', border: '1px solid rgba(217,119,6,0.25)',
+          borderRadius: 10, padding: '0.7rem 1.1rem', marginBottom: '1.25rem',
+          display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.84rem',
+          color: 'var(--gold)', fontWeight: 600, direction: isRtl ? 'rtl' : 'ltr',
+        }}>
+          <BookMarked size={16} style={{ flexShrink: 0 }} />
+          {language === 'en'
+            ? 'You are viewing only the courses and groups assigned to you.'
+            : language === 'fr'
+            ? 'Vous voyez uniquement les cours et groupes qui vous sont assignés.'
+            : 'أنت ترى فقط الكورسات والمجموعات المسندة إليك.'}
+        </div>
+      )}
 
       {/* Filters Bar */}
       <div style={{

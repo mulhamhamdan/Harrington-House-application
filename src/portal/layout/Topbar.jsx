@@ -89,7 +89,8 @@ function getNow(lang) {
 
 export default function Topbar({ onOpenSearch }) {
   const navigate = useNavigate();
-  const { profile, signOut } = useAuth();
+  const { profile, role, isTeacher, signOut } = useAuth();
+  const userIsTeacher = isTeacher || role === 'teacher' || profile?.role === 'teacher';
   const { language, setLanguage, t, isRtl } = useLanguage();
   const tr = TOPBAR_I18N[language] || TOPBAR_I18N.en;
   const location = useLocation();
@@ -119,8 +120,13 @@ export default function Topbar({ onOpenSearch }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Fetch upcoming and overdue payment alarms
+  // Fetch upcoming and overdue payment alarms (only for admin / staff, NOT for teachers)
   useEffect(() => {
+    if (userIsTeacher) {
+      setAlarmNotifications([]);
+      return;
+    }
+
     async function loadAlarms() {
       try {
         const { data, error } = await portalClient.database
@@ -155,7 +161,7 @@ export default function Topbar({ onOpenSearch }) {
     }
 
     loadAlarms();
-  }, [location.pathname]);
+  }, [location.pathname, userIsTeacher]);
 
   // Find best matching title
   let titleObj = null;
@@ -308,123 +314,125 @@ export default function Topbar({ onOpenSearch }) {
           )}
         </div>
 
-        {/* Notifications bell */}
-        <div style={{ position: 'relative' }} ref={notifMenuRef}>
-          <button
-            onClick={() => setNotifMenuOpen(!notifMenuOpen)}
-            style={{
-              width: 38, height: 38, borderRadius: '50%',
-              background: notifMenuOpen ? 'var(--navy)' : 'var(--cream)',
-              border: '1px solid var(--border)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: 'pointer',
-              color: notifMenuOpen ? 'var(--white)' : (alarmNotifications.some(a => a.isOverdue) ? '#ef4444' : 'var(--ink-muted)'),
-              position: 'relative',
-              transition: 'all 0.2s',
-            }}
-            title={tr.notifBtnTitle}
-          >
-            <Bell size={16} />
-            {alarmNotifications.length > 0 && (
-              <span style={{
-                position: 'absolute', top: -3, right: -3,
-                minWidth: 18, height: 18, borderRadius: 100,
-                background: alarmNotifications.some(a => a.isOverdue) ? '#ef4444' : '#d97706',
-                color: '#fff', fontSize: '0.65rem', fontWeight: 800,
+        {/* Notifications bell (Payment Due Alerts — hidden for teachers) */}
+        {!userIsTeacher && (
+          <div style={{ position: 'relative' }} ref={notifMenuRef}>
+            <button
+              onClick={() => setNotifMenuOpen(!notifMenuOpen)}
+              style={{
+                width: 38, height: 38, borderRadius: '50%',
+                background: notifMenuOpen ? 'var(--navy)' : 'var(--cream)',
+                border: '1px solid var(--border)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                padding: '0 4px', border: '2px solid var(--white)',
-              }}>
-                {alarmNotifications.length}
-              </span>
-            )}
-          </button>
-
-          {/* Notifications Dropdown */}
-          {notifMenuOpen && (
-            <div style={{
-              position: 'absolute', top: 'calc(100% + 8px)',
-              left: isRtl ? 0 : 'auto',
-              right: isRtl ? 'auto' : 0,
-              width: 330,
-              maxWidth: 'calc(100vw - 32px)',
-              background: 'var(--white)', border: '1px solid var(--border)',
-              borderRadius: 14, boxShadow: '0 12px 30px -5px rgba(0,0,0,0.15)', zIndex: 1000,
-              overflow: 'hidden', direction: isRtl ? 'rtl' : 'ltr',
-              fontFamily: 'inherit',
-            }}>
-              <div style={{ padding: '0.85rem 1rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--cream)' }}>
-                <strong style={{ fontSize: '0.85rem', color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Bell size={14} color="var(--gold)" /> {tr.notifHeader}
-                </strong>
-                <span style={{ fontSize: '0.72rem', background: alarmNotifications.some(a => a.isOverdue) ? 'rgba(239,68,68,0.1)' : 'rgba(217,119,6,0.1)', color: alarmNotifications.some(a => a.isOverdue) ? '#ef4444' : '#d97706', padding: '2px 8px', borderRadius: 100, fontWeight: 700 }}>
-                  {tr.dueCount(alarmNotifications.length)}
+                cursor: 'pointer',
+                color: notifMenuOpen ? 'var(--white)' : (alarmNotifications.some(a => a.isOverdue) ? '#ef4444' : 'var(--ink-muted)'),
+                position: 'relative',
+                transition: 'all 0.2s',
+              }}
+              title={tr.notifBtnTitle}
+            >
+              <Bell size={16} />
+              {alarmNotifications.length > 0 && (
+                <span style={{
+                  position: 'absolute', top: -3, right: -3,
+                  minWidth: 18, height: 18, borderRadius: 100,
+                  background: alarmNotifications.some(a => a.isOverdue) ? '#ef4444' : '#d97706',
+                  color: '#fff', fontSize: '0.65rem', fontWeight: 800,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  padding: '0 4px', border: '2px solid var(--white)',
+                }}>
+                  {alarmNotifications.length}
                 </span>
-              </div>
+              )}
+            </button>
 
-              <div style={{ maxHeight: 330, overflowY: 'auto' }}>
-                {alarmNotifications.length === 0 ? (
-                  <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--ink-light)', fontSize: '0.82rem' }}>
-                    <Check size={22} style={{ color: '#16a34a', marginBottom: 6, display: 'inline-block' }} />
-                    <p style={{ margin: 0, fontWeight: 600 }}>{tr.emptyNotifTitle}</p>
-                    <p style={{ margin: '4px 0 0', fontSize: '0.72rem' }}>{tr.emptyNotifSub}</p>
-                  </div>
-                ) : (
-                  alarmNotifications.map(a => {
-                    const cTitle = language === 'ar'
-                      ? (a.course_groups?.courses?.title_ar || a.course_groups?.courses?.title_en || tr.courseFallback)
-                      : (a.course_groups?.courses?.title_en || a.course_groups?.courses?.title_ar || tr.courseFallback);
-                    let gName = a.course_groups?.group_name || '';
-                    if (language !== 'ar' && gName.startsWith('مجموعة ')) {
-                      const rest = gName.replace('مجموعة ', '');
-                      gName = language === 'fr' ? `Groupe ${rest}` : `Group ${rest}`;
-                    }
-                    const cId = a.course_groups?.course_id;
+            {/* Notifications Dropdown */}
+            {notifMenuOpen && (
+              <div style={{
+                position: 'absolute', top: 'calc(100% + 8px)',
+                left: isRtl ? 0 : 'auto',
+                right: isRtl ? 'auto' : 0,
+                width: 330,
+                maxWidth: 'calc(100vw - 32px)',
+                background: 'var(--white)', border: '1px solid var(--border)',
+                borderRadius: 14, boxShadow: '0 12px 30px -5px rgba(0,0,0,0.15)', zIndex: 1000,
+                overflow: 'hidden', direction: isRtl ? 'rtl' : 'ltr',
+                fontFamily: 'inherit',
+              }}>
+                <div style={{ padding: '0.85rem 1rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--cream)' }}>
+                  <strong style={{ fontSize: '0.85rem', color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Bell size={14} color="var(--gold)" /> {tr.notifHeader}
+                  </strong>
+                  <span style={{ fontSize: '0.72rem', background: alarmNotifications.some(a => a.isOverdue) ? 'rgba(239,68,68,0.1)' : 'rgba(217,119,6,0.1)', color: alarmNotifications.some(a => a.isOverdue) ? '#ef4444' : '#d97706', padding: '2px 8px', borderRadius: 100, fontWeight: 700 }}>
+                    {tr.dueCount(alarmNotifications.length)}
+                  </span>
+                </div>
 
-                    return (
-                      <div
-                        key={a.id}
-                        onClick={() => {
-                          setNotifMenuOpen(false);
-                          if (cId && a.group_id) {
-                            navigate(`/portal/courses/${cId}/groups/${a.group_id}`);
-                          }
-                        }}
-                        style={{
-                          padding: '0.75rem 1rem', borderBottom: '1px solid var(--border)',
-                          cursor: 'pointer', transition: 'background 0.15s',
-                          background: a.isOverdue ? 'rgba(239,68,68,0.04)' : 'transparent',
-                        }}
-                        onMouseEnter={e => e.currentTarget.style.background = 'var(--cream)'}
-                        onMouseLeave={e => e.currentTarget.style.background = a.isOverdue ? 'rgba(239,68,68,0.04)' : 'transparent'}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 2 }}>
-                          <strong style={{ fontSize: '0.85rem', color: 'var(--navy)' }}>{a.student_name}</strong>
-                          <span style={{
-                            fontSize: '0.68rem', fontWeight: 700,
-                            padding: '1px 6px', borderRadius: 4,
-                            background: a.isOverdue ? 'rgba(239,68,68,0.1)' : 'rgba(217,119,6,0.1)',
-                            color: a.isOverdue ? '#ef4444' : '#d97706',
-                          }}>
-                            {a.isOverdue ? tr.overdueDays(Math.abs(a.diffDays)) : a.isToday ? tr.dueToday : tr.inDays(a.diffDays)}
-                          </span>
+                <div style={{ maxHeight: 330, overflowY: 'auto' }}>
+                  {alarmNotifications.length === 0 ? (
+                    <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--ink-light)', fontSize: '0.82rem' }}>
+                      <Check size={22} style={{ color: '#16a34a', marginBottom: 6, display: 'inline-block' }} />
+                      <p style={{ margin: 0, fontWeight: 600 }}>{tr.emptyNotifTitle}</p>
+                      <p style={{ margin: '4px 0 0', fontSize: '0.72rem' }}>{tr.emptyNotifSub}</p>
+                    </div>
+                  ) : (
+                    alarmNotifications.map(a => {
+                      const cTitle = language === 'ar'
+                        ? (a.course_groups?.courses?.title_ar || a.course_groups?.courses?.title_en || tr.courseFallback)
+                        : (a.course_groups?.courses?.title_en || a.course_groups?.courses?.title_ar || tr.courseFallback);
+                      let gName = a.course_groups?.group_name || '';
+                      if (language !== 'ar' && gName.startsWith('مجموعة ')) {
+                        const rest = gName.replace('مجموعة ', '');
+                        gName = language === 'fr' ? `Groupe ${rest}` : `Group ${rest}`;
+                      }
+                      const cId = a.course_groups?.course_id;
+
+                      return (
+                        <div
+                          key={a.id}
+                          onClick={() => {
+                            setNotifMenuOpen(false);
+                            if (cId && a.group_id) {
+                              navigate(`/portal/courses/${cId}/groups/${a.group_id}`);
+                            }
+                          }}
+                          style={{
+                            padding: '0.75rem 1rem', borderBottom: '1px solid var(--border)',
+                            cursor: 'pointer', transition: 'background 0.15s',
+                            background: a.isOverdue ? 'rgba(239,68,68,0.04)' : 'transparent',
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = 'var(--cream)'}
+                          onMouseLeave={e => e.currentTarget.style.background = a.isOverdue ? 'rgba(239,68,68,0.04)' : 'transparent'}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 2 }}>
+                            <strong style={{ fontSize: '0.85rem', color: 'var(--navy)' }}>{a.student_name}</strong>
+                            <span style={{
+                              fontSize: '0.68rem', fontWeight: 700,
+                              padding: '1px 6px', borderRadius: 4,
+                              background: a.isOverdue ? 'rgba(239,68,68,0.1)' : 'rgba(217,119,6,0.1)',
+                              color: a.isOverdue ? '#ef4444' : '#d97706',
+                            }}>
+                              {a.isOverdue ? tr.overdueDays(Math.abs(a.diffDays)) : a.isToday ? tr.dueToday : tr.inDays(a.diffDays)}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                            {cTitle} — {gName}
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, fontSize: '0.72rem' }}>
+                            <span style={{ color: 'var(--ink-light)', direction: 'ltr' }}>{a.student_phone || tr.noPhone}</span>
+                            <span style={{ color: 'var(--gold)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}>
+                              {tr.viewGroup} {isRtl ? <ArrowLeft size={11} /> : <ArrowRight size={11} />}
+                            </span>
+                          </div>
                         </div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                          {cTitle} — {gName}
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, fontSize: '0.72rem' }}>
-                          <span style={{ color: 'var(--ink-light)', direction: 'ltr' }}>{a.student_phone || tr.noPhone}</span>
-                          <span style={{ color: 'var(--gold)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}>
-                            {tr.viewGroup} {isRtl ? <ArrowLeft size={11} /> : <ArrowRight size={11} />}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
+                      );
+                    })
+                  )}
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {/* User avatar + dropdown */}
         {profile && (

@@ -8,7 +8,7 @@ import {
   ArrowRight, User, Phone, Mail, Award, DollarSign, Calendar,
   Clock, Edit2, Save, X, Loader2, MapPin, Upload, Image, FileText,
   Trash2, Eye, Download, CheckCircle2, AlertTriangle, FileCheck,
-  ExternalLink, Printer, ShieldCheck, Plus
+  ExternalLink, Printer, ShieldCheck, Plus, Key, EyeOff
 } from 'lucide-react';
 
 import {
@@ -38,6 +38,12 @@ export default function TeacherProfile() {
   const [editForm, setEditForm] = useState({});
   const [customSpec, setCustomSpec] = useState('');
 
+  // Password reset state (admin)
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState(false);
+
   // Attached files edit state
   const [idCardFile, setIdCardFile] = useState(null);
   const [idCardPreview, setIdCardPreview] = useState('');
@@ -50,6 +56,7 @@ export default function TeacherProfile() {
   const [selectedCert, setSelectedCert] = useState(null);
   const [showContractModal, setShowContractModal] = useState(false);
   const [selectedContract, setSelectedContract] = useState(null);
+  const [linkedAccount, setLinkedAccount] = useState(null);
 
   async function loadData() {
     setLoading(true);
@@ -89,6 +96,15 @@ export default function TeacherProfile() {
         .order('created_at', { ascending: false });
 
       setContracts(contractData || []);
+
+      // Load linked portal login account
+      const { data: profileRow } = await portalClient.database
+        .from('user_profiles')
+        .select('*')
+        .eq('linked_teacher_id', id)
+        .maybeSingle();
+
+      setLinkedAccount(profileRow || null);
     } catch (e) {
       console.warn('Teacher load error:', e);
     } finally {
@@ -120,17 +136,62 @@ export default function TeacherProfile() {
   }, [id]);
 
   async function handleSave() {
-    if (!editForm.full_name?.trim()) {
-      showToast(language === 'en' ? 'Full name is required' : language === 'fr' ? 'Le nom complet est obligatoire' : 'الاسم الكامل مطلوب', 'warning');
-      return;
-    }
-    if (!editForm.phone?.trim()) {
-      showToast(language === 'en' ? 'Phone number is required' : language === 'fr' ? 'Le numéro de téléphone est obligatoire' : 'رقم الهاتف مطلوب', 'warning');
+    const cleanFullName = editForm.full_name?.trim();
+    const cleanPhone = editForm.phone?.trim();
+    const cleanEmail = editForm.email?.trim().toLowerCase();
+
+    if (!cleanFullName || !cleanPhone || !cleanEmail) {
+      showToast(
+        language === 'en' ? 'Full name, phone, and email are required' : language === 'fr' ? 'Le nom, téléphone et e-mail sont obligatoires' : 'الاسم الكامل ورقم الهاتف والبريد الإلكتروني حقول مطلوبة',
+        'warning'
+      );
       return;
     }
 
     setSaving(true);
     try {
+      // 1. Check duplicate email against other teachers
+      const { data: dupEmail } = await portalClient.database
+        .from('academy_teachers')
+        .select('id, full_name')
+        .ilike('email', cleanEmail)
+        .neq('id', id)
+        .maybeSingle();
+
+      if (dupEmail) {
+        showToast(
+          language === 'en'
+            ? `⚠️ Email is already registered to ${dupEmail.full_name}. Email must be unique.`
+            : language === 'fr'
+            ? `⚠️ Cet e-mail est déjà utilisé par ${dupEmail.full_name}.`
+            : `⚠️ هذا البريد الإلكتروني مسجل بالفعل لأستاذ آخر (${dupEmail.full_name}). يجب أن يكون البريد فريداً.`,
+          'warning'
+        );
+        setSaving(false);
+        return;
+      }
+
+      // 2. Check duplicate phone against other teachers
+      const { data: dupPhone } = await portalClient.database
+        .from('academy_teachers')
+        .select('id, full_name')
+        .eq('phone', cleanPhone)
+        .neq('id', id)
+        .maybeSingle();
+
+      if (dupPhone) {
+        showToast(
+          language === 'en'
+            ? `⚠️ Phone number is already registered to ${dupPhone.full_name}. Phone must be unique.`
+            : language === 'fr'
+            ? `⚠️ Ce numéro est déjà utilisé par ${dupPhone.full_name}.`
+            : `⚠️ رقم الهاتف مسجل بالفعل لأستاذ آخر (${dupPhone.full_name}). يجب أن يكون رقم الهاتف فريداً.`,
+          'warning'
+        );
+        setSaving(false);
+        return;
+      }
+
       const finalSpec = editForm.specializationSelect === 'custom_other'
         ? (customSpec || '').trim()
         : (editForm.specializationSelect || '');
@@ -138,7 +199,7 @@ export default function TeacherProfile() {
       let finalIdCardUrl = editForm.id_card_url !== undefined ? editForm.id_card_url : (teacher?.id_card_url || null);
       let finalIdCardKey = editForm.id_card_key !== undefined ? editForm.id_card_key : (teacher?.id_card_key || null);
       if (idCardFile) {
-        const uploadRes = await uploadTeacherDocument(idCardFile, 'id_card', teacher?.phone || id);
+        const uploadRes = await uploadTeacherDocument(idCardFile, 'id_card', cleanPhone || id);
         finalIdCardUrl = uploadRes.url;
         finalIdCardKey = uploadRes.key;
       }
@@ -146,15 +207,15 @@ export default function TeacherProfile() {
       let finalCertUrl = editForm.certificate_url !== undefined ? editForm.certificate_url : (teacher?.certificate_url || null);
       let finalCertKey = editForm.certificate_key !== undefined ? editForm.certificate_key : (teacher?.certificate_key || null);
       if (certFile) {
-        const uploadRes = await uploadTeacherDocument(certFile, 'certificate', teacher?.phone || id);
+        const uploadRes = await uploadTeacherDocument(certFile, 'certificate', cleanPhone || id);
         finalCertUrl = uploadRes.url;
         finalCertKey = uploadRes.key;
       }
 
       const payload = {
-        full_name: editForm.full_name.trim(),
-        phone: editForm.phone.trim(),
-        email: editForm.email?.trim() || null,
+        full_name: cleanFullName,
+        phone: cleanPhone,
+        email: cleanEmail,
         specialization: finalSpec || null,
         hourly_rate: isAdmin ? parseFloat(editForm.hourly_rate || 0) : (teacher?.hourly_rate || 0),
         status: editForm.status || 'active',
@@ -174,6 +235,16 @@ export default function TeacherProfile() {
 
       if (error) throw error;
 
+      // Keep user_profiles name and phone in sync, but do NOT overwrite portal login email!
+      try {
+        await portalClient.database
+          .from('user_profiles')
+          .update({ full_name: cleanFullName, phone: cleanPhone })
+          .eq('linked_teacher_id', id);
+      } catch (profileErr) {
+        console.warn('Could not sync user profile:', profileErr);
+      }
+
       setTeacher(prev => ({ ...prev, ...payload }));
       setEditing(false);
       showToast(
@@ -184,6 +255,47 @@ export default function TeacherProfile() {
       showToast(e.message || (language === 'en' ? 'Error updating teacher details' : language === 'fr' ? 'Erreur lors de la mise à jour' : 'خطأ أثناء تحديث بيانات المعلم'), 'error');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleResetTeacherPassword(e) {
+    e.preventDefault();
+    if (!teacher?.email) {
+      showToast(
+        language === 'en' ? 'Teacher has no email registered' : language === 'fr' ? 'Aucun e-mail enregistré' : 'لا يوجد بريد إلكتروني مسجل لهذا الأستاذ',
+        'warning'
+      );
+      return;
+    }
+    if (!newPassword || newPassword.trim().length < 6) {
+      showToast(
+        language === 'en' ? 'Password must be at least 6 characters' : language === 'fr' ? '6 caractères minimum requis' : 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل',
+        'warning'
+      );
+      return;
+    }
+
+    setResettingPassword(true);
+    try {
+      const { data: rpcRes, error: rpcErr } = await portalClient.database.rpc('admin_set_user_password', {
+        p_email: teacher.email.trim().toLowerCase(),
+        p_new_password: newPassword.trim()
+      });
+
+      if (rpcErr || (rpcRes && rpcRes.success === false)) {
+        throw new Error(rpcErr?.message || rpcRes?.error || 'Failed to update password');
+      }
+
+      showToast(
+        language === 'en' ? 'Password updated successfully' : language === 'fr' ? 'Mot de passe mis à jour avec succès' : 'تم تحديث كلمة المرور لحساب الأستاذ بنجاح',
+        'success'
+      );
+      setShowPasswordModal(false);
+      setNewPassword('');
+    } catch (err) {
+      showToast(err.message || (language === 'en' ? 'Error resetting password' : 'حدث خطأ أثناء تحديث كلمة المرور'), 'error');
+    } finally {
+      setResettingPassword(false);
     }
   }
 
@@ -308,12 +420,26 @@ export default function TeacherProfile() {
             </div>
 
             {isAdmin && !editing && (
-              <button
-                onClick={startEditing}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', marginBottom: '1.5rem', padding: '0.65rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--gold)', cursor: 'pointer', fontWeight: 700, fontSize: '0.88rem', fontFamily: 'inherit' }}
-              >
-                <Edit2 size={15} /> {language === 'en' ? 'Edit Details & Documents' : language === 'fr' ? 'Modifier profil et documents' : 'تعديل بيانات ومستندات الأستاذ'}
-              </button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: '1.5rem' }}>
+                <button
+                  onClick={startEditing}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', padding: '0.65rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--gold)', cursor: 'pointer', fontWeight: 700, fontSize: '0.88rem', fontFamily: 'inherit' }}
+                >
+                  <Edit2 size={15} /> {language === 'en' ? 'Edit Details & Documents' : language === 'fr' ? 'Modifier profil et documents' : 'تعديل بيانات ومستندات الأستاذ'}
+                </button>
+
+                <button
+                  onClick={() => {
+                    setNewPassword('');
+                    setShowNewPassword(false);
+                    setShowPasswordModal(true);
+                  }}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', padding: '0.6rem 1.25rem', background: 'rgba(196,149,42,0.08)', border: '1px solid rgba(196,149,42,0.3)', borderRadius: 8, color: 'var(--navy)', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem', fontFamily: 'inherit' }}
+                >
+                  <Key size={15} color="var(--gold)" />
+                  {language === 'en' ? 'Change Login Password' : language === 'fr' ? 'Changer mot de passe' : 'تغيير كلمة المرور للحساب'}
+                </button>
+              </div>
             )}
 
             {editing ? (
@@ -344,7 +470,7 @@ export default function TeacherProfile() {
 
                 <div>
                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
-                    {language === 'en' ? 'Email' : language === 'fr' ? 'Email' : 'البريد الإلكتروني'}
+                    {language === 'en' ? 'Contact / Personal Email *' : language === 'fr' ? 'Email de contact / personnel *' : 'البريد الشخصي للتواصل والمراسلات *'}
                   </label>
                   <input
                     type="email"
@@ -352,6 +478,13 @@ export default function TeacherProfile() {
                     onChange={e => setEditForm({ ...editForm, email: e.target.value })}
                     style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}
                   />
+                  <div style={{ fontSize: '0.7rem', color: 'var(--ink-muted)', marginTop: 4 }}>
+                    {language === 'en'
+                      ? 'ℹ️ Used for personal contact. The portal login username is managed in User Management.'
+                      : language === 'fr'
+                      ? 'ℹ️ Utilisé pour les contacts personnels. L’identifiant de connexion est géré dans la Gestion des utilisateurs.'
+                      : 'ℹ️ مخصص للمراسلات والتواصل الشخصي. بريد تسجيل الدخول للنظام مُدار ومحمي في إدارة المستخدمين.'}
+                  </div>
                 </div>
 
                 <div>
@@ -634,9 +767,9 @@ export default function TeacherProfile() {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Mail size={14} /> {language === 'en' ? 'Email:' : language === 'fr' ? 'Email:' : 'البريد الإلكتروني:'}
+                    <Mail size={14} /> {language === 'en' ? 'Contact Email:' : language === 'fr' ? 'Email de contact:' : 'البريد الشخصي للتواصل:'}
                   </span>
-                  <span style={{ fontWeight: 600, color: 'var(--navy)' }}>{teacher.email || '—'}</span>
+                  <span style={{ fontWeight: 600, color: 'var(--navy)', direction: 'ltr' }}>{teacher.email || '—'}</span>
                 </div>
                 {isAdmin && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -662,6 +795,63 @@ export default function TeacherProfile() {
                     {teacher.notes}
                   </div>
                 )}
+
+                {/* ── Dedicated Portal Login Account Card ── */}
+                <div style={{
+                  marginTop: '0.75rem',
+                  padding: '0.85rem',
+                  borderRadius: 10,
+                  background: linkedAccount ? 'rgba(23, 37, 84, 0.04)' : 'rgba(234, 179, 8, 0.06)',
+                  border: `1px solid ${linkedAccount ? 'rgba(23, 37, 84, 0.12)' : 'rgba(234, 179, 8, 0.25)'}`
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Key size={13} color="var(--gold)" />
+                      {language === 'en' ? 'Portal Login Account' : language === 'fr' ? 'Compte de Connexion Portail' : 'حساب الدخول للمنظومة'}
+                    </span>
+                    {linkedAccount && (
+                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#16a34a', background: 'rgba(22,163,74,0.1)', padding: '2px 7px', borderRadius: 100 }}>
+                        {language === 'en' ? 'Active' : language === 'fr' ? 'Actif' : 'مفعل'}
+                      </span>
+                    )}
+                  </div>
+
+                  {linkedAccount ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.8rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
+                        <span style={{ color: 'var(--ink-muted)', fontSize: '0.74rem' }}>
+                          {language === 'en' ? 'Login Username:' : language === 'fr' ? 'Identifiant de connexion :' : 'اسم المستخدم للدخول:'}
+                        </span>
+                        <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--navy)', direction: 'ltr', background: 'var(--white)', padding: '2px 8px', borderRadius: 5, border: '1px solid var(--border)', fontSize: '0.76rem' }}>
+                          {linkedAccount.email}
+                        </span>
+                      </div>
+                      {teacher.email && linkedAccount.email.toLowerCase() !== teacher.email.toLowerCase() && (
+                        <div style={{ fontSize: '0.7rem', color: '#64748b', background: 'rgba(100,116,139,0.08)', padding: '4px 6px', borderRadius: 5, marginTop: 4 }}>
+                          💡 {language === 'en'
+                            ? 'Login username is separate from the personal contact email above.'
+                            : language === 'fr'
+                            ? 'L’identifiant de connexion est distinct de l’e-mail de contact ci-dessus.'
+                            : 'بريد تسجيل الدخول منفصل عن البريد الشخصي للتواصل أعلاه.'}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: '0.74rem', color: '#92400e', lineHeight: 1.5 }}>
+                      {language === 'en'
+                        ? 'No portal login account is linked to this teacher yet.'
+                        : 'لم يتم ربط حساب تسجيل دخول لهذا الأستاذ حتى الآن.'}
+                      {isAdmin && (
+                        <button
+                          onClick={() => navigate('/portal/settings/users')}
+                          style={{ display: 'block', marginTop: 4, background: 'none', border: 'none', color: 'var(--gold)', fontWeight: 700, cursor: 'pointer', padding: 0, textDecoration: 'underline', fontSize: '0.74rem' }}
+                        >
+                          {language === 'en' ? 'Link or create account in User Management →' : 'إنشاء أو ربط حساب من إدارة المستخدمين ←'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -1123,6 +1313,123 @@ export default function TeacherProfile() {
             loadData();
           }}
         />
+      )}
+      {/* ── Admin Reset Password Modal ── */}
+      {showPasswordModal && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 1200,
+          background: 'rgba(0,19,38,0.65)', backdropFilter: 'blur(5px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
+          direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left'
+        }}>
+          <div style={{
+            background: 'var(--white)', borderRadius: 14, width: '100%', maxWidth: 440,
+            padding: '1.75rem', boxShadow: 'var(--shadow-xl)', border: '1px solid var(--border)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Key size={18} color="var(--gold)" />
+                <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.05rem', fontWeight: 800 }}>
+                  {language === 'en' ? `Set Password: ${teacher.full_name}` : `تعيين كلمة مرور جديدة: ${teacher.full_name}`}
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowPasswordModal(false)}
+                style={{ background: 'none', border: 'none', color: 'var(--ink-muted)', cursor: 'pointer', fontSize: '1.1rem' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleResetTeacherPassword}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div style={{ background: 'rgba(196,149,42,0.08)', border: '1px solid rgba(196,149,42,0.25)', borderRadius: 8, padding: '0.75rem', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                  <div style={{ fontWeight: 700, color: 'var(--navy)', marginBottom: 2 }}>{teacher.email}</div>
+                  <div>
+                    {language === 'en'
+                      ? 'As an administrator, you can set a new login password directly for this instructor.'
+                      : 'بصفتك مديراً للنظام، يمكنك تعيين كلمة مرور جديدة مباشرة لتسجيل دخول هذا الأستاذ.'}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)' }}>
+                      {language === 'ar' ? 'كلمة المرور الجديدة *' : 'New Password *'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const randomPass = 'Teacher@' + Math.floor(1000 + Math.random() * 9000);
+                        setNewPassword(randomPass);
+                        setShowNewPassword(true);
+                      }}
+                      style={{
+                        background: 'none', border: 'none', color: 'var(--gold)',
+                        fontSize: '0.73rem', fontWeight: 700, cursor: 'pointer', padding: 0
+                      }}
+                    >
+                      ⚡ {language === 'ar' ? 'توليد كلمة مرور مقترحة' : 'Generate password'}
+                    </button>
+                  </div>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type={showNewPassword ? 'text' : 'password'}
+                      required
+                      value={newPassword}
+                      onChange={e => setNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      style={{
+                        width: '100%',
+                        padding: isRtl ? '0.6rem 2.4rem 0.6rem 0.75rem' : '0.6rem 0.75rem 0.6rem 2.4rem',
+                        borderRadius: 7, border: '1px solid var(--border)',
+                        boxSizing: 'border-box', fontSize: '0.9rem'
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword(!showNewPassword)}
+                      tabIndex={-1}
+                      style={{
+                        position: 'absolute',
+                        left: isRtl ? 'auto' : 8,
+                        right: isRtl ? 8 : 'auto',
+                        top: '50%', transform: 'translateY(-50%)',
+                        background: 'none', border: 'none', color: 'var(--ink-muted)', cursor: 'pointer',
+                        padding: 4, display: 'flex', alignItems: 'center'
+                      }}
+                    >
+                      {showNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
+                  <button
+                    type="submit"
+                    disabled={resettingPassword}
+                    style={{
+                      flex: 1, padding: '0.65rem', borderRadius: 8,
+                      background: 'var(--gold)', color: '#fff', border: 'none',
+                      fontWeight: 800, fontSize: '0.85rem', cursor: resettingPassword ? 'not-allowed' : 'pointer',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
+                    }}
+                  >
+                    {resettingPassword && <Loader2 size={15} className="spin" />}
+                    {resettingPassword ? (language === 'ar' ? 'جاري التحديث...' : 'Updating...') : (language === 'ar' ? 'تحديث كلمة المرور' : 'Update Password')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowPasswordModal(false)}
+                    style={{ padding: '0.65rem 1.25rem', borderRadius: 8, background: 'var(--cream)', border: '1px solid var(--border)', cursor: 'pointer' }}
+                  >
+                    {language === 'ar' ? 'إلغاء' : 'Cancel'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

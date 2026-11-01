@@ -415,20 +415,31 @@ export default function VirtualRooms() {
   // ── Fetch teacher's assigned groups ──
   const loadTeacherGroups = useCallback(async () => {
     if (!isTeacher || !profile) return;
-    const { data: tData } = await portalClient.database
-      .from('academy_teachers')
-      .select('id')
-      .eq('email', profile.email)
-      .maybeSingle();
 
-    if (tData?.id) {
-      const { data: groups } = await portalClient.database
-        .from('course_groups')
+    let targetTeacherId = profile.linked_teacher_id;
+    if (!targetTeacherId && profile.email) {
+      const { data: tData } = await portalClient.database
+        .from('academy_teachers')
         .select('id')
-        .eq('teacher_id', tData.id);
-      if (groups) {
-        setTeacherGroupIds(groups.map(g => g.id));
-      }
+        .eq('email', profile.email)
+        .maybeSingle();
+      targetTeacherId = tData?.id;
+    }
+
+    if (!targetTeacherId) {
+      setTeacherGroupIds([]);
+      return;
+    }
+
+    const { data: groups } = await portalClient.database
+      .from('course_groups')
+      .select('id')
+      .eq('teacher_id', targetTeacherId);
+
+    if (groups && groups.length > 0) {
+      setTeacherGroupIds(groups.map(g => g.id));
+    } else {
+      setTeacherGroupIds([]);
     }
   }, [isTeacher, profile]);
 
@@ -451,14 +462,24 @@ export default function VirtualRooms() {
         .select('*, academy_teachers(full_name), course_groups(group_name), courses(title_ar, title_en)')
         .order('created_at', { ascending: false });
 
-      if (isTeacher && teacherGroupIds.length > 0) {
-        query = query.in('group_id', teacherGroupIds);
-      } else if (isStudent && enrolledGroupIds.length > 0) {
-        query = query.in('group_id', enrolledGroupIds);
-      } else if (isStudent && enrolledGroupIds.length === 0) {
-        setRooms([]);
-        setLoading(false);
-        return;
+      if (isTeacher) {
+        // Teacher MUST strictly see only rooms for their assigned groups
+        if (teacherGroupIds.length > 0) {
+          query = query.in('group_id', teacherGroupIds);
+        } else {
+          // If teacher has no assigned groups, show 0 rooms
+          setRooms([]);
+          setLoading(false);
+          return;
+        }
+      } else if (isStudent) {
+        if (enrolledGroupIds.length > 0) {
+          query = query.in('group_id', enrolledGroupIds);
+        } else {
+          setRooms([]);
+          setLoading(false);
+          return;
+        }
       }
 
       const { data, error } = await query;

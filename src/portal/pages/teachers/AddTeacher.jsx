@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import {
   ArrowRight, ArrowLeft, Save, User, Loader2, CheckCircle2,
   Upload, Image, FileText, Trash2, Eye, Award, FileCheck, X,
-  ShieldCheck, Printer
+  ShieldCheck, Printer, AlertCircle, AlertTriangle
 } from 'lucide-react';
 import { TEACHER_SPECIALIZATION_GROUPS } from '../../constants/teacherSpecializations';
 import { uploadTeacherDocument, isPdfUrl, fileToBase64 } from '../../utils/teacherStorageEngine';
@@ -50,7 +50,8 @@ const TEXT = {
   fullName: { ar: 'الاسم الكامل *', en: 'Full Name *', fr: 'Nom complet *' },
   fullNamePlaceholder: { ar: 'أدخل اسم الأستاذ الثلاثي', en: 'Enter instructor full name', fr: "Saisir le nom complet de l'enseignant" },
   phone: { ar: 'رقم الهاتف *', en: 'Phone Number *', fr: 'Numéro de téléphone *' },
-  email: { ar: 'البريد الإلكتروني', en: 'Email Address', fr: 'Adresse e-mail' },
+  email: { ar: 'البريد الإلكتروني (لتسجيل الدخول) *', en: 'Email Address (for login) *', fr: 'Adresse e-mail (pour connexion) *' },
+  emailPlaceholder: { ar: 'أدخل البريد الإلكتروني (يجب أن يكون فريداً)', en: 'Enter email address (must be unique)', fr: 'Saisir l\'adresse e-mail (doit être unique)' },
   specialization: { ar: 'التخصص / المادة المدرّسة', en: 'Specialization / Taught Subject', fr: 'Spécialité / Matière enseignée' },
   hourlyRate: { ar: 'الأجر بالساعة (د.ج)', en: 'Hourly Rate (DZD)', fr: 'Taux horaire (DZD)' },
   teacherStatus: { ar: 'حالة الأستاذ', en: 'Teacher Status', fr: "Statut de l'enseignant" },
@@ -64,7 +65,10 @@ const TEXT = {
   statusActive: { ar: 'نشط', en: 'Active', fr: 'Actif' },
   statusInactive: { ar: 'غير نشط', en: 'Inactive', fr: 'Inactif' },
 
-  valRequired: { ar: 'الاسم الكامل ورقم الهاتف مطلوبان.', en: 'Full name and phone number are required.', fr: 'Le nom complet et le numéro de téléphone sont obligatoires.' },
+  valRequired: { ar: 'الاسم الكامل ورقم الهاتف والبريد الإلكتروني حقول مطلوبة.', en: 'Full name, phone number, and email address are required.', fr: 'Le nom complet, le numéro de téléphone et l\'adresse e-mail sont obligatoires.' },
+  valInvalidEmail: { ar: 'يرجى إدخال عنوان بريد إلكتروني صالح (مثال: teacher@gmail.com).', en: 'Please enter a valid email address (e.g., teacher@gmail.com).', fr: 'Veuillez saisir une adresse e-mail valide (ex : teacher@gmail.com).' },
+  duplicateEmailError: { ar: 'هذا البريد الإلكتروني مسجل بالفعل لأستاذ آخر. يجب أن يكون البريد الإلكتروني فريداً لكل أستاذ.', en: 'This email is already registered to another teacher. Email must be unique for each teacher.', fr: 'Cette adresse e-mail est déjà utilisée pour un autre enseignant. L\'e-mail doit être unique pour chaque enseignant.' },
+  duplicatePhoneError: { ar: 'رقم الهاتف هذا مسجل بالفعل لأستاذ آخر. يجب أن يكون رقم الهاتف فريداً لكل أستاذ.', en: 'This phone number is already registered to another teacher. Phone number must be unique for each teacher.', fr: 'Ce numéro de téléphone est déjà enregistré pour un autre enseignant. Le numéro doit être unique pour chaque enseignant.' },
   valIdCardRequired: { ar: 'يرجى إرفاق بطاقة الهوية الخاصة بالأستاذ.', en: 'Teacher ID card is required.', fr: "La pièce d'identité de l'enseignant est obligatoire." },
   valCertRequired: { ar: 'يرجى إرفاق الشهادة الحاصل عليها الأستاذ.', en: 'Teacher certificate/degree is required.', fr: "Le diplôme de l'enseignant est obligatoire." },
   saveSuccess: { ar: 'تم تسجيل بيانات الأستاذ بنجاح!', en: 'Teacher registered successfully!', fr: 'Enseignant enregistré avec succès !' },
@@ -72,7 +76,7 @@ const TEXT = {
   
   saveAndContract: { ar: 'حفظ وإصدار عقد العمل فوراً للتوقيع', en: 'Save & Issue Employment Contract Now', fr: 'Enregistrer et Établir le Contrat' },
   saveOnly: { ar: 'حفظ بيانات الأستاذ فقط', en: 'Save Teacher Only', fr: 'Enregistrer uniquement' },
-  saving: { ar: 'جاري رفع الملفات والحفظ...', en: 'Uploading files and saving...', fr: 'Téléversement et enregistrement...' },
+  saving: { ar: 'جاري التحقق من البيانات والحفظ...', en: 'Checking data and saving...', fr: 'Vérification et enregistrement...' },
   cancel: { ar: 'إلغاء', en: 'Cancel', fr: 'Annuler' },
 };
 
@@ -87,6 +91,8 @@ export default function AddTeacher() {
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
   const [success, setSuccess] = useState(false);
   const [customSpec, setCustomSpec] = useState('');
   const [submitIntent, setSubmitIntent] = useState('contract'); // 'contract' | 'save_only'
@@ -116,36 +122,95 @@ export default function AddTeacher() {
 
   function set(key, val) {
     setForm(prev => ({ ...prev, [key]: val }));
+    if (key === 'email') {
+      setEmailError('');
+      if (error && error.includes(t('duplicateEmailError'))) setError('');
+    }
+    if (key === 'phone') {
+      setPhoneError('');
+      if (error && error.includes(t('duplicatePhoneError'))) setError('');
+    }
   }
 
   const { showToast } = useToast();
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!form.full_name.trim() || !form.phone.trim()) {
+    const cleanFullName = form.full_name.trim();
+    const cleanPhone = form.phone.trim();
+    const cleanEmail = form.email.trim().toLowerCase();
+
+    // Reset warnings
+    setError('');
+    setEmailError('');
+    setPhoneError('');
+
+    // 1. Required fields check
+    if (!cleanFullName || !cleanPhone || !cleanEmail) {
       setError(t('valRequired'));
       showToast(t('valRequired'), 'warning');
       return;
     }
 
+    // 2. Email format check
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      const msg = t('valInvalidEmail');
+      setEmailError(msg);
+      setError(msg);
+      showToast(msg, 'warning');
+      return;
+    }
+
     setSaving(true);
-    setError('');
     try {
+      // 3. Uniqueness check: email in academy_teachers
+      const { data: existingEmailTeacher } = await portalClient.database
+        .from('academy_teachers')
+        .select('id, full_name, email')
+        .ilike('email', cleanEmail)
+        .maybeSingle();
+
+      if (existingEmailTeacher) {
+        const msg = `${t('duplicateEmailError')} (${existingEmailTeacher.full_name}: ${existingEmailTeacher.email})`;
+        setEmailError(msg);
+        setError(msg);
+        showToast(msg, 'warning');
+        setSaving(false);
+        return;
+      }
+
+      // 4. Uniqueness check: phone in academy_teachers
+      const { data: existingPhoneTeacher } = await portalClient.database
+        .from('academy_teachers')
+        .select('id, full_name, phone')
+        .eq('phone', cleanPhone)
+        .maybeSingle();
+
+      if (existingPhoneTeacher) {
+        const msg = `${t('duplicatePhoneError')} (${existingPhoneTeacher.full_name}: ${existingPhoneTeacher.phone})`;
+        setPhoneError(msg);
+        setError(msg);
+        showToast(msg, 'warning');
+        setSaving(false);
+        return;
+      }
+
       const finalSpecialization = form.specialization === 'custom_other'
         ? (customSpec.trim() || 'General')
         : form.specialization;
 
-      // 1. Upload documents if provided to 'teacher-documents' bucket
+      // 5. Upload documents if provided to 'teacher-documents' bucket
       const [idUpload, certUpload] = await Promise.all([
-        idCardFile ? uploadTeacherDocument(idCardFile, 'id_card', form.phone.trim() || form.full_name.trim()) : Promise.resolve({ url: null, key: null }),
-        certFile ? uploadTeacherDocument(certFile, 'certificate', form.phone.trim() || form.full_name.trim()) : Promise.resolve({ url: null, key: null }),
+        idCardFile ? uploadTeacherDocument(idCardFile, 'id_card', cleanPhone || cleanFullName) : Promise.resolve({ url: null, key: null }),
+        certFile ? uploadTeacherDocument(certFile, 'certificate', cleanPhone || cleanFullName) : Promise.resolve({ url: null, key: null }),
       ]);
 
-      // 2. Build teacher payload
+      // 6. Build teacher payload
       const payload = {
-        full_name: form.full_name.trim(),
-        phone: form.phone.trim(),
-        email: form.email.trim() || null,
+        full_name: cleanFullName,
+        phone: cleanPhone,
+        email: cleanEmail,
         specialization: finalSpecialization,
         hourly_rate: form.hourly_rate ? parseFloat(form.hourly_rate) : 0,
         status: form.status,
@@ -162,6 +227,27 @@ export default function AddTeacher() {
         .single();
 
       if (err) throw err;
+
+      // 7. Auto-link to existing user_profiles record if an account already exists with this exact email
+      try {
+        const { data: matchingProfile } = await portalClient.database
+          .from('user_profiles')
+          .select('id, role')
+          .ilike('email', cleanEmail)
+          .maybeSingle();
+
+        if (matchingProfile) {
+          await portalClient.database
+            .from('user_profiles')
+            .update({
+              linked_teacher_id: data.id,
+              ...(matchingProfile.role !== 'admin' && matchingProfile.role !== 'receptionist' ? { role: 'teacher' } : {})
+            })
+            .eq('id', matchingProfile.id);
+        }
+      } catch (linkErr) {
+        console.warn('Could not auto-link user profile:', linkErr);
+      }
 
       showToast(t('saveSuccess'), 'success');
       setSuccess(true);
@@ -202,6 +288,33 @@ export default function AddTeacher() {
         </div>
       </div>
 
+      {/* Warning banner when duplicate or validation error occurs */}
+      {error && (
+        <div style={{
+          background: 'rgba(239,68,68,0.08)',
+          border: '1.5px solid rgba(239,68,68,0.4)',
+          borderRadius: 12,
+          padding: '1rem 1.25rem',
+          marginBottom: '1.5rem',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          color: '#b91c1c'
+        }}>
+          <AlertTriangle size={22} style={{ flexShrink: 0, color: '#dc2626' }} />
+          <div style={{ flex: 1, fontSize: '0.88rem', fontWeight: 700, lineHeight: 1.5 }}>
+            {error}
+          </div>
+          <button
+            type="button"
+            onClick={() => setError('')}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#b91c1c', padding: 4 }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit}>
         {/* Section 1: Personal & Academic Info */}
         <div style={sectionStyle}>
@@ -215,11 +328,49 @@ export default function AddTeacher() {
             </Field>
 
             <Field label={t('phone')}>
-              <input type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} required style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} placeholder="+213 xxx xxx xxx" />
+              <input
+                type="tel"
+                value={form.phone}
+                onChange={e => set('phone', e.target.value)}
+                required
+                style={{
+                  ...INPUT_STYLE,
+                  borderColor: phoneError ? '#ef4444' : undefined,
+                  direction: 'ltr',
+                  textAlign: isRtl ? 'right' : 'left'
+                }}
+                placeholder="+213 xxx xxx xxx"
+              />
+              {phoneError && (
+                <div style={{ color: '#dc2626', fontSize: '0.78rem', marginTop: 5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <AlertCircle size={14} /> {phoneError}
+                </div>
+              )}
             </Field>
 
             <Field label={t('email')}>
-              <input type="email" value={form.email} onChange={e => set('email', e.target.value)} style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} placeholder="teacher@harrington.edu" />
+              <input
+                type="email"
+                value={form.email}
+                onChange={e => set('email', e.target.value)}
+                required
+                style={{
+                  ...INPUT_STYLE,
+                  borderColor: emailError ? '#ef4444' : undefined,
+                  direction: 'ltr',
+                  textAlign: isRtl ? 'right' : 'left'
+                }}
+                placeholder={t('emailPlaceholder')}
+              />
+              {emailError ? (
+                <div style={{ color: '#dc2626', fontSize: '0.78rem', marginTop: 5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <AlertCircle size={14} /> {emailError}
+                </div>
+              ) : (
+                <div style={{ color: 'var(--ink-light)', fontSize: '0.72rem', marginTop: 4 }}>
+                  {language === 'en' ? 'Used for teacher portal login — must be unique.' : language === 'fr' ? 'Utilisé pour la connexion au portail — doit être unique.' : 'يُستخدم لتسجيل دخول الأستاذ للمنصة — يجب أن يكون فريداً.'}
+                </div>
+              )}
             </Field>
 
             <Field label={t('specialization')}>

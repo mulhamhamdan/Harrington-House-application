@@ -132,6 +132,13 @@ export const USER_MGMT_I18N = {
     btnCancel: 'إلغاء',
     modalEditTitle: (name) => `تعديل صلاحيات: ${name}`,
     labelActiveAccount: 'الحساب نشط ويمكنه تسجيل الدخول',
+    labelChangePassword: 'تغيير كلمة المرور (اختياري)',
+    placeholderNewPassword: 'اترك الحقل فارغاً للإبقاء على الحالية، أو أدخل 6 أحرف كحد أدنى للتغيير',
+    btnChangePassword: 'تغيير كلمة المرور',
+    modalResetPassTitle: (name) => `تعيين كلمة مرور جديدة: ${name}`,
+    labelResetPasswordNote: 'كأدمن يمكنك تعيين كلمة مرور جديدة لهذا الحساب مباشرة دون الحاجة لمعرفة كلمة المرور السابقة.',
+    toastPasswordUpdated: 'تم تحديث كلمة المرور للمستخدم بنجاح',
+    quickSuggestPass: 'توليد كلمة مرور مقترحة',
     noLinkOption: '-- بدون ربط --',
     btnSaveSubmit: 'حفظ التعديلات',
     saving: 'جاري الحفظ...',
@@ -193,6 +200,13 @@ export const USER_MGMT_I18N = {
     btnCancel: 'Cancel',
     modalEditTitle: (name) => `Edit Permissions: ${name}`,
     labelActiveAccount: 'Account is active and allowed to log in',
+    labelChangePassword: 'Change Password (optional)',
+    placeholderNewPassword: 'Leave blank to keep current, or enter 6+ chars to update',
+    btnChangePassword: 'Change Password',
+    modalResetPassTitle: (name) => `Set New Password: ${name}`,
+    labelResetPasswordNote: 'As an admin, you can set a new password directly for this user without needing their current password.',
+    toastPasswordUpdated: 'User password updated successfully',
+    quickSuggestPass: 'Generate suggested password',
     noLinkOption: '-- No link --',
     btnSaveSubmit: 'Save Changes',
     saving: 'Saving...',
@@ -254,6 +268,13 @@ export const USER_MGMT_I18N = {
     btnCancel: 'Annuler',
     modalEditTitle: (name) => `Modifier les permissions : ${name}`,
     labelActiveAccount: 'Le compte est actif et autorisé à se connecter',
+    labelChangePassword: 'Changer le mot de passe (optionnel)',
+    placeholderNewPassword: 'Laisser vide pour conserver, ou entrer 6+ caractères pour modifier',
+    btnChangePassword: 'Changer le mot de passe',
+    modalResetPassTitle: (name) => `Définir un nouveau mot de passe : ${name}`,
+    labelResetPasswordNote: 'En tant qu\'administrateur, vous pouvez définir un nouveau mot de passe directement sans connaître l\'actuel.',
+    toastPasswordUpdated: 'Mot de passe mis à jour avec succès',
+    quickSuggestPass: 'Générer un mot de passe suggéré',
     noLinkOption: '-- Sans liaison --',
     btnSaveSubmit: 'Enregistrer les modifications',
     saving: 'Enregistrement...',
@@ -305,8 +326,15 @@ export default function UserManagement() {
     role: '',
     phone: '',
     linked_teacher_id: '',
-    is_active: true
+    is_active: true,
+    new_password: ''
   });
+  const [showEditPassword, setShowEditPassword] = useState(false);
+
+  // Quick Reset Password Modal
+  const [resetPassUser, setResetPassUser] = useState(null);
+  const [quickPassword, setQuickPassword] = useState('');
+  const [showQuickPassword, setShowQuickPassword] = useState(false);
 
   async function loadData() {
     setLoading(true);
@@ -318,7 +346,7 @@ export default function UserManagement() {
           .order('created_at', { ascending: false }),
         portalClient.database
           .from('academy_teachers')
-          .select('id, full_name, specialization, phone')
+          .select('id, full_name, specialization, phone, email')
           .order('full_name', { ascending: true })
       ]);
 
@@ -443,6 +471,11 @@ export default function UserManagement() {
     e.preventDefault();
     if (!editingUser) return;
 
+    if (editForm.new_password && editForm.new_password.trim().length < 6) {
+      showToast(tr.toastPassLength, 'warning');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const updatePayload = {
@@ -460,9 +493,50 @@ export default function UserManagement() {
 
       if (error) throw error;
 
+      // If admin entered a new password, update via admin_set_user_password RPC
+      if (editForm.new_password && editForm.new_password.trim().length >= 6) {
+        const { data: rpcRes, error: rpcErr } = await portalClient.database.rpc('admin_set_user_password', {
+          p_email: editingUser.email,
+          p_new_password: editForm.new_password.trim()
+        });
+
+        if (rpcErr || (rpcRes && rpcRes.success === false)) {
+          throw new Error(rpcErr?.message || rpcRes?.error || 'Failed to update user password');
+        }
+      }
+
       showToast(tr.toastUpdated, 'success');
       setEditingUser(null);
       loadData();
+    } catch (err) {
+      showToast(err.message || tr.toastUpdateError, 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleQuickResetPassword(e) {
+    e.preventDefault();
+    if (!resetPassUser) return;
+    if (!quickPassword || quickPassword.trim().length < 6) {
+      showToast(tr.toastPassLength, 'warning');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { data: rpcRes, error: rpcErr } = await portalClient.database.rpc('admin_set_user_password', {
+        p_email: resetPassUser.email,
+        p_new_password: quickPassword.trim()
+      });
+
+      if (rpcErr || (rpcRes && rpcRes.success === false)) {
+        throw new Error(rpcErr?.message || rpcRes?.error || 'Failed to update user password');
+      }
+
+      showToast(tr.toastPasswordUpdated, 'success');
+      setResetPassUser(null);
+      setQuickPassword('');
     } catch (err) {
       showToast(err.message || tr.toastUpdateError, 'error');
     } finally {
@@ -671,7 +745,23 @@ export default function UserManagement() {
                           </div>
                           <div>
                             <div style={{ fontWeight: 800, color: 'var(--navy)' }}>{u.full_name}</div>
-                            <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}>{u.email}</div>
+                            <div style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 5,
+                              marginTop: 4,
+                              padding: '2px 8px',
+                              borderRadius: 6,
+                              background: 'rgba(23, 37, 84, 0.05)',
+                              border: '1px solid rgba(23, 37, 84, 0.12)',
+                              fontSize: '0.74rem',
+                              color: 'var(--navy)',
+                              fontFamily: 'monospace',
+                              direction: 'ltr'
+                            }} title={language === 'en' ? 'Portal Login Username' : language === 'fr' ? 'Identifiant de connexion' : 'اسم المستخدم لتسجيل الدخول'}>
+                              <Key size={11} color="var(--gold)" />
+                              <span style={{ fontWeight: 700 }}>{u.email}</span>
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -697,9 +787,28 @@ export default function UserManagement() {
                       <td style={{ padding: '1rem' }}>
                         {u.role === 'teacher' ? (
                           linkedTeacher ? (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.76rem', color: '#10b981', background: 'rgba(16,185,129,0.08)', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(16,185,129,0.2)' }}>
-                              <CheckCircle2 size={12} /> {tr.linkedTo(linkedTeacher.full_name)}
-                            </span>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.76rem', color: '#10b981', background: 'rgba(16,185,129,0.08)', padding: '2px 8px', borderRadius: 6, border: '1px solid rgba(16,185,129,0.2)', width: 'fit-content' }}>
+                                <CheckCircle2 size={12} /> {tr.linkedTo(linkedTeacher.full_name)}
+                              </span>
+                              {linkedTeacher.email && (
+                                <div style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  fontSize: '0.72rem',
+                                  color: 'var(--ink-muted)',
+                                  direction: 'ltr',
+                                  marginTop: 1
+                                }}>
+                                  <Mail size={11} color="var(--ink-muted)" />
+                                  <span>{linkedTeacher.email}</span>
+                                  <span style={{ fontSize: '0.64rem', color: '#64748b', background: '#f1f5f9', padding: '1px 5px', borderRadius: 4, fontWeight: 700 }}>
+                                    {language === 'en' ? 'Contact' : language === 'fr' ? 'Contact' : 'تواصل'}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
                           ) : (
                             <span style={{ fontSize: '0.76rem', color: '#ef4444', background: 'rgba(239,68,68,0.08)', padding: '2px 8px', borderRadius: 6 }}>
                               {tr.unlinked}
@@ -733,27 +842,50 @@ export default function UserManagement() {
 
                       {/* Actions */}
                       <td style={{ padding: '1rem 1.25rem', textAlign: 'center' }}>
-                        <button
-                          onClick={() => {
-                            setEditingUser(u);
-                            setEditForm({
-                              full_name: u.full_name || '',
-                              role: u.role || 'receptionist',
-                              phone: u.phone || '',
-                              linked_teacher_id: u.linked_teacher_id || '',
-                              is_active: u.is_active ?? true
-                            });
-                          }}
-                          style={{
-                            display: 'inline-flex', alignItems: 'center', gap: 5,
-                            padding: '0.4rem 0.85rem', borderRadius: 7,
-                            background: 'var(--cream)', border: '1px solid var(--border)',
-                            color: 'var(--navy)', fontSize: '0.78rem', fontWeight: 700,
-                            cursor: 'pointer', fontFamily: 'inherit'
-                          }}
-                        >
-                          <Edit2 size={13} /> {tr.btnEditRole}
-                        </button>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <button
+                            onClick={() => {
+                              setEditingUser(u);
+                              setEditForm({
+                                full_name: u.full_name || '',
+                                role: u.role || 'receptionist',
+                                phone: u.phone || '',
+                                linked_teacher_id: u.linked_teacher_id || '',
+                                is_active: u.is_active ?? true,
+                                new_password: ''
+                              });
+                              setShowEditPassword(false);
+                            }}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 5,
+                              padding: '0.4rem 0.85rem', borderRadius: 7,
+                              background: 'var(--cream)', border: '1px solid var(--border)',
+                              color: 'var(--navy)', fontSize: '0.78rem', fontWeight: 700,
+                              cursor: 'pointer', fontFamily: 'inherit'
+                            }}
+                          >
+                            <Edit2 size={13} /> {tr.btnEditRole}
+                          </button>
+
+                          <button
+                            onClick={() => {
+                              setResetPassUser(u);
+                              setQuickPassword('');
+                              setShowQuickPassword(false);
+                            }}
+                            title={tr.btnChangePassword}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 4,
+                              padding: '0.4rem 0.75rem', borderRadius: 7,
+                              background: 'rgba(196,149,42,0.08)', border: '1px solid rgba(196,149,42,0.35)',
+                              color: 'var(--gold)', fontSize: '0.78rem', fontWeight: 700,
+                              cursor: 'pointer', fontFamily: 'inherit'
+                            }}
+                          >
+                            <Key size={13} />
+                            <span>{tr.btnChangePassword}</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -894,18 +1026,34 @@ export default function UserManagement() {
                       </label>
                       <select
                         value={form.linked_teacher_id}
-                        onChange={e => setForm({ ...form, linked_teacher_id: e.target.value })}
+                        onChange={e => {
+                          const chosenId = e.target.value;
+                          const chosenTeacher = teachersList.find(t => t.id === chosenId);
+                          setForm(prev => ({
+                            ...prev,
+                            linked_teacher_id: chosenId,
+                            ...(chosenTeacher?.email && !prev.email ? { email: chosenTeacher.email } : {}),
+                            ...(chosenTeacher?.full_name && !prev.full_name ? { full_name: chosenTeacher.full_name } : {}),
+                            ...(chosenTeacher?.phone && !prev.phone ? { phone: chosenTeacher.phone } : {})
+                          }));
+                        }}
                         style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: `1px solid ${!form.linked_teacher_id ? 'rgba(239,68,68,0.4)' : 'rgba(16,185,129,0.4)'}`, boxSizing: 'border-box', background: '#fff' }}
                       >
                         <option value="">{tr.selectTeacherPlaceholder}</option>
                         {teachersList.map(t => (
                           <option key={t.id} value={t.id}>
-                            {t.full_name} {t.specialization ? `(${t.specialization})` : ''} {t.phone ? `- ${t.phone}` : ''}
+                            {t.full_name} {t.specialization ? `(${t.specialization})` : ''} {t.phone ? `- ${t.phone}` : ''} {t.email ? `[${t.email}]` : ''}
                           </option>
                         ))}
                       </select>
                       <div style={{ fontSize: '0.7rem', color: '#10b981', marginTop: 4, fontWeight: 600 }}>
-                        {tr.teacherLinkNote}
+                        {form.linked_teacher_id ? (
+                          language === 'en'
+                            ? '✓ Linked to teacher profile. You can keep or customize the login email above.'
+                            : language === 'fr'
+                            ? '✓ Lié au profil de l’enseignant. Vous pouvez conserver ou personnaliser l’e-mail de connexion ci-dessus.'
+                            : '✓ تم الربط بسجل الأستاذ. يمكنك الإبقاء على بريد تسجيل الدخول المقترح أو تخصيصه بالأعلى.'
+                        ) : tr.teacherLinkNote}
                       </div>
                     </div>
 
@@ -1013,6 +1161,29 @@ export default function UserManagement() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>
+                    {language === 'en' ? 'Portal Login Email (Account Username)' : language === 'fr' ? 'E-mail de connexion (Identifiant)' : 'بريد تسجيل الدخول للمنظومة (اسم المستخدم)'}
+                  </label>
+                  <div style={{
+                    padding: '0.55rem 0.75rem',
+                    borderRadius: 7,
+                    border: '1px solid var(--border)',
+                    background: 'var(--cream)',
+                    color: 'var(--navy)',
+                    fontFamily: 'monospace',
+                    fontWeight: 700,
+                    fontSize: '0.82rem',
+                    direction: 'ltr',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6
+                  }}>
+                    <Key size={13} color="var(--gold)" />
+                    <span>{editingUser?.email}</span>
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', marginBottom: 4 }}>
                     {tr.labelFullName}
                   </label>
                   <input
@@ -1066,12 +1237,59 @@ export default function UserManagement() {
                       <option value="">{tr.noLinkOption}</option>
                       {teachersList.map(t => (
                         <option key={t.id} value={t.id}>
-                          {t.full_name} ({t.specialization})
+                          {t.full_name} ({t.specialization}) {t.email ? `[${t.email}]` : ''}
                         </option>
                       ))}
                     </select>
                   </div>
                 )}
+
+                {/* ── Password Change Field (Optional) ── */}
+                <div style={{
+                  background: 'var(--cream)', border: '1px solid var(--border)',
+                  borderRadius: 8, padding: '0.75rem'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <Key size={14} color="var(--gold)" />
+                      {tr.labelChangePassword}
+                    </label>
+                    {editForm.new_password && (
+                      <span style={{ fontSize: '0.72rem', color: editForm.new_password.trim().length >= 6 ? '#16a34a' : '#ef4444', fontWeight: 700 }}>
+                        {editForm.new_password.trim().length >= 6 ? '✓ ' + (language === 'ar' ? 'صحيحة' : 'Valid') : (language === 'ar' ? '6 أحرف كحد أدنى' : 'Min 6 chars')}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type={showEditPassword ? 'text' : 'password'}
+                      value={editForm.new_password}
+                      onChange={e => setEditForm({ ...editForm, new_password: e.target.value })}
+                      placeholder={tr.placeholderNewPassword}
+                      style={{
+                        width: '100%',
+                        padding: isRtl ? '0.55rem 2.2rem 0.55rem 0.65rem' : '0.55rem 0.65rem 0.55rem 2.2rem',
+                        borderRadius: 7, border: '1px solid var(--border)',
+                        boxSizing: 'border-box', background: '#fff', fontSize: '0.85rem'
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowEditPassword(!showEditPassword)}
+                      tabIndex={-1}
+                      style={{
+                        position: 'absolute',
+                        left: isRtl ? 'auto' : 8,
+                        right: isRtl ? 8 : 'auto',
+                        top: '50%', transform: 'translateY(-50%)',
+                        background: 'none', border: 'none', color: 'var(--ink-muted)', cursor: 'pointer',
+                        padding: 4, display: 'flex', alignItems: 'center'
+                      }}
+                    >
+                      {showEditPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
                   <input
@@ -1100,6 +1318,120 @@ export default function UserManagement() {
                   <button
                     type="button"
                     onClick={() => setEditingUser(null)}
+                    style={{ padding: '0.65rem 1.25rem', borderRadius: 8, background: 'var(--cream)', border: '1px solid var(--border)', cursor: 'pointer' }}
+                  >
+                    {tr.btnCancel}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL 3: QUICK RESET PASSWORD ── */}
+      {resetPassUser && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 1200,
+          background: 'rgba(0,19,38,0.65)', backdropFilter: 'blur(5px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
+          direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left'
+        }}>
+          <div style={{
+            background: 'var(--white)', borderRadius: 14, width: '100%', maxWidth: 440,
+            padding: '1.75rem', boxShadow: 'var(--shadow-xl)', border: '1px solid var(--border)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Key size={18} color="var(--gold)" />
+                <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.05rem', fontWeight: 800 }}>
+                  {tr.modalResetPassTitle(resetPassUser.full_name)}
+                </h3>
+              </div>
+              <button
+                onClick={() => setResetPassUser(null)}
+                style={{ background: 'none', border: 'none', color: 'var(--ink-muted)', cursor: 'pointer', fontSize: '1.1rem' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleQuickResetPassword}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div style={{ background: 'rgba(196,149,42,0.08)', border: '1px solid rgba(196,149,42,0.25)', borderRadius: 8, padding: '0.75rem', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                  <div style={{ fontWeight: 700, color: 'var(--navy)', marginBottom: 2 }}>{resetPassUser.email}</div>
+                  <div>{tr.labelResetPasswordNote}</div>
+                </div>
+
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)' }}>
+                      {language === 'ar' ? 'كلمة المرور الجديدة *' : language === 'fr' ? 'Nouveau mot de passe *' : 'New Password *'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const randomPass = 'Harrington@' + Math.floor(1000 + Math.random() * 9000);
+                        setQuickPassword(randomPass);
+                        setShowQuickPassword(true);
+                      }}
+                      style={{
+                        background: 'none', border: 'none', color: 'var(--gold)',
+                        fontSize: '0.73rem', fontWeight: 700, cursor: 'pointer', padding: 0
+                      }}
+                    >
+                      ⚡ {tr.quickSuggestPass}
+                    </button>
+                  </div>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type={showQuickPassword ? 'text' : 'password'}
+                      required
+                      value={quickPassword}
+                      onChange={e => setQuickPassword(e.target.value)}
+                      placeholder="••••••••"
+                      style={{
+                        width: '100%',
+                        padding: isRtl ? '0.6rem 2.4rem 0.6rem 0.75rem' : '0.6rem 0.75rem 0.6rem 2.4rem',
+                        borderRadius: 7, border: '1px solid var(--border)',
+                        boxSizing: 'border-box', fontSize: '0.9rem'
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowQuickPassword(!showQuickPassword)}
+                      tabIndex={-1}
+                      style={{
+                        position: 'absolute',
+                        left: isRtl ? 'auto' : 8,
+                        right: isRtl ? 8 : 'auto',
+                        top: '50%', transform: 'translateY(-50%)',
+                        background: 'none', border: 'none', color: 'var(--ink-muted)', cursor: 'pointer',
+                        padding: 4, display: 'flex', alignItems: 'center'
+                      }}
+                    >
+                      {showQuickPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    style={{
+                      flex: 1, padding: '0.65rem', borderRadius: 8,
+                      background: 'var(--gold)', color: '#fff', border: 'none',
+                      fontWeight: 800, fontSize: '0.85rem', cursor: submitting ? 'not-allowed' : 'pointer',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
+                    }}
+                  >
+                    {submitting && <Loader2 size={15} className="spin" />}
+                    {submitting ? (language === 'ar' ? 'جاري التحديث...' : 'Updating...') : tr.btnChangePassword}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setResetPassUser(null)}
                     style={{ padding: '0.65rem 1.25rem', borderRadius: 8, background: 'var(--cream)', border: '1px solid var(--border)', cursor: 'pointer' }}
                   >
                     {tr.btnCancel}
