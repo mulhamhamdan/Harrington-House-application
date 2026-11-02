@@ -51,9 +51,16 @@ function StatCard({ icon: Icon, label, value, sub, color = '#c4952a', trend, isR
 export default function DashboardOverview() {
   const navigate = useNavigate();
   const { language, isRtl } = useLanguage();
-  const { profile, role, isAdmin, isReceptionist, isTeacher } = useAuth();
+  const { profile, role, isAdmin, isReceptionist, isTeacher, isStudent } = useAuth();
   const effectiveRole = role || profile?.role || 'receptionist';
   const isRecep = isReceptionist || effectiveRole === 'receptionist';
+
+  // Automatically redirect students directly to their Virtual Classroom
+  useEffect(() => {
+    if (isStudent || role === 'student' || profile?.role === 'student') {
+      navigate('/portal/virtual-rooms', { replace: true });
+    }
+  }, [isStudent, role, profile, navigate]);
 
   // General stats (admin/receptionist)
   const [stats, setStats] = useState({ students: 0, teachers: 0, exams: 0, payments: 0 });

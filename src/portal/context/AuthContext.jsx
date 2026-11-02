@@ -86,8 +86,17 @@ export function AuthProvider({ children }) {
     }
   }
 
-  async function signIn(email, password) {
-    const { data, error } = await portalClient.auth.signInWithPassword({ email, password });
+  async function signIn(identifier, password) {
+    let cleanEmail = identifier ? identifier.trim() : '';
+    if (cleanEmail && !cleanEmail.includes('@')) {
+      let code = cleanEmail.toUpperCase();
+      if (!code.startsWith('STU-')) {
+        code = 'STU-' + code;
+      }
+      cleanEmail = code.toLowerCase() + '@student.harrington.dz';
+    }
+
+    const { data, error } = await portalClient.auth.signInWithPassword({ email: cleanEmail, password });
     if (error) return { error };
     const p = await loadProfile(data.user.id, data.user);
     if (p && p.is_active === false) {
@@ -97,7 +106,7 @@ export function AuthProvider({ children }) {
       return { error: new Error('تم تعطيل هذا الحساب من قِبل إدارة المعهد. يرجى مراجعة الإدارة.') };
     }
     setUser(data.user);
-    return { data };
+    return { data, profile: p };
   }
 
   async function signOut() {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import RequireAuth from './components/RequireAuth';
 import PortalErrorBoundary from './components/PortalErrorBoundary';
 import Sidebar from './layout/Sidebar';
@@ -36,29 +36,30 @@ import GlobalSearchModal from './components/GlobalSearchModal';
 /** Main dashboard shell — sidebar + topbar + page content */
 function DashboardShell() {
   const { isRtl } = useLanguage();
+  const { isStudent } = useAuth();
   const [searchOpen, setSearchOpen] = React.useState(false);
 
   React.useEffect(() => {
     function handleKeyDown(e) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if (!isStudent && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen(prev => !prev);
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [isStudent]);
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--cream)', color: 'var(--ink)', fontFamily: 'var(--font-body)', direction: 'ltr' }}>
-      <Sidebar />
+      {!isStudent && <Sidebar />}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, position: 'relative', zIndex: 105 }}>
         <Topbar onOpenSearch={() => setSearchOpen(true)} />
         <main style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
           <Outlet />
         </main>
       </div>
-      <GlobalSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
+      {!isStudent && <GlobalSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />}
     </div>
   );
 }
@@ -137,7 +138,7 @@ export default function PortalApp() {
             } />
 
             <Route path="virtual-rooms" element={
-              <RequireAuth roles={['admin', 'academic_director', 'teacher']}>
+              <RequireAuth roles={['admin', 'academic_director', 'teacher', 'student']}>
                 <VirtualRooms />
               </RequireAuth>
             } />

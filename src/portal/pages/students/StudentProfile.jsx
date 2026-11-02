@@ -7,7 +7,7 @@ import {
   ArrowRight, ArrowLeft, Edit2, Save, X, User, Phone, Mail, Globe,
   Calendar, Award, ClipboardList, FileText, CheckCircle, Clock,
   Loader2, Trash2, AlertTriangle, BookMarked, Search, ChevronLeft,
-  MapPin, Upload, Image, Eye, Download
+  MapPin, Upload, Image, Eye, EyeOff, Download, Key, Printer, Copy, Check
 } from 'lucide-react';
 import { resolveStudentPrice, parseGroupPricing } from '../../utils/groupPricingEngine';
 import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/studentStorageEngine';
@@ -236,6 +236,50 @@ export default function StudentProfile() {
   const [enrolling, setEnrolling] = useState(null); // group id being enrolled
   const [enrollSuccess, setEnrollSuccess] = useState(null);
 
+  // Student Portal Account state
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showPrintSlip, setShowPrintSlip] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState(false);
+  const [accountSuccessMsg, setAccountSuccessMsg] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [lastPassword, setLastPassword] = useState('');
+
+  async function handleResetStudentPassword(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!newPassword || newPassword.trim().length < 6) {
+      alert(lang === 'ar' ? 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل' : 'Password must be at least 6 characters');
+      return;
+    }
+    setResettingPassword(true);
+    try {
+      const { data, error } = await portalClient.database.rpc('admin_set_student_account', {
+        p_student_id: id,
+        p_password: newPassword.trim(),
+        p_custom_code: student?.student_code || null
+      });
+
+      if (error || (data && data.success === false)) {
+        throw new Error(error?.message || data?.error || 'Failed to update student account');
+      }
+
+      setStudent(prev => ({
+        ...prev,
+        student_code: data.student_code,
+        auth_user_id: data.user_id
+      }));
+      setLastPassword(newPassword.trim());
+      setShowPasswordModal(false);
+      setAccountSuccessMsg(lang === 'ar' ? 'تم إنشاء / تحديث حساب الطالب بنجاح ✓' : 'Student account updated successfully ✓');
+      setTimeout(() => setAccountSuccessMsg(''), 4500);
+    } catch (err) {
+      alert(err.message || 'Error updating student password');
+    } finally {
+      setResettingPassword(false);
+    }
+  }
+
   async function loadOpenGroups() {
     const { data } = await portalClient.database
       .from('course_groups')
@@ -463,6 +507,69 @@ export default function StudentProfile() {
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '0.55rem 1.25rem', background: 'var(--navy)', border: 'none', borderRadius: 8, color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem', fontFamily: 'inherit' }}
                 >
                   <BookMarked size={14} /> {tr.enrollBtn}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Success banner if password was just updated */}
+          {accountSuccessMsg && (
+            <div style={{ background: 'rgba(22,163,74,0.12)', border: '1px solid rgba(22,163,74,0.3)', borderRadius: 10, padding: '0.75rem 1rem', marginBottom: '1rem', color: '#16a34a', fontWeight: 700, fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <CheckCircle size={16} />
+              {accountSuccessMsg}
+            </div>
+          )}
+
+          {/* Student Portal Account Card */}
+          <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.25rem 1.5rem', marginBottom: '1rem', boxShadow: 'var(--shadow-sm)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem', gap: 6 }}>
+              <h4 style={{ margin: 0, color: 'var(--navy)', fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-ui)' }}>
+                <Key size={14} color="var(--gold)" />
+                {lang === 'ar' ? 'حساب بوابة الطالب' : 'Student Portal Account'}
+              </h4>
+              <span style={{ background: 'rgba(196,149,42,0.12)', border: '1px solid rgba(196,149,42,0.3)', color: 'var(--gold)', padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 800, fontFamily: 'monospace' }}>
+                {student.student_code || 'STU-1001'}
+              </span>
+            </div>
+
+            <p style={{ margin: '0 0 0.85rem', fontSize: '0.78rem', color: 'var(--ink-muted)', lineHeight: 1.5 }}>
+              {lang === 'ar'
+                ? 'رمز دخول الطالب لحضور الغرف الافتراضية، تحميل الكتب، وطرح الأسئلة على الأستاذ.'
+                : 'Student access code for Virtual Rooms, course materials, and Q&A with teacher.'}
+            </p>
+
+            {(isAdmin || isReceptionist) && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <button
+                  onClick={() => {
+                    setNewPassword('');
+                    setShowNewPassword(false);
+                    setShowPasswordModal(true);
+                  }}
+                  style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                    padding: '0.6rem 1rem', background: 'rgba(196,149,42,0.08)',
+                    border: '1px solid rgba(196,149,42,0.3)', borderRadius: 8,
+                    color: 'var(--navy)', cursor: 'pointer', fontWeight: 700, fontSize: '0.82rem', fontFamily: 'inherit'
+                  }}
+                >
+                  <Key size={14} color="var(--gold)" />
+                  {student.auth_user_id
+                    ? (lang === 'ar' ? 'تغيير كلمة المرور' : 'Reset Login Password')
+                    : (lang === 'ar' ? 'تفعيل الحساب وتعيين كلمة المرور' : 'Activate & Set Password')}
+                </button>
+
+                <button
+                  onClick={() => setShowPrintSlip(true)}
+                  style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                    padding: '0.55rem 1rem', background: 'var(--cream)',
+                    border: '1px solid var(--border)', borderRadius: 8,
+                    color: 'var(--navy)', cursor: 'pointer', fontWeight: 600, fontSize: '0.8rem', fontFamily: 'inherit'
+                  }}
+                >
+                  <Printer size={14} />
+                  {lang === 'ar' ? 'طباعة وصل الدخول للطالب' : 'Print Student Access Slip'}
                 </button>
               </div>
             )}
@@ -895,6 +1002,242 @@ export default function StudentProfile() {
           </div>
         );
       })()}
+
+      {/* ── SET / RESET STUDENT PASSWORD MODAL ── */}
+      {showPasswordModal && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 1200,
+          background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(3px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
+        }}>
+          <div style={{
+            background: 'var(--white)', border: '1px solid var(--border)',
+            borderRadius: 16, width: '100%', maxWidth: 460, padding: '1.75rem',
+            boxShadow: '0 20px 40px rgba(0,0,0,0.2)', direction: tr.dir, textAlign: isRtl ? 'right' : 'left'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ width: 36, height: 36, borderRadius: 9, background: 'rgba(196,149,42,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold)' }}>
+                  <Key size={18} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
+                    {lang === 'ar' ? 'تعيين كلمة مرور بوابة الطالب' : 'Student Portal Password'}
+                  </h3>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                    {student.student_name}
+                  </span>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowPasswordModal(false)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-muted)', fontSize: '1.2rem', padding: 4 }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleResetStudentPassword}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div style={{ background: 'rgba(196,149,42,0.06)', border: '1px solid rgba(196,149,42,0.2)', borderRadius: 10, padding: '0.85rem', fontSize: '0.82rem', color: 'var(--ink)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                    <span style={{ fontWeight: 800, color: 'var(--navy)' }}>
+                      {lang === 'ar' ? 'رمز الطالب لتسجيل الدخول:' : 'Student Login Code:'}
+                    </span>
+                    <span style={{ background: 'var(--navy)', color: '#fff', padding: '2px 8px', borderRadius: 6, fontWeight: 800, fontFamily: 'monospace' }}>
+                      {student.student_code || 'STU-1001'}
+                    </span>
+                  </div>
+                  <div style={{ color: 'var(--ink-muted)', fontSize: '0.75rem', lineHeight: 1.5 }}>
+                    {lang === 'ar'
+                      ? 'يستخدم الطالب هذا الرمز وكلمة المرور للدخول إلى الغرف الافتراضية والكتب.'
+                      : 'The student will enter this code and password to enter virtual rooms and study materials.'}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                    <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--navy)' }}>
+                      {lang === 'ar' ? 'كلمة المرور الجديدة *' : 'New Password *'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const randomPass = 'Student@' + Math.floor(1000 + Math.random() * 9000);
+                        setNewPassword(randomPass);
+                        setShowNewPassword(true);
+                      }}
+                      style={{
+                        background: 'none', border: 'none', color: 'var(--gold)',
+                        fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0
+                      }}
+                    >
+                      ⚡ {lang === 'ar' ? 'توليد كلمة مقترحة' : 'Generate password'}
+                    </button>
+                  </div>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type={showNewPassword ? 'text' : 'password'}
+                      required
+                      value={newPassword}
+                      onChange={e => setNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      style={{
+                        width: '100%',
+                        padding: isRtl ? '0.65rem 2.4rem 0.65rem 0.75rem' : '0.65rem 0.75rem 0.65rem 2.4rem',
+                        borderRadius: 8, border: '1px solid var(--border)',
+                        boxSizing: 'border-box', fontSize: '0.9rem', outline: 'none'
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword(!showNewPassword)}
+                      tabIndex={-1}
+                      style={{
+                        position: 'absolute',
+                        left: isRtl ? 'auto' : 8,
+                        right: isRtl ? 8 : 'auto',
+                        top: '50%', transform: 'translateY(-50%)',
+                        background: 'none', border: 'none', color: 'var(--ink-muted)', cursor: 'pointer',
+                        padding: 4, display: 'flex', alignItems: 'center'
+                      }}
+                    >
+                      {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
+                  <button
+                    type="submit"
+                    disabled={resettingPassword}
+                    style={{
+                      flex: 1, padding: '0.65rem', borderRadius: 8,
+                      background: 'var(--gold)', color: '#fff', border: 'none',
+                      fontWeight: 800, fontSize: '0.85rem', cursor: resettingPassword ? 'not-allowed' : 'pointer',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
+                    }}
+                  >
+                    {resettingPassword && <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} />}
+                    {resettingPassword ? (lang === 'ar' ? 'جاري التحديث...' : 'Saving...') : (lang === 'ar' ? 'حفظ وتفعيل الدخول' : 'Save & Activate Login')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowPasswordModal(false)}
+                    style={{ padding: '0.65rem 1.25rem', borderRadius: 8, background: 'var(--cream)', border: '1px solid var(--border)', cursor: 'pointer' }}
+                  >
+                    {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── PRINT STUDENT ACCESS SLIP MODAL ── */}
+      {showPrintSlip && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 1200,
+          background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(3px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
+        }}>
+          <div style={{
+            background: '#fff', borderRadius: 16, width: '100%', maxWidth: 440,
+            overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
+            direction: 'rtl', textAlign: 'right'
+          }}>
+            {/* Printable Card Area */}
+            <div id="student-login-card" style={{ padding: '2rem 1.75rem', background: '#fff' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '2px solid var(--gold)', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
+                <div>
+                  <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.1rem', fontWeight: 800, fontFamily: 'var(--font-display)' }}>
+                    مركز هارنغتون هاوس للغات
+                  </h3>
+                  <p style={{ margin: 0, color: 'var(--ink-muted)', fontSize: '0.75rem' }}>
+                    بطاقة بيانات دخول الطالب للغرف الافتراضية
+                  </p>
+                </div>
+                <div style={{ width: 44, height: 44, borderRadius: 10, overflow: 'hidden', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <img src="/dr-kateb.jpeg" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', background: '#f8fafc', borderRadius: 12, padding: '1.25rem', border: '1px solid #e2e8f0', marginBottom: '1.25rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>اسم الطالب:</span>
+                  <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{student.student_name}</strong>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px dashed #cbd5e1', paddingTop: '0.6rem' }}>
+                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>رمز الطالب (Student Code):</span>
+                  <span style={{ background: '#002147', color: '#fff', padding: '3px 10px', borderRadius: 6, fontWeight: 800, fontSize: '0.95rem', fontFamily: 'monospace', letterSpacing: '0.05em' }}>
+                    {student.student_code || 'STU-1001'}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px dashed #cbd5e1', paddingTop: '0.6rem' }}>
+                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>كلمة المرور المؤقتة:</span>
+                  <span style={{ background: '#fef3c7', color: '#92400e', padding: '3px 10px', borderRadius: 6, fontWeight: 800, fontSize: '0.9rem', fontFamily: 'monospace' }}>
+                    {lastPassword || (student.auth_user_id ? 'مسجلة مسبقاً' : 'لم تُحدد بعد')}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px dashed #cbd5e1', paddingTop: '0.6rem' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>رابط الدخول:</span>
+                  <span style={{ fontSize: '0.75rem', color: '#0284c7', direction: 'ltr', fontWeight: 600 }}>
+                    {window.location.origin}/portal/login
+                  </span>
+                </div>
+              </div>
+
+              <div style={{ fontSize: '0.73rem', color: '#64748b', lineHeight: 1.5, background: '#fef9c3', border: '1px solid #fde047', borderRadius: 8, padding: '0.65rem 0.85rem' }}>
+                💡 <strong>تعليمات:</strong> أدخل رمز الطالب في خانة تسجيل الدخول وكلمة المرور للوصول إلى حصصك، ملفاتك، والتواصل مع أساتذتك.
+              </div>
+            </div>
+
+            {/* Modal actions */}
+            <div style={{ display: 'flex', gap: 8, padding: '1rem 1.75rem', background: '#f1f5f9', borderTop: '1px solid #e2e8f0' }}>
+              <button
+                onClick={() => {
+                  window.print();
+                }}
+                style={{
+                  flex: 1, padding: '0.65rem', borderRadius: 8, background: 'var(--navy)',
+                  color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
+                }}
+              >
+                <Printer size={15} /> طباعة البطاقة
+              </button>
+
+              <button
+                onClick={() => {
+                  const text = `بيانات دخول الطالب لمعهد هارنغتون هاوس:\nالطالب: ${student.student_name}\nرمز الدخول: ${student.student_code || 'STU-1001'}\nكلمة المرور: ${lastPassword || 'مسجلة'}\nرابط البوابة: ${window.location.origin}/portal/login`;
+                  navigator.clipboard.writeText(text);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2500);
+                }}
+                style={{
+                  padding: '0.65rem 1rem', borderRadius: 8, background: '#fff',
+                  border: '1px solid #cbd5e1', color: 'var(--navy)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', gap: 5
+                }}
+              >
+                {copied ? <Check size={14} color="#16a34a" /> : <Copy size={14} />}
+                {copied ? 'تم النسخ' : 'نسخ'}
+              </button>
+
+              <button
+                onClick={() => setShowPrintSlip(false)}
+                style={{ padding: '0.65rem 1rem', borderRadius: 8, background: '#fff', border: '1px solid #cbd5e1', cursor: 'pointer' }}
+              >
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

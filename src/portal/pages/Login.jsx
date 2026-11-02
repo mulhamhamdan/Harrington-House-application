@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, Shield, Loader2 } from 'lucide-react';
 
 export default function Login() {
-  const { signIn, user } = useAuth();
+  const { signIn, user, profile } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -14,29 +14,37 @@ export default function Login() {
 
   // Redirect if already logged in
   useEffect(() => {
-    if (user) {
-      navigate('/portal/dashboard', { replace: true });
+    if (user && profile) {
+      if (profile.role === 'student') {
+        navigate('/portal/virtual-rooms', { replace: true });
+      } else {
+        navigate('/portal/dashboard', { replace: true });
+      }
     }
-  }, [user, navigate]);
+  }, [user, profile, navigate]);
 
   async function handleSubmit(e) {
     if (e && e.preventDefault) e.preventDefault();
     if (!email.trim() || !password) {
-      setError('يرجى إدخال البريد الإلكتروني وكلمة المرور');
+      setError('يرجى إدخال البريد الإلكتروني أو رمز الطالب وكلمة المرور');
       return;
     }
     setError('');
     setLoading(true);
-    const { error: err } = await signIn(email.trim(), password);
+    const { error: err, profile: loggedProfile } = await signIn(email.trim(), password);
     setLoading(false);
     if (err) {
       if (err.message && (err.message.includes('تعطيل') || err.message.includes('الإدارة') || err.message.includes('verified'))) {
         setError(err.message);
       } else {
-        setError('بيانات الدخول غير صحيحة. تحقق من البريد الإلكتروني وكلمة المرور.');
+        setError('بيانات الدخول غير صحيحة. تحقق من البريد الإلكتروني / رمز الطالب وكلمة المرور.');
       }
     } else {
-      navigate('/portal/dashboard', { replace: true });
+      if (loggedProfile?.role === 'student') {
+        navigate('/portal/virtual-rooms', { replace: true });
+      } else {
+        navigate('/portal/dashboard', { replace: true });
+      }
     }
   }
 
@@ -81,10 +89,10 @@ export default function Login() {
             />
           </div>
           <h1 style={{ color: 'var(--navy)', fontSize: '1.4rem', fontWeight: 700, margin: '0 0 0.4rem', fontFamily: 'var(--font-display)', letterSpacing: '-0.02em' }}>
-            بوابة المعهد الإدارية
+            بوابة معهد هارنغتون هاوس
           </h1>
           <p style={{ color: 'var(--ink-muted)', fontSize: '0.9rem', margin: 0, fontFamily: 'var(--font-ui)' }}>
-            Harrington House — Staff Portal
+            Harrington House — Educational Portal
           </p>
         </div>
 
@@ -100,10 +108,10 @@ export default function Login() {
             }
           }}
         >
-          {/* Email */}
+          {/* Email or Student Code */}
           <div style={{ marginBottom: '1.25rem' }}>
-            <label style={{ display: 'block', color: 'var(--ink)', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem', textTransform: 'uppercase' }}>
-              البريد الإلكتروني
+            <label style={{ display: 'block', color: 'var(--ink)', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+              البريد الإلكتروني أو رمز الطالب (Student Code)
             </label>
             <div style={{ position: 'relative' }}>
               <Mail size={16} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)', pointerEvents: 'none' }} />
@@ -116,7 +124,7 @@ export default function Login() {
                 data-lpignore="true"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="example@harrington.org"
+                placeholder="user@harrington.org أو STU-1001"
                 style={{
                   width: '100%', boxSizing: 'border-box',
                   padding: '0.8rem 1rem 0.8rem 2.75rem',

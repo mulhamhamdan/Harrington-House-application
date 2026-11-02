@@ -89,8 +89,9 @@ function getNow(lang) {
 
 export default function Topbar({ onOpenSearch }) {
   const navigate = useNavigate();
-  const { profile, role, isTeacher, signOut } = useAuth();
+  const { profile, role, isTeacher, isStudent, signOut } = useAuth();
   const userIsTeacher = isTeacher || role === 'teacher' || profile?.role === 'teacher';
+  const userIsStudent = isStudent || role === 'student' || profile?.role === 'student';
   const { language, setLanguage, t, isRtl } = useLanguage();
   const tr = TOPBAR_I18N[language] || TOPBAR_I18N.en;
   const location = useLocation();
@@ -120,9 +121,9 @@ export default function Topbar({ onOpenSearch }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Fetch upcoming and overdue payment alarms (only for admin / staff, NOT for teachers)
+  // Fetch upcoming and overdue payment alarms (only for admin / staff, NOT for teachers or students)
   useEffect(() => {
-    if (userIsTeacher) {
+    if (userIsTeacher || userIsStudent) {
       setAlarmNotifications([]);
       return;
     }
@@ -216,36 +217,38 @@ export default function Topbar({ onOpenSearch }) {
 
       {/* Right side: search + language switcher + notifications + profile */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-        {/* Quick search pill */}
-        <div
-          onClick={onOpenSearch}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 8,
-            background: 'var(--cream)', border: '1px solid var(--border)',
-            borderRadius: 100, padding: '0.4rem 0.9rem', cursor: 'pointer',
-            transition: 'all 0.2s',
-          }}
-          onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--navy)'}
-          onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border)'}
-        >
-          <Search size={14} color="var(--ink-light)" />
-          <span style={{ color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
-            {tr.quickSearch}
-          </span>
-          <kbd style={{
-            background: 'var(--white)',
-            border: '1px solid var(--border)',
-            borderRadius: 4,
-            padding: '1px 6px',
-            fontSize: '0.7rem',
-            fontWeight: 700,
-            color: 'var(--ink-muted)',
-            fontFamily: 'monospace',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-          }}>
-            Ctrl K
-          </kbd>
-        </div>
+        {/* Quick search pill (hidden for students) */}
+        {!userIsStudent && (
+          <div
+            onClick={onOpenSearch}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              background: 'var(--cream)', border: '1px solid var(--border)',
+              borderRadius: 100, padding: '0.4rem 0.9rem', cursor: 'pointer',
+              transition: 'all 0.2s',
+            }}
+            onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--navy)'}
+            onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border)'}
+          >
+            <Search size={14} color="var(--ink-light)" />
+            <span style={{ color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
+              {tr.quickSearch}
+            </span>
+            <kbd style={{
+              background: 'var(--white)',
+              border: '1px solid var(--border)',
+              borderRadius: 4,
+              padding: '1px 6px',
+              fontSize: '0.7rem',
+              fontWeight: 700,
+              color: 'var(--ink-muted)',
+              fontFamily: 'monospace',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+            }}>
+              Ctrl K
+            </kbd>
+          </div>
+        )}
 
         {/* Language Switcher Dropdown */}
         <div style={{ position: 'relative' }} ref={langMenuRef}>
@@ -471,8 +474,15 @@ export default function Topbar({ onOpenSearch }) {
               }}>
                 {/* User info header */}
                 <div style={{ padding: '0.85rem 1rem', borderBottom: '1px solid var(--border)', background: 'var(--cream)' }}>
-                  <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '0.88rem', marginBottom: 2 }}>
-                    {profile.full_name}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 2 }}>
+                    <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '0.88rem' }}>
+                      {profile.full_name}
+                    </div>
+                    {profile.student_code && (
+                      <span style={{ background: 'rgba(196,149,42,0.15)', color: 'var(--gold)', padding: '1px 6px', borderRadius: 100, fontSize: '0.68rem', fontWeight: 800, fontFamily: 'monospace' }}>
+                        {profile.student_code}
+                      </span>
+                    )}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', direction: 'ltr' }}>
                     {profile.email || ''}
