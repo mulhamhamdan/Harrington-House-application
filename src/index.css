@@ -1492,13 +1492,15 @@ a:hover {
     visibility: hidden !important;
   }
 
-  /* 2. MAKE CERTIFICATE, RECEIPT & CONTRACT PRINT CONTAINERS VISIBLE */
+  /* 2. MAKE CERTIFICATE, RECEIPT, CONTRACT & STUDENT SLIP PRINT CONTAINERS VISIBLE */
   .certificate-print-container,
   .certificate-print-container *,
   .printable-receipt-container,
   .printable-receipt-container *,
   .printable-contract-container,
-  .printable-contract-container * {
+  .printable-contract-container *,
+  .printable-student-slip,
+  .printable-student-slip * {
     visibility: visible !important;
   }
 
@@ -1510,6 +1512,13 @@ a:hover {
     min-height: 100% !important;
     overflow: visible !important;
     display: block !important;
+  }
+
+  body:has(.printable-student-slip),
+  html:has(.printable-student-slip) {
+    height: 100vh !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
   }
 
   .printable-contract-container {
@@ -1542,6 +1551,30 @@ a:hover {
   }
 
   .printable-receipt-container .no-print {
+    display: none !important;
+  }
+
+  /* Printable Student Slip / Login Credential Voucher */
+  .printable-student-slip {
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    margin: 20mm auto !important;
+    width: 100% !important;
+    max-width: 440px !important;
+    padding: 24px 20px !important;
+    background: #ffffff !important;
+    border: 2px solid #002147 !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .printable-student-slip .no-print,
+  .student-slip-dialog .no-print {
     display: none !important;
   }
 

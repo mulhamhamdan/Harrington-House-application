@@ -280,6 +280,230 @@ export default function StudentProfile() {
     }
   }
 
+  const handlePrintStudentSlip = () => {
+    const code = student?.student_code || 'STU-1001';
+    const pass = lastPassword || (student?.auth_user_id ? 'مسجلة مسبقاً' : 'لم تُحدد بعد');
+    const loginUrl = `${window.location.origin}/portal/login`;
+    const studentName = student?.student_name || '';
+    const dateStr = new Date().toLocaleDateString('ar-DZ', { year: 'numeric', month: 'long', day: 'numeric' });
+
+    let iframe = document.getElementById('print-student-slip-iframe');
+    if (!iframe) {
+      iframe = document.createElement('iframe');
+      iframe.id = 'print-student-slip-iframe';
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = 'none';
+      document.body.appendChild(iframe);
+    }
+
+    const html = `<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <title>بطاقة بيانات دخول الطالب - ${studentName}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 15mm;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body {
+      margin: 0;
+      padding: 10px 0;
+      background: #ffffff;
+      font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+      color: #0f172a;
+      direction: rtl;
+      text-align: right;
+      display: flex;
+      justify-content: center;
+    }
+    .slip-container {
+      width: 100%;
+      max-width: 490px;
+      border: 2.5px solid #002147;
+      border-radius: 14px;
+      padding: 24px 26px;
+      background: #ffffff;
+      page-break-inside: avoid;
+    }
+    .slip-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #c4952a;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .institute-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: #002147;
+      margin: 0 0 4px 0;
+    }
+    .slip-subtitle {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #475569;
+      margin: 0;
+    }
+    .logo-container {
+      width: 48px;
+      height: 48px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f8fafc;
+    }
+    .logo-img {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+    }
+    .data-box {
+      background: #f8fafc;
+      border: 1.5px solid #94a3b8;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+    }
+    .data-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 0;
+    }
+    .data-row:not(:last-child) {
+      border-bottom: 1px dashed #cbd5e1;
+    }
+    .field-label {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #1e293b;
+    }
+    .field-val-name {
+      font-size: 16px;
+      font-weight: 900;
+      color: #002147;
+    }
+    .code-pill {
+      background: #002147 !important;
+      color: #ffffff !important;
+      padding: 5px 14px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+    .pass-pill {
+      background: #fef3c7 !important;
+      color: #92400e !important;
+      padding: 5px 14px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 15px;
+      font-weight: 900;
+      border: 1px solid #d97706;
+    }
+    .url-val {
+      font-family: monospace;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #0284c7;
+      direction: ltr;
+    }
+    .instruction-card {
+      background: #fefce8;
+      border: 1.5px solid #eab308;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #713f12;
+      margin-bottom: 14px;
+    }
+    .instruction-card strong {
+      color: #854d0e;
+    }
+    .slip-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #475569;
+      border-top: 1px solid #cbd5e1;
+      padding-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="slip-container">
+    <div class="slip-header">
+      <div>
+        <div class="institute-title">مركز هارنغتون هاوس للغات</div>
+        <div class="slip-subtitle">بطاقة بيانات دخول الطالب للغرف الافتراضية</div>
+      </div>
+      <div class="logo-container">
+        <img src="/2.png" alt="Harrington House" class="logo-img" />
+      </div>
+    </div>
+
+    <div class="data-box">
+      <div class="data-row">
+        <span class="field-label">اسم الطالب:</span>
+        <strong class="field-val-name">${studentName}</strong>
+      </div>
+      <div class="data-row">
+        <span class="field-label">رمز الطالب (Student Code):</span>
+        <span class="code-pill">${code}</span>
+      </div>
+      <div class="data-row">
+        <span class="field-label">كلمة المرور المؤقتة:</span>
+        <span class="pass-pill">${pass}</span>
+      </div>
+      <div class="data-row">
+        <span class="field-label">رابط المنصة التعليمية:</span>
+        <span class="url-val">${loginUrl}</span>
+      </div>
+    </div>
+
+    <div class="instruction-card">
+      💡 <strong>إرشادات تسجيل الدخول:</strong><br />
+      1. افتح رابط المنصة من الهاتف أو جهاز الكمبيوتر.<br />
+      2. أدخل رمز الطالب في خانة تسجيل الدخول مع كلمة المرور الموضحة أعلاه.<br />
+      3. ستصل مباشرة إلى فصلك الافتراضي، مذكراتك الدراسية، والتواصل مع أستاذك.
+    </div>
+
+    <div class="slip-footer">
+      <span>تاريخ الإصدار: ${dateStr}</span>
+      <span>ختم وتأشيرة الإدارة: _________________</span>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    setTimeout(() => {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    }, 250);
+  };
+
   async function loadOpenGroups() {
     const { data } = await portalClient.database
       .from('course_groups')
@@ -1137,81 +1361,92 @@ export default function StudentProfile() {
 
       {/* ── PRINT STUDENT ACCESS SLIP MODAL ── */}
       {showPrintSlip && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 1200,
-          background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(3px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
-        }}>
-          <div style={{
-            background: '#fff', borderRadius: 16, width: '100%', maxWidth: 440,
-            overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
-            direction: 'rtl', textAlign: 'right'
-          }}>
+        <div
+          className="no-print-bg student-slip-backdrop"
+          style={{
+            position: 'fixed', inset: 0, zIndex: 1200,
+            background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(3px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
+          }}
+        >
+          <div
+            className="student-slip-dialog"
+            style={{
+              background: '#fff', borderRadius: 16, width: '100%', maxWidth: 460,
+              overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
+              direction: 'rtl', textAlign: 'right'
+            }}
+          >
             {/* Printable Card Area */}
-            <div id="student-login-card" style={{ padding: '2rem 1.75rem', background: '#fff' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '2px solid var(--gold)', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
+            <div
+              id="student-login-card"
+              className="printable-student-slip"
+              style={{ padding: '2rem 1.75rem', background: '#fff' }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '2.5px solid var(--gold)', paddingBottom: '0.85rem', marginBottom: '1.25rem' }}>
                 <div>
-                  <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.1rem', fontWeight: 800, fontFamily: 'var(--font-display)' }}>
+                  <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.2rem', fontWeight: 900, fontFamily: 'var(--font-display)' }}>
                     مركز هارنغتون هاوس للغات
                   </h3>
-                  <p style={{ margin: 0, color: 'var(--ink-muted)', fontSize: '0.75rem' }}>
+                  <p style={{ margin: '3px 0 0', color: '#475569', fontSize: '0.8rem', fontWeight: 700 }}>
                     بطاقة بيانات دخول الطالب للغرف الافتراضية
                   </p>
                 </div>
-                <div style={{ width: 44, height: 44, borderRadius: 10, overflow: 'hidden', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <img src="/dr-kateb.jpeg" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div style={{ width: 48, height: 48, borderRadius: 10, overflow: 'hidden', background: '#f8fafc', border: '1px solid #cbd5e1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <img src="/2.png" alt="Logo" style={{ width: '85%', height: '85%', objectFit: 'contain' }} />
                 </div>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', background: '#f8fafc', borderRadius: 12, padding: '1.25rem', border: '1px solid #e2e8f0', marginBottom: '1.25rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', background: '#f8fafc', borderRadius: 12, padding: '1.25rem', border: '1.5px solid #cbd5e1', marginBottom: '1.25rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>اسم الطالب:</span>
-                  <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{student.student_name}</strong>
+                  <span style={{ fontSize: '0.85rem', color: '#1e293b', fontWeight: 800 }}>اسم الطالب:</span>
+                  <strong style={{ fontSize: '1rem', color: '#002147', fontWeight: 900 }}>{student.student_name}</strong>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px dashed #cbd5e1', paddingTop: '0.6rem' }}>
-                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>رمز الطالب (Student Code):</span>
-                  <span style={{ background: '#002147', color: '#fff', padding: '3px 10px', borderRadius: 6, fontWeight: 800, fontSize: '0.95rem', fontFamily: 'monospace', letterSpacing: '0.05em' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px dashed #cbd5e1', paddingTop: '0.65rem' }}>
+                  <span style={{ fontSize: '0.85rem', color: '#1e293b', fontWeight: 800 }}>رمز الطالب (Student Code):</span>
+                  <span style={{ background: '#002147', color: '#fff', padding: '4px 12px', borderRadius: 6, fontWeight: 900, fontSize: '0.98rem', fontFamily: 'monospace', letterSpacing: '0.05em' }}>
                     {student.student_code || 'STU-1001'}
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px dashed #cbd5e1', paddingTop: '0.6rem' }}>
-                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>كلمة المرور المؤقتة:</span>
-                  <span style={{ background: '#fef3c7', color: '#92400e', padding: '3px 10px', borderRadius: 6, fontWeight: 800, fontSize: '0.9rem', fontFamily: 'monospace' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px dashed #cbd5e1', paddingTop: '0.65rem' }}>
+                  <span style={{ fontSize: '0.85rem', color: '#1e293b', fontWeight: 800 }}>كلمة المرور المؤقتة:</span>
+                  <span style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #f59e0b', padding: '4px 12px', borderRadius: 6, fontWeight: 900, fontSize: '0.95rem', fontFamily: 'monospace' }}>
                     {lastPassword || (student.auth_user_id ? 'مسجلة مسبقاً' : 'لم تُحدد بعد')}
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px dashed #cbd5e1', paddingTop: '0.6rem' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>رابط الدخول:</span>
-                  <span style={{ fontSize: '0.75rem', color: '#0284c7', direction: 'ltr', fontWeight: 600 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px dashed #cbd5e1', paddingTop: '0.65rem' }}>
+                  <span style={{ fontSize: '0.8rem', color: '#1e293b', fontWeight: 800 }}>رابط الدخول:</span>
+                  <span style={{ fontSize: '0.8rem', color: '#0284c7', direction: 'ltr', fontWeight: 800, fontFamily: 'monospace' }}>
                     {window.location.origin}/portal/login
                   </span>
                 </div>
               </div>
 
-              <div style={{ fontSize: '0.73rem', color: '#64748b', lineHeight: 1.5, background: '#fef9c3', border: '1px solid #fde047', borderRadius: 8, padding: '0.65rem 0.85rem' }}>
+              <div style={{ fontSize: '0.78rem', color: '#713f12', lineHeight: 1.6, background: '#fef9c3', border: '1.5px solid #facc15', borderRadius: 8, padding: '0.75rem 0.95rem' }}>
                 💡 <strong>تعليمات:</strong> أدخل رمز الطالب في خانة تسجيل الدخول وكلمة المرور للوصول إلى حصصك، ملفاتك، والتواصل مع أساتذتك.
               </div>
             </div>
 
             {/* Modal actions */}
-            <div style={{ display: 'flex', gap: 8, padding: '1rem 1.75rem', background: '#f1f5f9', borderTop: '1px solid #e2e8f0' }}>
+            <div className="no-print" style={{ display: 'flex', gap: 8, padding: '1rem 1.75rem', background: '#f1f5f9', borderTop: '1px solid #e2e8f0' }}>
               <button
-                onClick={() => {
-                  window.print();
-                }}
+                type="button"
+                onClick={handlePrintStudentSlip}
                 style={{
                   flex: 1, padding: '0.65rem', borderRadius: 8, background: 'var(--navy)',
-                  color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
+                  color: '#fff', border: 'none', fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  boxShadow: '0 2px 8px rgba(0,33,71,0.25)'
                 }}
               >
-                <Printer size={15} /> طباعة البطاقة
+                <Printer size={16} /> طباعة البطاقة (صفحة واحدة واضحة)
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   const text = `بيانات دخول الطالب لمعهد هارنغتون هاوس:\nالطالب: ${student.student_name}\nرمز الدخول: ${student.student_code || 'STU-1001'}\nكلمة المرور: ${lastPassword || 'مسجلة'}\nرابط البوابة: ${window.location.origin}/portal/login`;
                   navigator.clipboard.writeText(text);
@@ -1220,7 +1455,7 @@ export default function StudentProfile() {
                 }}
                 style={{
                   padding: '0.65rem 1rem', borderRadius: 8, background: '#fff',
-                  border: '1px solid #cbd5e1', color: 'var(--navy)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer',
+                  border: '1px solid #cbd5e1', color: 'var(--navy)', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: 5
                 }}
               >
@@ -1229,8 +1464,9 @@ export default function StudentProfile() {
               </button>
 
               <button
+                type="button"
                 onClick={() => setShowPrintSlip(false)}
-                style={{ padding: '0.65rem 1rem', borderRadius: 8, background: '#fff', border: '1px solid #cbd5e1', cursor: 'pointer' }}
+                style={{ padding: '0.65rem 1rem', borderRadius: 8, background: '#fff', border: '1px solid #cbd5e1', cursor: 'pointer', fontWeight: 600 }}
               >
                 إغلاق
               </button>
