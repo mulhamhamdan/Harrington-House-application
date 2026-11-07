@@ -175,7 +175,8 @@ const ATTENDANCE_I18N = {
 };
 
 export default function AttendanceManager() {
-  const { profile, isTeacher } = useAuth();
+  const { profile, isTeacher, role } = useAuth();
+  const userIsTeacher = isTeacher || role === 'teacher' || profile?.role === 'teacher';
   const { language, isRtl } = useLanguage();
   const tr = ATTENDANCE_I18N[language] || ATTENDANCE_I18N.en;
   const navigate = useNavigate();
@@ -715,9 +716,11 @@ export default function AttendanceManager() {
                               )}
                             </div>
 
-                            <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 3, paddingInlineStart: 30, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
-                              {e.student_phone || tr.noPhone}
-                            </div>
+                            {!userIsTeacher && (
+                              <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 3, paddingInlineStart: 30, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
+                                {e.student_phone || tr.noPhone}
+                              </div>
+                            )}
                           </div>
 
                           {/* Attendance Status Buttons */}

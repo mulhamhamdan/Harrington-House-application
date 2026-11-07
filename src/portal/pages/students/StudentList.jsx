@@ -35,7 +35,10 @@ const STATUS_CONFIG = {
 };
 
 export default function StudentList() {
-  const { isAdmin, isReceptionist, profile } = useAuth();
+  const { isAdmin, isReceptionist, profile, isTeacher, role } = useAuth();
+  const userIsTeacher = isTeacher || role === 'teacher' || profile?.role === 'teacher';
+  const canViewFinances = !userIsTeacher && (isAdmin || isReceptionist || profile?.role === 'accountant');
+  const canViewPhoneNumbers = !userIsTeacher;
   const { language, isRtl } = useLanguage();
   const navigate = useNavigate();
 
@@ -575,33 +578,35 @@ export default function StudentList() {
           </div>
         </div>
 
-        {/* Card 3: Payments Overdue / Due */}
-        <div style={{
-          background: 'var(--white)', border: '1px solid var(--border)',
-          borderRadius: 14, padding: '1.15rem 1.25rem',
-          boxShadow: 'var(--shadow-sm)', display: 'flex', alignItems: 'center', gap: 14,
-        }}>
+        {/* Card 3: Payments Overdue / Due (Finances only) */}
+        {canViewFinances && (
           <div style={{
-            width: 46, height: 46, borderRadius: 12,
-            background: summaryStats.overdue > 0 ? 'rgba(239,68,68,0.1)' : 'rgba(217,119,6,0.1)',
-            border: summaryStats.overdue > 0 ? '1px solid rgba(239,68,68,0.25)' : '1px solid rgba(217,119,6,0.25)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: summaryStats.overdue > 0 ? '#ef4444' : '#d97706', flexShrink: 0,
+            background: 'var(--white)', border: '1px solid var(--border)',
+            borderRadius: 14, padding: '1.15rem 1.25rem',
+            boxShadow: 'var(--shadow-sm)', display: 'flex', alignItems: 'center', gap: 14,
           }}>
-            <CreditCard size={22} />
-          </div>
-          <div>
-            <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-              {language === 'en' ? 'Due & Overdue Payments' : language === 'fr' ? 'Paiements échus & dus' : 'دفعات مستحقة ومتأخرات'}
-            </span>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: summaryStats.overdue > 0 ? '#ef4444' : 'var(--navy)', lineHeight: 1.2, marginTop: 2 }}>
-              {summaryStats.overdue}
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#ef4444', [isRtl ? 'marginRight' : 'marginLeft']: 6 }}>
-                ({summaryStats.totalDueAmount.toLocaleString()} {currencyLabel})
+            <div style={{
+              width: 46, height: 46, borderRadius: 12,
+              background: summaryStats.overdue > 0 ? 'rgba(239,68,68,0.1)' : 'rgba(217,119,6,0.1)',
+              border: summaryStats.overdue > 0 ? '1px solid rgba(239,68,68,0.25)' : '1px solid rgba(217,119,6,0.25)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: summaryStats.overdue > 0 ? '#ef4444' : '#d97706', flexShrink: 0,
+            }}>
+              <CreditCard size={22} />
+            </div>
+            <div>
+              <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+                {language === 'en' ? 'Due & Overdue Payments' : language === 'fr' ? 'Paiements échus & dus' : 'دفعات مستحقة ومتأخرات'}
               </span>
+              <div style={{ fontSize: '1.45rem', fontWeight: 800, color: summaryStats.overdue > 0 ? '#ef4444' : 'var(--navy)', lineHeight: 1.2, marginTop: 2 }}>
+                {summaryStats.overdue}
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#ef4444', [isRtl ? 'marginRight' : 'marginLeft']: 6 }}>
+                  ({summaryStats.totalDueAmount.toLocaleString()} {currencyLabel})
+                </span>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Card 4: Attendance Warnings (2 or >=3 absences) */}
         <div style={{
@@ -710,24 +715,26 @@ export default function StudentList() {
           <option value="not_enrolled">{language === 'en' ? '⚪ Not Enrolled Yet' : language === 'fr' ? '⚪ Pas encore inscrit' : '⚪ غير مسجل في أي كورس بعد'}</option>
         </select>
 
-        {/* Filter: Payment Health */}
-        <select
-          value={filterPayment}
-          onChange={e => { setFilterPayment(e.target.value); setPage(0); }}
-          style={{
-            padding: '0.65rem 0.9rem', background: 'var(--cream)',
-            border: '1px solid var(--border)', borderRadius: 8,
-            color: filterPayment ? 'var(--navy)' : 'var(--ink)',
-            fontWeight: filterPayment ? 700 : 500,
-            fontSize: '0.85rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
-          }}
-        >
-          <option value="">{language === 'en' ? 'All Financial Statuses' : language === 'fr' ? 'Tous les statuts financiers' : 'كل الأوضاع المالية'}</option>
-          <option value="paid">{language === 'en' ? '🟢 Fully Paid' : language === 'fr' ? '🟢 Totalement réglé' : '🟢 مسدد بالكامل (خالص)'}</option>
-          <option value="overdue">{language === 'en' ? '🔴 Overdue Payments' : language === 'fr' ? '🔴 Paiements en retard' : '🔴 متأخرات مالية مستحقة الآن'}</option>
-          <option value="deferred">{language === 'en' ? '🟠 Deferred (Upcoming)' : language === 'fr' ? '🟠 Paiements différés' : '🟠 دفعات مؤجلة بتاريخ لاحق'}</option>
-          <option value="due">{language === 'en' ? '🟡 Balance Due / Partial' : language === 'fr' ? '🟡 Solde restant / Partiel' : '🟡 عليه رصيد متبقٍ / دفع جزئي'}</option>
-        </select>
+        {/* Filter: Payment Health (Finances only) */}
+        {canViewFinances && (
+          <select
+            value={filterPayment}
+            onChange={e => { setFilterPayment(e.target.value); setPage(0); }}
+            style={{
+              padding: '0.65rem 0.9rem', background: 'var(--cream)',
+              border: '1px solid var(--border)', borderRadius: 8,
+              color: filterPayment ? 'var(--navy)' : 'var(--ink)',
+              fontWeight: filterPayment ? 700 : 500,
+              fontSize: '0.85rem', cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
+            }}
+          >
+            <option value="">{language === 'en' ? 'All Financial Statuses' : language === 'fr' ? 'Tous les statuts financiers' : 'كل الأوضاع المالية'}</option>
+            <option value="paid">{language === 'en' ? '🟢 Fully Paid' : language === 'fr' ? '🟢 Totalement réglé' : '🟢 مسدد بالكامل (خالص)'}</option>
+            <option value="overdue">{language === 'en' ? '🔴 Overdue Payments' : language === 'fr' ? '🔴 Paiements en retard' : '🔴 متأخرات مالية مستحقة الآن'}</option>
+            <option value="deferred">{language === 'en' ? '🟠 Deferred (Upcoming)' : language === 'fr' ? '🟠 Paiements différés' : '🟠 دفعات مؤجلة بتاريخ لاحق'}</option>
+            <option value="due">{language === 'en' ? '🟡 Balance Due / Partial' : language === 'fr' ? '🟡 Solde restant / Partiel' : '🟡 عليه رصيد متبقٍ / دفع جزئي'}</option>
+          </select>
+        )}
 
         {/* Filter: Attendance & Disciplinary Health */}
         <select
@@ -854,9 +861,11 @@ export default function StudentList() {
                   <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
                     {language === 'en' ? 'Enrolled Course & Group' : language === 'fr' ? 'Cours & Groupe inscrits' : 'الكورس والمجموعة المسجل بها'}
                   </th>
-                  <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
-                    {language === 'en' ? 'Financial Status & Payments' : language === 'fr' ? 'Statut financier & Paiements' : 'الوضع المالي والدفعات'}
-                  </th>
+                  {canViewFinances && (
+                    <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
+                      {language === 'en' ? 'Financial Status & Payments' : language === 'fr' ? 'Statut financier & Paiements' : 'الوضع المالي والدفعات'}
+                    </th>
+                  )}
                   <th style={{ padding: '0.9rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
                     {language === 'en' ? 'Attendance & Tardiness' : language === 'fr' ? 'Assiduité & Retards' : 'الحضور والغياب والتأخير'}
                   </th>
@@ -955,44 +964,50 @@ export default function StudentList() {
 
                       {/* 2. Contact & Guardian */}
                       <td style={{ padding: '0.9rem 1rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span style={{ fontWeight: 600, color: 'var(--ink)', direction: 'ltr', fontSize: '0.85rem' }}>
-                            {s.phone}
-                          </span>
-                          {/* Direct Call */}
-                          <a
-                            href={`tel:${s.phone}`}
-                            style={{
-                              width: 24, height: 24, borderRadius: 6,
-                              background: 'var(--cream)', border: '1px solid var(--border)',
-                              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                              color: 'var(--navy)', textDecoration: 'none',
-                            }}
-                            title={language === 'en' ? `Call ${s.student_name}` : language === 'fr' ? `Appeler ${s.student_name}` : `اتصال بـ ${s.student_name}`}
-                          >
-                            <Phone size={12} />
-                          </a>
-                          {/* Direct WhatsApp Modal */}
-                          <button
-                            onClick={() => {
-                              setWaModalStudent(s);
-                              setWaCustomText('');
-                            }}
-                            style={{
-                              width: 24, height: 24, borderRadius: 6,
-                              background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)',
-                              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                              color: '#16a34a', cursor: 'pointer',
-                            }}
-                            title={language === 'en' ? 'Quick WhatsApp Message' : language === 'fr' ? 'Message WhatsApp rapide' : 'مراسلة سريعة عبر واتساب'}
-                          >
-                            <MessageCircle size={12} />
-                          </button>
-                        </div>
+                        {canViewPhoneNumbers ? (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span style={{ fontWeight: 600, color: 'var(--ink)', direction: 'ltr', fontSize: '0.85rem' }}>
+                              {s.phone}
+                            </span>
+                            {/* Direct Call */}
+                            <a
+                              href={`tel:${s.phone}`}
+                              style={{
+                                width: 24, height: 24, borderRadius: 6,
+                                background: 'var(--cream)', border: '1px solid var(--border)',
+                                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                color: 'var(--navy)', textDecoration: 'none',
+                              }}
+                              title={language === 'en' ? `Call ${s.student_name}` : language === 'fr' ? `Appeler ${s.student_name}` : `اتصال بـ ${s.student_name}`}
+                            >
+                              <Phone size={12} />
+                            </a>
+                            {/* Direct WhatsApp Modal */}
+                            <button
+                              onClick={() => {
+                                setWaModalStudent(s);
+                                setWaCustomText('');
+                              }}
+                              style={{
+                                width: 24, height: 24, borderRadius: 6,
+                                background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)',
+                                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                color: '#16a34a', cursor: 'pointer',
+                              }}
+                              title={language === 'en' ? 'Quick WhatsApp Message' : language === 'fr' ? 'Message WhatsApp rapide' : 'مراسلة سريعة عبر واتساب'}
+                            >
+                              <MessageCircle size={12} />
+                            </button>
+                          </div>
+                        ) : (
+                          <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                            {s.email || '—'}
+                          </div>
+                        )}
                         {s.guardian_name && (
                           <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginTop: 3 }}>
                             {language === 'en' ? 'Guardian: ' : language === 'fr' ? 'Tuteur : ' : 'ولي الأمر: '}
-                            {s.guardian_name} {s.guardian_phone ? `(${s.guardian_phone})` : ''}
+                            {s.guardian_name} {canViewPhoneNumbers && s.guardian_phone ? `(${s.guardian_phone})` : ''}
                           </div>
                         )}
                       </td>
@@ -1061,77 +1076,79 @@ export default function StudentList() {
                         )}
                       </td>
 
-                      {/* 4. Financial & Payment Status */}
-                      <td style={{ padding: '0.9rem 1rem' }}>
-                        {enrollments.length === 0 ? (
-                          <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)' }}>
-                            {language === 'en' ? '— No payments' : language === 'fr' ? '— Aucun paiement' : '— لا توجد دفعات'}
-                          </span>
-                        ) : payStatusType === 'paid' ? (
-                          <div>
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: 4,
-                              background: 'rgba(22,163,74,0.1)', color: '#16a34a',
-                              border: '1px solid rgba(22,163,74,0.25)',
-                              padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
-                            }}>
-                              <CheckCircle size={12} /> {language === 'en' ? 'Fully Paid' : language === 'fr' ? 'Totalement réglé' : 'خالص ومسدد'}
+                      {/* 4. Financial & Payment Status (Finances only) */}
+                      {canViewFinances && (
+                        <td style={{ padding: '0.9rem 1rem' }}>
+                          {enrollments.length === 0 ? (
+                            <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)' }}>
+                              {language === 'en' ? '— No payments' : language === 'fr' ? '— Aucun paiement' : '— لا توجد دفعات'}
                             </span>
-                            {activeEn?.amount_paid > 0 && (
-                              <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginTop: 2 }}>
-                                {parseFloat(activeEn.amount_paid).toLocaleString()} {currencyLabel}
-                              </div>
-                            )}
-                          </div>
-                        ) : payStatusType === 'overdue' ? (
-                          <div>
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: 4,
-                              background: 'rgba(239,68,68,0.1)', color: '#ef4444',
-                              border: '1px solid rgba(239,68,68,0.3)',
-                              padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
-                            }}>
-                              <AlertTriangle size={12} /> {language === 'en' ? `Overdue ${totalRemaining.toLocaleString()} ${currencyLabel} 🔔` : language === 'fr' ? `En retard ${totalRemaining.toLocaleString()} ${currencyLabel} 🔔` : `متأخر ${totalRemaining.toLocaleString()} د.ج 🔔`}
-                            </span>
-                            {nextDueDate && (
-                              <div style={{ fontSize: '0.72rem', color: '#ef4444', fontWeight: 600, marginTop: 2 }}>
-                                {language === 'en' ? 'Due on: ' : language === 'fr' ? 'Échu le : ' : 'استحق في: '}{nextDueDate}
-                              </div>
-                            )}
-                          </div>
-                        ) : payStatusType === 'deferred' ? (
-                          <div>
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: 4,
-                              background: 'rgba(217,119,6,0.1)', color: '#d97706',
-                              border: '1px solid rgba(217,119,6,0.3)',
-                              padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
-                            }}>
-                              <Clock size={12} /> {language === 'en' ? `Deferred ${totalRemaining.toLocaleString()} ${currencyLabel}` : language === 'fr' ? `Différé ${totalRemaining.toLocaleString()} ${currencyLabel}` : `مؤجل ${totalRemaining.toLocaleString()} د.ج`}
-                            </span>
-                            {nextDueDate && (
-                              <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginTop: 2 }}>
-                                {language === 'en' ? 'Due on: ' : language === 'fr' ? 'Échéance : ' : 'يستحق في: '}{nextDueDate}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <div>
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: 4,
-                              background: 'rgba(234,179,8,0.12)', color: '#ca8a04',
-                              border: '1px solid rgba(234,179,8,0.3)',
-                              padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
-                            }}>
-                              {language === 'en'
-                                ? `Partial (${totalRemaining.toLocaleString()} ${currencyLabel} remaining)`
-                                : language === 'fr'
-                                ? `Partiel (reste ${totalRemaining.toLocaleString()} ${currencyLabel})`
-                                : `دفع جزئي (باقٍ ${totalRemaining.toLocaleString()} د.ج)`}
-                            </span>
-                          </div>
-                        )}
-                      </td>
+                          ) : payStatusType === 'paid' ? (
+                            <div>
+                              <span style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 4,
+                                background: 'rgba(22,163,74,0.1)', color: '#16a34a',
+                                border: '1px solid rgba(22,163,74,0.25)',
+                                padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
+                              }}>
+                                <CheckCircle size={12} /> {language === 'en' ? 'Fully Paid' : language === 'fr' ? 'Totalement réglé' : 'خالص ومسدد'}
+                              </span>
+                              {activeEn?.amount_paid > 0 && (
+                                <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginTop: 2 }}>
+                                  {parseFloat(activeEn.amount_paid).toLocaleString()} {currencyLabel}
+                                </div>
+                              )}
+                            </div>
+                          ) : payStatusType === 'overdue' ? (
+                            <div>
+                              <span style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 4,
+                                background: 'rgba(239,68,68,0.1)', color: '#ef4444',
+                                border: '1px solid rgba(239,68,68,0.3)',
+                                padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
+                              }}>
+                                <AlertTriangle size={12} /> {language === 'en' ? `Overdue ${totalRemaining.toLocaleString()} ${currencyLabel} 🔔` : language === 'fr' ? `En retard ${totalRemaining.toLocaleString()} ${currencyLabel} 🔔` : `متأخر ${totalRemaining.toLocaleString()} د.ج 🔔`}
+                              </span>
+                              {nextDueDate && (
+                                <div style={{ fontSize: '0.72rem', color: '#ef4444', fontWeight: 600, marginTop: 2 }}>
+                                  {language === 'en' ? 'Due on: ' : language === 'fr' ? 'Échu le : ' : 'استحق في: '}{nextDueDate}
+                                </div>
+                              )}
+                            </div>
+                          ) : payStatusType === 'deferred' ? (
+                            <div>
+                              <span style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 4,
+                                background: 'rgba(217,119,6,0.1)', color: '#d97706',
+                                border: '1px solid rgba(217,119,6,0.3)',
+                                padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
+                              }}>
+                                <Clock size={12} /> {language === 'en' ? `Deferred ${totalRemaining.toLocaleString()} ${currencyLabel}` : language === 'fr' ? `Différé ${totalRemaining.toLocaleString()} ${currencyLabel}` : `مؤجل ${totalRemaining.toLocaleString()} د.ج`}
+                              </span>
+                              {nextDueDate && (
+                                <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginTop: 2 }}>
+                                  {language === 'en' ? 'Due on: ' : language === 'fr' ? 'Échéance : ' : 'يستحق في: '}{nextDueDate}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div>
+                              <span style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 4,
+                                background: 'rgba(234,179,8,0.12)', color: '#ca8a04',
+                                border: '1px solid rgba(234,179,8,0.3)',
+                                padding: '2px 8px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
+                              }}>
+                                {language === 'en'
+                                  ? `Partial (${totalRemaining.toLocaleString()} ${currencyLabel} remaining)`
+                                  : language === 'fr'
+                                  ? `Partiel (reste ${totalRemaining.toLocaleString()} ${currencyLabel})`
+                                  : `دفع جزئي (باقٍ ${totalRemaining.toLocaleString()} د.ج)`}
+                              </span>
+                            </div>
+                          )}
+                        </td>
+                      )}
 
                       {/* 5. Attendance & Tardiness Health */}
                       <td style={{ padding: '0.9rem 1rem' }}>
@@ -1222,21 +1239,23 @@ export default function StudentList() {
                           </button>
 
                           {/* Quick WhatsApp */}
-                          <button
-                            onClick={() => {
-                              setWaModalStudent(s);
-                              setWaCustomText('');
-                            }}
-                            style={{
-                              width: 32, height: 32, borderRadius: 8,
-                              background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.25)',
-                              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              color: '#16a34a',
-                            }}
-                            title={language === 'en' ? 'Send WhatsApp message' : language === 'fr' ? 'Envoyer un message WhatsApp' : 'إرسال رسالة واتساب للطالب'}
-                          >
-                            <MessageCircle size={15} />
-                          </button>
+                          {canViewPhoneNumbers && (
+                            <button
+                              onClick={() => {
+                                setWaModalStudent(s);
+                                setWaCustomText('');
+                              }}
+                              style={{
+                                width: 32, height: 32, borderRadius: 8,
+                                background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.25)',
+                                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                color: '#16a34a',
+                              }}
+                              title={language === 'en' ? 'Send WhatsApp message' : language === 'fr' ? 'Envoyer un message WhatsApp' : 'إرسال رسالة واتساب للطالب'}
+                            >
+                              <MessageCircle size={15} />
+                            </button>
+                          )}
 
                           {/* Quick Enroll if not in group */}
                           {enrollments.length === 0 && (isAdmin || isReceptionist) && (

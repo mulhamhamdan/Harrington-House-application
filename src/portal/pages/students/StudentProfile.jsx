@@ -209,7 +209,9 @@ function InfoRow({ icon: Icon, label, value, ltr = false, isRtl = true }) {
 export default function StudentProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isAdmin, isReceptionist, profile } = useAuth();
+  const { isAdmin, isReceptionist, profile, isTeacher, role } = useAuth();
+  const userIsTeacher = isTeacher || role === 'teacher' || profile?.role === 'teacher';
+  const canViewPhoneNumbers = !userIsTeacher;
   const { language } = useLanguage();
   const lang = language || 'ar';
   const tr = T[lang] || T.ar;
@@ -952,13 +954,13 @@ export default function StudentProfile() {
                 </div>
               ) : (
                 <div>
-                  <InfoRow icon={Phone}    label={tr.labelPhone}        value={student.phone}         ltr isRtl={isRtl} />
+                  {canViewPhoneNumbers && <InfoRow icon={Phone}    label={tr.labelPhone}        value={student.phone}         ltr isRtl={isRtl} />}
                   <InfoRow icon={Mail}     label={tr.labelEmail}        value={student.email}         ltr isRtl={isRtl} />
                   <InfoRow icon={Calendar} label={tr.labelDob}          value={student.date_of_birth ? new Date(student.date_of_birth).toLocaleDateString(tr.dateLocale, { dateStyle: 'long' }) : null} isRtl={isRtl} />
                   <InfoRow icon={Globe}    label={tr.labelNationality}  value={student.nationality}   isRtl={isRtl} />
                   <InfoRow icon={MapPin}   label={tr.labelAddress}      value={student.address}       isRtl={isRtl} />
                   <InfoRow icon={User}     label={tr.labelGuardian}     value={student.guardian_name} isRtl={isRtl} />
-                  <InfoRow icon={Phone}    label={tr.labelGuardianPhone} value={student.guardian_phone} ltr isRtl={isRtl} />
+                  {canViewPhoneNumbers && <InfoRow icon={Phone}    label={tr.labelGuardianPhone} value={student.guardian_phone} ltr isRtl={isRtl} />}
 
                   {/* ── ID Card Preview Card ── */}
                   {student.id_card_url && (

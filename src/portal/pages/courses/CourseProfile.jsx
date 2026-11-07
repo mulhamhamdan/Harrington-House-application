@@ -64,8 +64,11 @@ const DAYS_ALL = ['sunday','monday','tuesday','wednesday','thursday','friday','s
 export default function CourseProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { profile } = useAuth();
-  const canManage = ['admin', 'receptionist'].includes(profile?.role);
+  const { profile, role, isTeacher } = useAuth();
+  const userIsTeacher = isTeacher || role === 'teacher' || profile?.role === 'teacher';
+  const canViewFinances = !userIsTeacher && ['admin', 'receptionist', 'accountant'].includes(profile?.role || role);
+  const canViewPhoneNumbers = !userIsTeacher;
+  const canManage = !userIsTeacher && ['admin', 'receptionist'].includes(profile?.role || role);
 
   const [course, setCourse] = useState(null);
   const [groups, setGroups] = useState([]);
@@ -476,7 +479,15 @@ export default function CourseProfile() {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                 <thead>
                   <tr style={{ background: 'var(--cream)', borderBottom: '1px solid var(--border)' }}>
-                    {['اسم الطالب', 'الهاتف', 'المجموعة', 'الحالة', 'حالة الدفع', 'تاريخ التسجيل', 'مسجّل بواسطة'].map(h => (
+                    {[
+                      'اسم الطالب',
+                      ...(canViewPhoneNumbers ? ['الهاتف'] : []),
+                      'المجموعة',
+                      'الحالة',
+                      ...(canViewFinances ? ['حالة الدفع'] : []),
+                      'تاريخ التسجيل',
+                      'مسجّل بواسطة'
+                    ].map(h => (
                       <th key={h} style={{ padding: '0.85rem 1rem', textAlign: 'right', color: 'var(--ink-muted)', fontWeight: 600, fontSize: '0.78rem', whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
@@ -485,18 +496,22 @@ export default function CourseProfile() {
                   {allEnrollments.map(e => (
                     <tr key={e.id} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={{ padding: '0.85rem 1rem', fontWeight: 700, color: 'var(--navy)' }}>{e.student_name}</td>
-                      <td style={{ padding: '0.85rem 1rem', direction: 'ltr', color: 'var(--ink-muted)', fontSize: '0.82rem' }}>{e.student_phone || '—'}</td>
+                      {canViewPhoneNumbers && (
+                        <td style={{ padding: '0.85rem 1rem', direction: 'ltr', color: 'var(--ink-muted)', fontSize: '0.82rem' }}>{e.student_phone || '—'}</td>
+                      )}
                       <td style={{ padding: '0.85rem 1rem', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>{e.course_groups?.group_name || '—'}</td>
                       <td style={{ padding: '0.85rem 1rem' }}>
                         <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${ENROLL_STATUS[e.status]?.color}15`, color: ENROLL_STATUS[e.status]?.color, border: `1px solid ${ENROLL_STATUS[e.status]?.color}30` }}>
                           {ENROLL_STATUS[e.status]?.label || e.status}
                         </span>
                       </td>
-                      <td style={{ padding: '0.85rem 1rem' }}>
-                        <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${PAY_STATUS[e.payment_status]?.color}15`, color: PAY_STATUS[e.payment_status]?.color }}>
-                          {PAY_STATUS[e.payment_status]?.label || e.payment_status}
-                        </span>
-                      </td>
+                      {canViewFinances && (
+                        <td style={{ padding: '0.85rem 1rem' }}>
+                          <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${PAY_STATUS[e.payment_status]?.color}15`, color: PAY_STATUS[e.payment_status]?.color }}>
+                            {PAY_STATUS[e.payment_status]?.label || e.payment_status}
+                          </span>
+                        </td>
+                      )}
                       <td style={{ padding: '0.85rem 1rem', fontSize: '0.78rem', color: 'var(--ink-light)' }}>{e.enrollment_date ? new Date(e.enrollment_date).toLocaleDateString('ar-DZ') : '—'}</td>
                       <td style={{ padding: '0.85rem 1rem', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>{e.enrolled_by || '—'}</td>
                     </tr>
