@@ -132,9 +132,11 @@ export default function Topbar({ onOpenSearch }) {
       try {
         const { data, error } = await portalClient.database
           .from('course_enrollments')
-          .select('id, student_name, student_phone, payment_due_date, payment_status, remaining_balance, group_id, course_groups(course_id, group_name, courses(title_ar, title_en))')
+          .select('id, student_name, student_phone, payment_due_date, payment_status, remaining_balance, group_id, status, course_groups(course_id, group_name, courses(title_ar, title_en))')
           .neq('payment_status', 'paid')
+          .neq('payment_status', 'refunded')
           .not('payment_due_date', 'is', null)
+          .not('status', 'in', '("cancelled","refunded")')
           .order('payment_due_date', { ascending: true })
           .limit(25);
 

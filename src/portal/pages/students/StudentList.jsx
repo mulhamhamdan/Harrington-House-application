@@ -119,7 +119,7 @@ export default function StudentList() {
     let disqualifiedCount = 0;
 
     students.forEach(s => {
-      const ens = s.course_enrollments || [];
+      const ens = (s.course_enrollments || []).filter(e => e.status !== 'refunded' && e.status !== 'cancelled');
       if (ens.length > 0) totalEnrolled++;
 
       let hasOverdue = false;

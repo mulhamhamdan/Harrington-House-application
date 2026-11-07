@@ -42,12 +42,14 @@ const STATUS_CFG = {
 const ENROLL_STATUS = {
   pending:   { label:'بانتظار التأكيد', color:'#f59e0b' },
   confirmed: { label:'مؤكد',             color:'#16a34a' },
-  cancelled: { label:'ملغى',             color:'#ef4444' },
+  refunded:  { label:'مسترد بالكامل',     color:'#8b5cf6' },
+  cancelled: { label:'مسترد بالكامل',     color:'#8b5cf6' },
 };
 const PAY_STATUS = {
-  unpaid:  { label:'لم يُدفع', color:'#ef4444' },
-  partial: { label:'دفع جزئي', color:'#f59e0b' },
-  paid:    { label:'مدفوع',    color:'#16a34a' },
+  unpaid:   { label:'لم يُدفع', color:'#ef4444' },
+  partial:  { label:'دفع جزئي', color:'#f59e0b' },
+  paid:     { label:'مدفوع',    color:'#16a34a' },
+  refunded: { label:'مسترد بالكامل', color:'#8b5cf6' },
 };
 
 const IS = {
@@ -442,6 +444,14 @@ export default function CourseProfile() {
                     <div style={{ flex: 1, height: 6, background: '#e5e7eb', borderRadius: 100, overflow: 'hidden' }}>
                       <div style={{ width: `${pct}%`, height: '100%', background: pct >= 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : '#16a34a', borderRadius: 100, transition: 'width 0.4s' }} />
                     </div>
+                    <span style={{
+                      fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: 100,
+                      background: (g.enrolled_count || 0) >= (g.min_students || 3) ? 'rgba(22,163,74,0.1)' : 'rgba(245,158,11,0.1)',
+                      color: (g.enrolled_count || 0) >= (g.min_students || 3) ? '#16a34a' : '#b45309',
+                      whiteSpace: 'nowrap'
+                    }}>
+                      {(g.enrolled_count || 0) >= (g.min_students || 3) ? '🟢 مكتمل النصاب' : `⏳ بانتظار النصاب (${g.enrolled_count || 0}/${g.min_students || 3})`}
+                    </span>
                     <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', whiteSpace: 'nowrap', fontWeight: 600 }}>
                       {g.enrolled_count || 0}/{g.max_students} مقعد
                     </span>

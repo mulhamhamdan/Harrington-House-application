@@ -8,7 +8,8 @@ import {
   AlertCircle, CheckCircle2, Phone, CreditCard, Filter,
   ClipboardCheck, Award, FileText, CheckCircle, XCircle, AlertOctagon,
   Sparkles, Save, ShieldAlert, CheckSquare, RefreshCw,
-  Upload, Image, Eye, Trash2, Mail, MapPin, Download
+  Upload, Image, Eye, Trash2, Mail, MapPin, Download,
+  RotateCcw, ArrowRightLeft, Lock, ShieldCheck
 } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
 import { DAYS_KEY_MAP } from '../../utils/scheduleConflictEngine';
@@ -30,9 +31,9 @@ import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/student
 
 const DAYS_AR = { sunday:'الأحد', monday:'الاثنين', tuesday:'الثلاثاء', wednesday:'الأربعاء', thursday:'الخميس', friday:'الجمعة', saturday:'السبت' };
 const DAYS_ALL = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
-const ENROLL_STATUS = { pending:'بانتظار التأكيد', confirmed:'مؤكد', cancelled:'ملغى' };
-const ENROLL_COLORS = { pending:'#f59e0b', confirmed:'#16a34a', cancelled:'#ef4444' };
-const PAY_STATUS = { unpaid:'لم يُدفع بعد', partial:'دفع جزئي', paid:'مدفوع بالكامل' };
+const ENROLL_STATUS = { pending:'بانتظار التأكيد', confirmed:'مؤكد', refunded:'مسترد بالكامل', cancelled:'مسترد بالكامل' };
+const ENROLL_COLORS = { pending:'#f59e0b', confirmed:'#16a34a', refunded:'#8b5cf6', cancelled:'#8b5cf6' };
+const PAY_STATUS = { unpaid:'لم يُدفع بعد', partial:'دفع جزئي', paid:'مدفوع بالكامل', refunded:'مسترد بالكامل' };
 
 function getDateAfter(days) {
   const d = new Date();
@@ -42,6 +43,7 @@ function getDateAfter(days) {
 
 function getPaymentAlarm(enrollment) {
   if (!enrollment) return null;
+  if (enrollment.status === 'refunded' || enrollment.status === 'cancelled' || enrollment.payment_status === 'refunded') return null;
   if (enrollment.payment_status === 'paid') return null;
   if (!enrollment.payment_due_date) {
     return {
@@ -172,6 +174,19 @@ export default function CourseGroupDetail() {
   const [examFormScore, setExamFormScore] = useState('');
   const [examFormNotes, setExamFormNotes] = useState('');
   const [savingExam, setSavingExam] = useState(false);
+
+  // Refund & Group Transfer States
+  const [refundModalStudent, setRefundModalStudent] = useState(null);
+  const [checkingAttendance, setCheckingAttendance] = useState(false);
+  const [attendedSessionsCount, setAttendedSessionsCount] = useState(0);
+  const [attendedDates, setAttendedDates] = useState([]);
+  const [otherGroups, setOtherGroups] = useState([]);
+  const [refundTab, setRefundTab] = useState('refund'); // 'refund' | 'transfer'
+  const [selectedTransferGroupId, setSelectedTransferGroupId] = useState('');
+  const [refundPaymentMethod, setRefundPaymentMethod] = useState('cash');
+  const [refundReason, setRefundReason] = useState('تأخر انطلاق الفوج لعدم اكتمال النصاب الأدنى للطلاب');
+  const [processingRefund, setProcessingRefund] = useState(false);
+  const [selectedRefundReceipt, setSelectedRefundReceipt] = useState(null);
 
   const [saving, setSaving] = useState(false);
   const [savingGroupEdit, setSavingGroupEdit] = useState(false);
@@ -680,13 +695,23 @@ export default function CourseGroupDetail() {
       if (pErr) console.warn('Could not insert payment record:', pErr);
 
       // 2. Update course_enrollments
-      const { error: eErr } = await portalClient.database.from('course_enrollments').update({
+      // AUTOMATIC CONFIRMATION RULE:
+      // When a student pays the balance in full (newRem === 0)
+      // OR makes a payment on a pending enrollment,
+      // their status is automatically updated to 'confirmed'
+      const updatePayload = {
         payment_status: newStatus,
         amount_paid: newPaidTotal,
         remaining_balance: newRem,
         payment_due_date: newDueDate,
         receipt_number: receiptNo,
-      }).eq('id', quickPayStudent.id);
+      };
+
+      if (newRem === 0 || quickPayStudent.status === 'pending') {
+        updatePayload.status = 'confirmed';
+      }
+
+      const { error: eErr } = await portalClient.database.from('course_enrollments').update(updatePayload).eq('id', quickPayStudent.id);
       if (eErr) throw eErr;
 
       // 3. Open receipt modal for printing
@@ -734,6 +759,7 @@ export default function CourseGroupDetail() {
 
       if (eForm.payment_status === 'paid') {
         paidAmount = parseFloat(eForm.amount_paid) || studentPrice;
+        dueDate = null;
       } else if (eForm.payment_status === 'partial') {
         paidAmount = parseFloat(eForm.amount_paid) || 0;
         dueDate = eForm.payment_due_date || getDateAfter(7);
@@ -744,6 +770,12 @@ export default function CourseGroupDetail() {
       }
 
       const remainingBalance = Math.max(0, studentPrice - paidAmount);
+      const isPaidInFull = remainingBalance === 0 || eForm.payment_status === 'paid';
+      const finalPaymentStatus = isPaidInFull ? 'paid' : (paidAmount > 0 ? 'partial' : 'unpaid');
+      const finalDueDate = isPaidInFull ? null : dueDate;
+      // AUTOMATIC CONFIRMATION RULE:
+      // If paying in full, registration status is ALWAYS 'confirmed' automatically
+      const finalEnrollStatus = isPaidInFull ? 'confirmed' : eForm.status;
       const receiptNo = paidAmount > 0 ? `REC-${Date.now().toString().slice(-6)}` : null;
 
       let assignedStudentId = eForm.studentId || null;
@@ -808,9 +840,9 @@ export default function CourseGroupDetail() {
         student_phone: eForm.student_phone,
         guardian_name: eForm.guardian_name,
         guardian_phone: eForm.guardian_phone,
-        status: eForm.status,
-        payment_status: eForm.payment_status,
-        payment_due_date: dueDate,
+        status: finalEnrollStatus,
+        payment_status: finalPaymentStatus,
+        payment_due_date: finalDueDate,
         amount_paid: paidAmount,
         remaining_balance: remainingBalance,
         receipt_number: receiptNo,
@@ -885,6 +917,190 @@ export default function CourseGroupDetail() {
   async function changeEnrollStatus(enrollId, status) {
     await portalClient.database.from('course_enrollments').update({ status }).eq('id', enrollId);
     load();
+  }
+
+  async function openRefundModal(student) {
+    setRefundModalStudent(student);
+    setCheckingAttendance(true);
+    setRefundTab('refund');
+    setRefundPaymentMethod('cash');
+    setRefundReason('تأخر انطلاق الفوج لعدم اكتمال النصاب الأدنى للطلاب');
+    setSelectedTransferGroupId('');
+    setAttendedSessionsCount(0);
+    setAttendedDates([]);
+
+    try {
+      let query = portalClient.database
+        .from('student_attendance')
+        .select('attendance_date, session_number, status, late_minutes')
+        .eq('group_id', gid);
+
+      if (student.id && student.student_id) {
+        query = query.or(`enrollment_id.eq.${student.id},student_id.eq.${student.student_id}`);
+      } else if (student.id) {
+        query = query.eq('enrollment_id', student.id);
+      } else if (student.student_id) {
+        query = query.eq('student_id', student.student_id);
+      }
+
+      const { data: attData } = await query;
+
+      const attended = (attData || []).filter(a => 
+        a.status === 'present' || a.status === 'late' || (parseInt(a.late_minutes, 10) || 0) > 0
+      );
+
+      setAttendedSessionsCount(attended.length);
+      setAttendedDates(attended.map(a => a.attendance_date));
+
+      const { data: grpData } = await portalClient.database
+        .from('course_groups')
+        .select('id, group_name, start_date, end_date, price, currency, enrolled_count, max_students, min_students, status, academy_teachers(full_name)')
+        .eq('course_id', courseId)
+        .neq('id', gid)
+        .order('start_date');
+
+      setOtherGroups(grpData || []);
+    } catch (err) {
+      console.warn('Error loading attendance for refund:', err);
+    } finally {
+      setCheckingAttendance(false);
+    }
+  }
+
+  async function handleConfirmRefund() {
+    if (!refundModalStudent) return;
+    setProcessingRefund(true);
+    try {
+      const student = refundModalStudent;
+      const paidAmt = parseFloat(student.amount_paid) || 0;
+      const refNumber = `REF-${Date.now().toString().slice(-6)}`;
+      const courseTitle = `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`;
+
+      const { error: enrErr } = await portalClient.database
+        .from('course_enrollments')
+        .update({
+          status: 'refunded',
+          payment_status: paidAmt > 0 ? 'refunded' : 'unpaid',
+          remaining_balance: 0,
+          payment_due_date: null,
+          notes: `${student.notes || ''} [استرداد مالي كامل: ${paidAmt.toLocaleString()} د.ج بموجب سند إرجاع رقم ${refNumber}. سبب الاسترداد: ${refundReason}]`.trim()
+        })
+        .eq('id', student.id);
+
+      if (enrErr) throw enrErr;
+
+      await portalClient.database
+        .from('course_groups')
+        .update({ enrolled_count: Math.max(0, (group?.enrolled_count || 1) - 1) })
+        .eq('id', gid);
+
+      if (paidAmt > 0) {
+        try {
+          await portalClient.database
+            .from('academy_expenses')
+            .insert([{
+              category: 'استرداد رسوم',
+              title: `استرداد رسوم دورة: ${courseTitle} - للطالب: ${student.student_name}`,
+              amount: paidAmt,
+              paid_to: student.student_name,
+              payment_method: refundPaymentMethod,
+              notes: `سند استرجاع مالي رسمي رقم ${refNumber} بموجب الوصل الأصلي: ${student.receipt_number || 'مسجل بالنظام'}. سبب الاسترداد: ${refundReason}`,
+              recorded_by: profile?.full_name || 'موظف الاستقبال'
+            }]);
+        } catch (expErr) {
+          console.warn('Could not insert expense for refund:', expErr);
+        }
+      }
+
+      const voucherData = {
+        refund_number: refNumber,
+        original_receipt: student.receipt_number || 'مسجل بالنظام',
+        student_name: student.student_name,
+        student_phone: student.student_phone,
+        course_name: courseTitle,
+        total_fee: ((parseFloat(student.amount_paid) || 0) + (parseFloat(student.remaining_balance) || 0)) || group?.price || 0,
+        amount_previously_paid: paidAmt,
+        refund_amount: paidAmt,
+        payment_method: refundPaymentMethod,
+        reason: refundReason,
+        refunded_by: profile?.full_name || 'موظف الاستقبال',
+        created_at: new Date().toISOString()
+      };
+
+      setRefundModalStudent(null);
+      setSelectedRefundReceipt(voucherData);
+      await load();
+    } catch (err) {
+      alert(err.message || 'حدث خطأ أثناء معالجة الاسترداد');
+    } finally {
+      setProcessingRefund(false);
+    }
+  }
+
+  async function handleConfirmTransfer() {
+    if (!refundModalStudent || !selectedTransferGroupId) return;
+    setProcessingRefund(true);
+    try {
+      const student = refundModalStudent;
+      const targetGroup = otherGroups.find(g => g.id === selectedTransferGroupId);
+      if (!targetGroup) throw new Error('يرجى اختيار الفوج المراد التحويل إليه');
+
+      const paidAmt = parseFloat(student.amount_paid) || 0;
+      const targetPrice = parseFloat(targetGroup.price) || 0;
+      const newRem = Math.max(0, targetPrice - paidAmt);
+      const newPayStatus = newRem === 0 ? 'paid' : (paidAmt > 0 ? 'partial' : 'unpaid');
+
+      const { error: enrErr } = await portalClient.database
+        .from('course_enrollments')
+        .update({
+          group_id: targetGroup.id,
+          status: 'confirmed',
+          remaining_balance: newRem,
+          payment_status: newPayStatus,
+          notes: `${student.notes || ''} [تم التحويل من فوج "${group?.group_name}" إلى "${targetGroup.group_name}" لعدم اكتمال نصاب الفوج السابق]`.trim()
+        })
+        .eq('id', student.id);
+
+      if (enrErr) throw enrErr;
+
+      await portalClient.database
+        .from('course_groups')
+        .update({ enrolled_count: Math.max(0, (group?.enrolled_count || 1) - 1) })
+        .eq('id', gid);
+
+      await portalClient.database
+        .from('course_groups')
+        .update({ enrolled_count: (targetGroup.enrolled_count || 0) + 1 })
+        .eq('id', targetGroup.id);
+
+      setRefundModalStudent(null);
+      alert(`تم تحويل الطالب "${student.student_name}" بنجاح إلى فوج "${targetGroup.group_name}"! تم ترحيل كامل الرصيد المدفوع (${paidAmt.toLocaleString()} د.ج).`);
+      await load();
+    } catch (err) {
+      alert(err.message || 'حدث خطأ أثناء تحويل الطالب');
+    } finally {
+      setProcessingRefund(false);
+    }
+  }
+
+  function openReprintRefundReceipt(e) {
+    const refMatch = e.notes?.match(/REF-\d+/);
+    const refNo = refMatch ? refMatch[0] : `REF-${e.id.slice(0, 6).toUpperCase()}`;
+    const paidAmt = parseFloat(e.amount_paid) || 0;
+    setSelectedRefundReceipt({
+      refund_number: refNo,
+      original_receipt: e.receipt_number || 'مسجل بالنظام',
+      student_name: e.student_name,
+      student_phone: e.student_phone,
+      course_name: `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
+      total_fee: ((parseFloat(e.amount_paid) || 0) + (parseFloat(e.remaining_balance) || 0)) || group?.price || 0,
+      amount_previously_paid: paidAmt,
+      refund_amount: paidAmt,
+      payment_method: 'نقداً',
+      reason: 'عدم اكتمال النصاب الأدنى للفوج قبل الانطلاق',
+      refunded_by: e.enrolled_by || 'إدارة المعهد',
+      created_at: e.created_at || new Date().toISOString()
+    });
   }
 
   if (loading) return <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--ink-light)', fontFamily: "'Cairo',sans-serif" }}>جاري التحميل...</div>;
@@ -981,6 +1197,65 @@ export default function CourseGroupDetail() {
             <div style={{ width: `${pct}%`, height: '100%', background: pct >= 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : '#16a34a', borderRadius: 100, transition: 'width 0.4s' }} />
           </div>
         </div>
+
+        {/* Quorum & Launch Status Banner */}
+        {(() => {
+          const minStudents = group.min_students || 3;
+          const activeCount = enrollments.filter(e => e.status !== 'refunded' && e.status !== 'cancelled').length;
+          const isQuorumReached = activeCount >= minStudents;
+
+          if (!isQuorumReached) {
+            return (
+              <div style={{
+                marginTop: '1rem', padding: '0.85rem 1.1rem', borderRadius: 10,
+                background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ width: 34, height: 34, borderRadius: 8, background: 'rgba(245,158,11,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#b45309', flexShrink: 0 }}>
+                    <Clock size={18} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#92400e' }}>
+                      الفوج في انتظار اكتمال النصاب الأدنى ({activeCount} من {minStudents} طلاب كحد أدنى)
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: '#b45309', marginTop: 2 }}>
+                      لم تنطلق الحصص رسمياً بعد. في حال رغبة الطالب بالإلغاء يحق له استرداد الرسوم كاملة (100%) أو التحويل لفوج آخر مكتمل.
+                    </div>
+                  </div>
+                </div>
+                <span style={{ fontSize: '0.75rem', fontWeight: 800, padding: '4px 12px', borderRadius: 100, background: 'rgba(245,158,11,0.2)', color: '#92400e', border: '1px solid rgba(245,158,11,0.3)' }}>
+                  الاسترداد والتحويل متاح
+                </span>
+              </div>
+            );
+          } else {
+            return (
+              <div style={{
+                marginTop: '1rem', padding: '0.85rem 1.1rem', borderRadius: 10,
+                background: 'rgba(22,163,74,0.08)', border: '1px solid rgba(22,163,74,0.25)',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ width: 34, height: 34, borderRadius: 8, background: 'rgba(22,163,74,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#15803d', flexShrink: 0 }}>
+                    <CheckCircle2 size={18} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#166534' }}>
+                      الفوج مكتمل النصاب وجاهز للانطلاق ({activeCount} طالب مسجل — الحد الأدنى: {minStudents})
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: '#15803d', marginTop: 2 }}>
+                      تم استيفاء النصاب المطلوب. تنبيه: بمجرد حضور الطالب أول حصة بعد انطلاق الفوج، تصبح الرسوم نهائية وغير قابلة للاسترداد وفق سياسة المعهد.
+                    </div>
+                  </div>
+                </div>
+                <span style={{ fontSize: '0.75rem', fontWeight: 800, padding: '4px 12px', borderRadius: 100, background: 'rgba(22,163,74,0.18)', color: '#166534', border: '1px solid rgba(22,163,74,0.3)' }}>
+                  🟢 مكتمل النصاب
+                </span>
+              </div>
+            );
+          }
+        })()}
       </div>
 
       {/* ── SECTION TABS ── */}
@@ -1236,7 +1511,7 @@ export default function CourseGroupDetail() {
                             <td style={{ padding: '0.85rem 1rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                                 {/* Quick Pay Button */}
-                                {e.payment_status !== 'paid' && canManage && (
+                                {e.status !== 'refunded' && e.status !== 'cancelled' && e.payment_status !== 'paid' && canManage && (
                                   <button
                                     onClick={() => openQuickPayModal(e)}
                                     title="تسجيل دفعة نقدية وإصدار وصل"
@@ -1278,14 +1553,45 @@ export default function CourseGroupDetail() {
                                   </button>
                                 )}
 
+                                {/* View / Print Refund Receipt Button */}
+                                {(e.status === 'refunded' || e.payment_status === 'refunded' || e.notes?.includes('REF-')) && (
+                                  <button
+                                    onClick={() => openReprintRefundReceipt(e)}
+                                    title="عرض وطباعة سند الإرجاع المالي الرسمي"
+                                    style={{
+                                      display: 'inline-flex', alignItems: 'center', gap: 4,
+                                      padding: '4px 8px', borderRadius: 6, border: '1px solid rgba(139,92,246,0.3)',
+                                      background: 'rgba(139,92,246,0.1)', color: '#7c3aed',
+                                      cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, fontFamily: 'inherit'
+                                    }}
+                                  >
+                                    <Printer size={12} /> سند الإرجاع
+                                  </button>
+                                )}
+
                                 {/* Status change actions */}
                                 {e.status === 'pending' && canManage && (
-                                  <>
-                                    <button onClick={() => changeEnrollStatus(e.id, 'confirmed')}
-                                      style={{ padding: '3px 8px', borderRadius: 6, border: 'none', background: 'rgba(22,163,74,0.1)', color: '#16a34a', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700 }}>تأكيد</button>
-                                    <button onClick={() => changeEnrollStatus(e.id, 'cancelled')}
-                                      style={{ padding: '3px 8px', borderRadius: 6, border: 'none', background: 'rgba(239,68,68,0.1)', color: '#ef4444', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700 }}>إلغاء</button>
-                                  </>
+                                  <button onClick={() => changeEnrollStatus(e.id, 'confirmed')}
+                                    title="تأكيد تسجيل الطالب في الفوج"
+                                    style={{ padding: '3px 8px', borderRadius: 6, border: 'none', background: 'rgba(22,163,74,0.1)', color: '#16a34a', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700 }}>
+                                    تأكيد
+                                  </button>
+                                )}
+
+                                {/* Refund & Transfer Action Button for Active Students */}
+                                {e.status !== 'refunded' && e.status !== 'cancelled' && canManage && (
+                                  <button
+                                    onClick={() => openRefundModal(e)}
+                                    title="معالجة طلب استرداد الرسوم أو التحويل لفوج آخر"
+                                    style={{
+                                      display: 'inline-flex', alignItems: 'center', gap: 4,
+                                      padding: '4px 9px', borderRadius: 6, border: '1px solid rgba(139,92,246,0.25)',
+                                      background: 'rgba(139,92,246,0.08)', color: '#7c3aed',
+                                      cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, fontFamily: 'inherit'
+                                    }}
+                                  >
+                                    <RotateCcw size={12} /> استرداد / تحويل
+                                  </button>
                                 )}
                               </div>
                             </td>
@@ -2061,8 +2367,13 @@ export default function CourseGroupDetail() {
               <div style={{ display: 'flex', gap: 10 }}>
                 <div style={{ flex: 1 }}>
                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>حالة التسجيل</label>
-                  <select style={IS} value={eForm.status} onChange={e => setEForm(p => ({ ...p, status: e.target.value }))}>
-                    <option value="confirmed">مؤكد</option>
+                  <select 
+                    style={{ ...IS, ...(eForm.payment_status === 'paid' ? { background: '#f0fdf4', borderColor: '#86efac', color: '#16a34a', fontWeight: 700 } : {}) }} 
+                    value={eForm.payment_status === 'paid' ? 'confirmed' : eForm.status} 
+                    disabled={eForm.payment_status === 'paid'}
+                    onChange={e => setEForm(p => ({ ...p, status: e.target.value }))}
+                  >
+                    <option value="confirmed">مؤكد {eForm.payment_status === 'paid' ? '✓ (تلقائي لسداد الرسوم)' : ''}</option>
                     <option value="pending">بانتظار التأكيد</option>
                     <option value="cancelled">ملغى</option>
                   </select>
@@ -2079,6 +2390,8 @@ export default function CourseGroupDetail() {
                       setEForm(p => ({ 
                         ...p, 
                         payment_status: val,
+                        // Automatic confirmation: if paying in full, status is locked to confirmed!
+                        status: val === 'paid' ? 'confirmed' : p.status,
                         amount_paid: val === 'paid' ? basePrice : (val === 'partial' ? (Math.round(basePrice / 2) || '') : 0),
                         payment_due_date: val === 'paid' ? '' : (p.payment_due_date || group?.start_date || getDateAfter(7)),
                       }));
@@ -2149,7 +2462,15 @@ export default function CourseGroupDetail() {
                               max={targetStudentPrice}
                               style={IS}
                               value={eForm.amount_paid}
-                              onChange={e => setEForm(p => ({ ...p, amount_paid: e.target.value }))}
+                              onChange={e => {
+                                const val = e.target.value;
+                                const num = parseFloat(val) || 0;
+                                if (num >= targetStudentPrice) {
+                                  setEForm(p => ({ ...p, amount_paid: val, payment_status: 'paid', status: 'confirmed', payment_due_date: '' }));
+                                } else {
+                                  setEForm(p => ({ ...p, amount_paid: val }));
+                                }
+                              }}
                             />
                           </div>
                           <div style={{ flex: 1 }}>
@@ -2525,7 +2846,14 @@ export default function CourseGroupDetail() {
 
               <form onSubmit={handleQuickPaySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المبلغ المدفوع الآن (د.ج) *</label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)' }}>المبلغ المدفوع الآن (د.ج) *</label>
+                    {parseFloat(quickPayForm.amount_paid || 0) >= qpRem && (
+                      <span style={{ fontSize: '0.7rem', color: '#16a34a', fontWeight: 700, background: 'rgba(22,163,74,0.1)', padding: '2px 8px', borderRadius: 4 }}>
+                        ✓ سداد كامل — تأكيد فوري للتسجيل وإلغاء المنبه
+                      </span>
+                    )}
+                  </div>
                   <input
                     type="number"
                     required
@@ -2535,6 +2863,11 @@ export default function CourseGroupDetail() {
                     value={quickPayForm.amount_paid}
                     onChange={e => setQuickPayForm(p => ({ ...p, amount_paid: e.target.value }))}
                   />
+                  {quickPayStudent.status === 'pending' && parseFloat(quickPayForm.amount_paid || 0) > 0 && (
+                    <div style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 600, marginTop: 4 }}>
+                      ✓ سيتم ترقية حالة التسجيل من (بانتظار التأكيد) إلى (مؤكد) تلقائياً.
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -2804,6 +3137,439 @@ export default function CourseGroupDetail() {
           course={course}
           onClose={() => setSelectedStudentForCert(null)}
         />
+      )}
+
+      {/* ── SMART REFUND & GROUP TRANSFER MODAL ── */}
+      {refundModalStudent && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 1100,
+          background: 'rgba(0,19,38,0.55)', backdropFilter: 'blur(4px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
+          direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif"
+        }}>
+          <div style={{
+            background: 'var(--white)', borderRadius: 18, width: '100%', maxWidth: 580,
+            padding: '1.75rem', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', maxHeight: '90vh', overflowY: 'auto'
+          }}>
+            {/* Header */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(139,92,246,0.12)', color: '#7c3aed', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <RotateCcw size={18} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.15rem' }}>
+                    معالجة طلب استرداد الرسوم أو التحويل
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                    التحقق التلقائي من الأهلية بناءً على سجل الحضور وانطلاق الفوج
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRefundModalStudent(null)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-muted)', padding: 4 }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Student & Course Summary Card */}
+            <div style={{ background: 'var(--cream)', borderRadius: 12, padding: '1rem', marginBottom: '1.25rem', border: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
+                <div>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>اسم الطالب:</span>
+                  <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '1rem' }}>{refundModalStudent.student_name}</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 2, direction: 'ltr', textAlign: 'right' }}>
+                    {refundModalStudent.student_phone || 'بدون هاتف'}
+                  </div>
+                </div>
+                <div style={{ textAlign: 'left' }}>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>الوصل المسجل:</span>
+                  <div style={{ fontWeight: 700, color: 'var(--gold-dark)', fontSize: '0.85rem' }}>
+                    {refundModalStudent.receipt_number || 'مسجل بالنظام'}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px dashed var(--border)' }}>
+                <div>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>المبلغ الإجمالي:</span>
+                  <div style={{ fontWeight: 700, color: 'var(--navy)', fontSize: '0.85rem' }}>
+                    {(((parseFloat(refundModalStudent.amount_paid) || 0) + (parseFloat(refundModalStudent.remaining_balance) || 0)) || group?.price || 0).toLocaleString()} د.ج
+                  </div>
+                </div>
+                <div>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>المدفوع حالياً:</span>
+                  <div style={{ fontWeight: 800, color: '#16a34a', fontSize: '0.85rem' }}>
+                    {(parseFloat(refundModalStudent.amount_paid) || 0).toLocaleString()} د.ج
+                  </div>
+                </div>
+                <div>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>المتبقي:</span>
+                  <div style={{ fontWeight: 700, color: (parseFloat(refundModalStudent.remaining_balance) || 0) > 0 ? '#ef4444' : 'var(--ink-muted)', fontSize: '0.85rem' }}>
+                    {(parseFloat(refundModalStudent.remaining_balance) || 0).toLocaleString()} د.ج
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Attendance & Eligibility Check Status */}
+            {checkingAttendance ? (
+              <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
+                <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 8px', color: 'var(--gold)' }} />
+                جاري فحص سجل الحضور والتحقق من أهلية الاسترداد...
+              </div>
+            ) : attendedSessionsCount > 0 ? (
+              /* 🚫 CASE A: Student has attended >= 1 session — REFUND BLOCKED! */
+              <div style={{ marginBottom: '1.25rem' }}>
+                <div style={{
+                  background: 'rgba(239,68,68,0.08)', border: '2px solid rgba(239,68,68,0.3)',
+                  borderRadius: 12, padding: '1.1rem', color: '#991b1b', lineHeight: 1.6
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: '0.95rem', marginBottom: 4 }}>
+                    <Lock size={18} color="#ef4444" />
+                    <span>سياسة المعهد الصارمة: الاسترداد المالي مقفل نهائياً</span>
+                  </div>
+                  <p style={{ margin: '4px 0 8px', fontSize: '0.82rem' }}>
+                    الطالب حضر بالفعل <strong>({attendedSessionsCount} حصة)</strong> بعد انطلاق الفوج (تواريخ الحضور: {attendedDates.slice(0, 3).join('، ')}{attendedDates.length > 3 ? '...' : ''}).
+                  </p>
+                  <p style={{ margin: 0, fontSize: '0.8rem', color: '#b91c1c' }}>
+                    وفقاً للائحة المعتمدة لمعهد هارينغتون هاوس للغات: <strong>لا يحق استرداد أي رسوم مالية بمجرد حضور الطالب لحصة دراسية واحدة أو أكثر</strong> بعد انطلاق الكورس.
+                  </p>
+                </div>
+
+                <div style={{ marginTop: '1rem', background: 'var(--cream)', borderRadius: 10, padding: '1rem', border: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--navy)', marginBottom: 6 }}>
+                    الحلول البديلة المتاحة للإدارة:
+                  </div>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', margin: '0 0 10px', lineHeight: 1.5 }}>
+                    يمكنك بدلاً من إلغاء التسجيل تحويل الطالب إلى موعد أو فوج آخر مكتمل لضمان عدم ضياع مستحقاته ورصيده المدفوع:
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setRefundTab('transfer')}
+                    style={{
+                      width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                      padding: '0.75rem', background: 'var(--navy)', color: '#fff', border: 'none',
+                      borderRadius: 8, fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer', fontFamily: 'inherit'
+                    }}
+                  >
+                    <ArrowRightLeft size={16} /> تحويل الطالب إلى فوج آخر بديل
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* 🟢 CASE B: Student has NOT attended any session — REFUND AUTHORIZED! */
+              <div style={{ marginBottom: '1.25rem' }}>
+                <div style={{
+                  background: 'rgba(22,163,74,0.08)', border: '1px solid rgba(22,163,74,0.25)',
+                  borderRadius: 12, padding: '0.9rem 1.1rem', color: '#166534', marginBottom: '1rem'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: '0.9rem', marginBottom: 2 }}>
+                    <ShieldCheck size={18} color="#16a34a" />
+                    <span>مؤهل للاسترداد المالي أو التحويل الفوري</span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.78rem', color: '#15803d', lineHeight: 1.5 }}>
+                    الطالب لم يحضر أي حصة، والفوج لم ينطلق بعد لعدم اكتمال النصاب الأدنى ({group?.enrolled_count || 0} من {group?.min_students || 3} طلاب). يحق للطالب استرداد كامل المبلغ المدفوع (100%) أو التحويل لفوج آخر مكتمل.
+                  </p>
+                </div>
+
+                {/* Tabs */}
+                <div style={{ display: 'flex', gap: 8, marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: 6 }}>
+                  <button
+                    type="button"
+                    onClick={() => setRefundTab('refund')}
+                    style={{
+                      flex: 1, padding: '0.65rem', borderRadius: 8, border: 'none',
+                      background: refundTab === 'refund' ? 'var(--navy)' : 'var(--cream)',
+                      color: refundTab === 'refund' ? '#fff' : 'var(--navy)',
+                      fontWeight: 800, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'inherit',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
+                    }}
+                  >
+                    <DollarSign size={15} /> استرداد مالي كامل (100%)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRefundTab('transfer')}
+                    style={{
+                      flex: 1, padding: '0.65rem', borderRadius: 8, border: 'none',
+                      background: refundTab === 'transfer' ? 'var(--navy)' : 'var(--cream)',
+                      color: refundTab === 'transfer' ? '#fff' : 'var(--navy)',
+                      fontWeight: 800, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'inherit',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
+                    }}
+                  >
+                    <ArrowRightLeft size={15} /> تحويل إلى فوج مكتمل / جاهز
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* TAB CONTENT 1: FULL REFUND (Only if not attended) */}
+            {attendedSessionsCount === 0 && refundTab === 'refund' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                <div style={{ background: 'rgba(139,92,246,0.06)', border: '1px solid rgba(139,92,246,0.2)', borderRadius: 10, padding: '0.85rem 1rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600 }}>المبلغ المسترجع للطالب نقداً:</span>
+                    <strong style={{ fontSize: '1.25rem', color: '#7c3aed', fontWeight: 900 }}>
+                      {(parseFloat(refundModalStudent.amount_paid) || 0).toLocaleString()} د.ج
+                    </strong>
+                  </div>
+                  <div style={{ fontSize: '0.72rem', color: '#6d28d9', marginTop: 4 }}>
+                    ✓ استرداد كامل بنسبة 100% بدون أي خصومات لتأخر انطلاق الفوج عن موعده.
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    طريقة دفع الاسترداد من الصندوق:
+                  </label>
+                  <select
+                    value={refundPaymentMethod}
+                    onChange={e => setRefundPaymentMethod(e.target.value)}
+                    style={IS}
+                  >
+                    <option value="cash">نقداً من صندوق الاستقبال (Cash)</option>
+                    <option value="bank_transfer">تحويل بنكي / CCP</option>
+                    <option value="baridimob">بريدي موب (BaridiMob)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    سبب الاسترداد الرسمي (يُطبع بالسند):
+                  </label>
+                  <select
+                    value={refundReason}
+                    onChange={e => setRefundReason(e.target.value)}
+                    style={IS}
+                  >
+                    <option value="تأخر انطلاق الفوج لعدم اكتمال النصاب الأدنى للطلاب">تأخر انطلاق الفوج لعدم اكتمال النصاب الأدنى للطلاب</option>
+                    <option value="ظروف شخصية طارئة للطالب قبل بدء الكورس">ظروف شخصية طارئة للطالب قبل بدء الكورس</option>
+                    <option value="تعارض في أوقات دوام الطالب قبل الانطلاق">تعارض في أوقات دوام الطالب قبل الانطلاق</option>
+                    <option value="أخرى (إلغاء بناءً على طلب الطالب قبل الانطلاق)">أخرى (إلغاء بناءً على طلب الطالب قبل الانطلاق)</option>
+                  </select>
+                </div>
+
+                <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
+                  <button
+                    type="button"
+                    disabled={processingRefund}
+                    onClick={handleConfirmRefund}
+                    style={{
+                      flex: 1, padding: '0.8rem', background: '#7c3aed', color: '#fff',
+                      border: 'none', borderRadius: 9, fontWeight: 800, fontSize: '0.9rem',
+                      cursor: processingRefund ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
+                    }}
+                  >
+                    <RotateCcw size={16} />
+                    {processingRefund ? 'جاري المعالجة وإصدار السند...' : 'تأكيد الاسترداد وطباعة سند الإرجاع'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRefundModalStudent(null)}
+                    style={{ padding: '0.8rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, cursor: 'pointer', fontFamily: 'inherit' }}
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* TAB CONTENT 2: GROUP TRANSFER */}
+            {refundTab === 'transfer' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                  اختر أحد الأفواج المتاحة لنفس الكورس لنقل تسجيل الطالب ورصيده المدفوع:
+                </div>
+
+                {otherGroups.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '1.5rem', background: 'var(--cream)', borderRadius: 10, color: 'var(--ink-light)', fontSize: '0.82rem' }}>
+                    لا توجد أفواج أخرى متاحة حالياً لنفس هذا الكورس.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 220, overflowY: 'auto' }}>
+                    {otherGroups.map(og => {
+                      const isSelected = selectedTransferGroupId === og.id;
+                      const ogEnrolled = og.enrolled_count || 0;
+                      const ogMax = og.max_students || 15;
+                      const ogMin = og.min_students || 3;
+                      const ogQuorum = ogEnrolled >= ogMin;
+                      const isFull = ogEnrolled >= ogMax;
+
+                      return (
+                        <div
+                          key={og.id}
+                          onClick={() => { if (!isFull) setSelectedTransferGroupId(og.id); }}
+                          style={{
+                            padding: '0.75rem 1rem', borderRadius: 10, cursor: isFull ? 'not-allowed' : 'pointer',
+                            border: isSelected ? '2px solid var(--gold)' : '1px solid var(--border)',
+                            background: isSelected ? 'rgba(196,149,42,0.08)' : isFull ? '#f3f4f6' : 'var(--white)',
+                            opacity: isFull ? 0.6 : 1, transition: 'all 0.15s'
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '0.88rem' }}>
+                              {og.group_name}
+                            </div>
+                            <span style={{
+                              fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: 100,
+                              background: ogQuorum ? 'rgba(22,163,74,0.1)' : 'rgba(245,158,11,0.1)',
+                              color: ogQuorum ? '#16a34a' : '#b45309'
+                            }}>
+                              {ogQuorum ? '🟢 مكتمل النصاب' : '⏳ بانتظار النصاب'}
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', gap: 12, marginTop: 4, fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                            <span>المعلم: {og.academy_teachers?.full_name || 'غير محدد'}</span>
+                            <span>السعة: {ogEnrolled} / {ogMax}</span>
+                            <span>البدء: {og.start_date ? new Date(og.start_date).toLocaleDateString('ar-DZ') : '—'}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
+                  <button
+                    type="button"
+                    disabled={processingRefund || !selectedTransferGroupId}
+                    onClick={handleConfirmTransfer}
+                    style={{
+                      flex: 1, padding: '0.8rem', background: 'var(--navy)', color: '#fff',
+                      border: 'none', borderRadius: 9, fontWeight: 800, fontSize: '0.9rem',
+                      cursor: (processingRefund || !selectedTransferGroupId) ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                      opacity: (!selectedTransferGroupId) ? 0.5 : 1
+                    }}
+                  >
+                    <ArrowRightLeft size={16} />
+                    {processingRefund ? 'جاري نقل الطالب...' : 'تأكيد التحويل إلى الفوج المختار'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRefundModalStudent(null)}
+                    style={{ padding: '0.8rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, cursor: 'pointer', fontFamily: 'inherit' }}
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── OFFICIAL REFUND VOUCHER MODAL (سند إرجاع مالي رسمي) ── */}
+      {selectedRefundReceipt && (
+        <div className="no-print-bg" style={{
+          position: 'fixed', inset: 0, zIndex: 1200,
+          background: 'rgba(0,19,38,0.6)', backdropFilter: 'blur(5px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem',
+          direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif"
+        }}>
+          <div className="printable-receipt-container printable-refund-container" style={{
+            background: '#ffffff', borderRadius: 16, width: '100%', maxWidth: 540,
+            padding: '2rem', boxShadow: 'var(--shadow-md)', border: '2px solid var(--navy)',
+            fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)'
+          }}>
+            {/* Header */}
+            <div style={{ textAlign: 'center', borderBottom: '2px solid var(--gold)', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--gold)', letterSpacing: 1.5, textTransform: 'uppercase' }}>
+                HARRINGTON HOUSE LANGUAGE INSTITUTE
+              </div>
+              <h2 style={{ margin: '4px 0 0', color: 'var(--navy)', fontSize: '1.25rem', fontWeight: 800 }}>
+                معهد هارينغتون هاوس للغات
+              </h2>
+              <div style={{ display: 'inline-block', marginTop: 8, padding: '4px 14px', borderRadius: 100, background: 'rgba(139,92,246,0.1)', color: '#7c3aed', fontWeight: 800, fontSize: '0.85rem', border: '1px solid rgba(139,92,246,0.25)' }}>
+                سند إرجاع مالي رسمي: {selectedRefundReceipt.refund_number}
+              </div>
+            </div>
+
+            {/* Receipt Info */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--ink-muted)', marginBottom: '1rem' }}>
+              <span>التاريخ: <strong>{new Date(selectedRefundReceipt.created_at).toLocaleDateString('ar-DZ')}</strong></span>
+              <span>الوصل الأصلي: <strong>{selectedRefundReceipt.original_receipt}</strong></span>
+            </div>
+
+            {/* Details Box */}
+            <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '1rem', marginBottom: '1rem', fontSize: '0.85rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--ink-muted)' }}>أرجعنا للسيد(ة):</span>
+                <strong style={{ color: 'var(--navy)' }}>{selectedRefundReceipt.student_name}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--ink-muted)' }}>رقم الهاتف:</span>
+                <span style={{ direction: 'ltr', fontWeight: 600 }}>{selectedRefundReceipt.student_phone || '—'}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--ink-muted)' }}>مقابل دورة / فوج:</span>
+                <strong style={{ color: 'var(--navy)' }}>{selectedRefundReceipt.course_name}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed var(--border)', paddingTop: 6 }}>
+                <span style={{ color: 'var(--ink-muted)' }}>المبلغ المدفوع سابقاً:</span>
+                <span>{selectedRefundReceipt.amount_previously_paid.toLocaleString()} د.ج</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(139,92,246,0.1)', padding: '6px 10px', borderRadius: 6 }}>
+                <span style={{ color: '#6d28d9', fontWeight: 700 }}>المبلغ المسترجع للطالب:</span>
+                <strong style={{ color: '#7c3aed', fontSize: '1.15rem' }}>
+                  {selectedRefundReceipt.refund_amount.toLocaleString()} د.ج (كامل المبلغ)
+                </strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 2 }}>
+                <span>طريقة الإرجاع: <strong>{selectedRefundReceipt.payment_method === 'cash' ? 'نقداً' : selectedRefundReceipt.payment_method}</strong></span>
+                <span>الموظف: <strong>{selectedRefundReceipt.refunded_by}</strong></span>
+              </div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 2 }}>
+                سبب الاسترداد: <strong>{selectedRefundReceipt.reason}</strong>
+              </div>
+            </div>
+
+            {/* Official Stamps & Signatures */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', borderTop: '1px solid var(--border)', paddingTop: '1.25rem', marginTop: '1rem', textAlign: 'center', fontSize: '0.78rem' }}>
+              <div>
+                <span style={{ display: 'block', color: 'var(--ink-muted)', fontWeight: 700, marginBottom: '2.5rem' }}>
+                  إقرار الطالب باستلام المبلغ
+                </span>
+                <span style={{ borderTop: '1px dotted var(--ink-light)', paddingTop: 4, width: '80%', margin: '0 auto', display: 'block' }}>
+                  {selectedRefundReceipt.student_name}
+                </span>
+              </div>
+
+              <div>
+                <span style={{ display: 'block', color: 'var(--ink-muted)', fontWeight: 700, marginBottom: '0.5rem' }}>
+                  ختم المعهد الرسمي
+                </span>
+                <div style={{ width: 70, height: 70, border: '2px dashed var(--gold)', borderRadius: '50%', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold)', fontWeight: 800, fontSize: '0.65rem', transform: 'rotate(-10deg)' }}>
+                  HARRINGTON<br />SEAL
+                </div>
+              </div>
+            </div>
+
+            {/* Buttons (Hidden when printing) */}
+            <div className="no-print" style={{ display: 'flex', gap: 10, justifyContent: 'center', borderTop: '1px solid var(--border)', paddingTop: '1.25rem', marginTop: '1.5rem' }}>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.7rem 1.75rem', background: '#7c3aed', color: '#fff', border: 'none', borderRadius: 9, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem' }}
+              >
+                <Printer size={16} /> طباعة سند الإرجاع الرسمي
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedRefundReceipt(null)}
+                style={{ padding: '0.7rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem' }}
+              >
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

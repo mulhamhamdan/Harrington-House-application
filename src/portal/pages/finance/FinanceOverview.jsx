@@ -45,6 +45,7 @@ const FINANCE_I18N = {
     catUtilities: 'فواتير (كهرباء / إنترنت)',
     catMarketing: 'تسويق وإعلانات',
     catEquipment: 'تجهيزات ومستلزمات',
+    catRefunds: 'استرداد رسوم دورات',
     modalPaymentTitle: 'تسجيل مستحقات / سند قبض جديد',
     labelStudentName: 'اسم الطالب *',
     labelPhone: 'رقم الهاتف',
@@ -124,6 +125,7 @@ const FINANCE_I18N = {
     catUtilities: 'Utilities (Electric / Internet)',
     catMarketing: 'Marketing & Ads',
     catEquipment: 'Equipment & Supplies',
+    catRefunds: 'Course Refunds',
     modalPaymentTitle: 'Record New Payment / Receipt Voucher',
     labelStudentName: 'Student Name *',
     labelPhone: 'Phone Number',
@@ -203,6 +205,7 @@ const FINANCE_I18N = {
     catUtilities: 'Factures (Électricité / Internet)',
     catMarketing: 'Marketing & Publicité',
     catEquipment: 'Équipements & Fournitures',
+    catRefunds: 'Remboursements de cours',
     modalPaymentTitle: 'Enregistrer un nouveau paiement / reçu',
     labelStudentName: 'Nom de l\'étudiant *',
     labelPhone: 'Numéro de téléphone',
@@ -251,6 +254,7 @@ const EXPENSE_CATEGORY_NAMES = {
     'فواتير': 'فواتير (كهرباء / إنترنت)',
     'تسويق': 'تسويق وإعلانات',
     'تجهيزات': 'تجهيزات ومستلزمات',
+    'استرداد رسوم': 'استرداد رسوم دورات',
   },
   en: {
     'رواتب': 'Salaries & Wages',
@@ -258,6 +262,7 @@ const EXPENSE_CATEGORY_NAMES = {
     'فواتير': 'Utilities',
     'تسويق': 'Marketing & Ads',
     'تجهيزات': 'Equipment & Supplies',
+    'استرداد رسوم': 'Course Refunds',
   },
   fr: {
     'رواتب': 'Salaires & Rémunérations',
@@ -265,6 +270,7 @@ const EXPENSE_CATEGORY_NAMES = {
     'فواتير': 'Factures & Charges',
     'تسويق': 'Marketing & Publicité',
     'تجهيزات': 'Équipements & Fournitures',
+    'استرداد رسوم': 'Remboursements de cours',
   }
 };
 
@@ -700,6 +706,7 @@ export default function FinanceOverview() {
                   <option value="فواتير">{tr.catUtilities}</option>
                   <option value="تسويق">{tr.catMarketing}</option>
                   <option value="تجهيزات">{tr.catEquipment}</option>
+                  <option value="استرداد رسوم">{tr.catRefunds}</option>
                 </select>
               </div>
               <div>
