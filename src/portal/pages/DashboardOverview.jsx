@@ -193,7 +193,7 @@ export default function DashboardOverview() {
               ? 'Here is a summary of your courses and students.'
               : language === 'fr'
               ? 'Voici un résumé de vos cours et étudiants.'
-              : 'فيما يلي ملخص بكوراتك وطلابك.'}
+              : 'فيما يلي ملخص بكورساتك وطلابك.'}
           </p>
         </div>
 
@@ -206,7 +206,7 @@ export default function DashboardOverview() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem', marginBottom: '2.5rem' }}>
             <StatCard
               icon={BookMarked}
-              label={language === 'en' ? 'My Courses' : language === 'fr' ? 'Mes cours' : 'كوراتي'}
+              label={language === 'en' ? 'My Courses' : language === 'fr' ? 'Mes cours' : 'كورساتي'}
               value={teacherStats.courses}
               sub={language === 'en' ? 'Assigned courses' : language === 'fr' ? 'Cours assignés' : 'كورس معيّن لي'}
               color="#c4952a"
@@ -245,7 +245,7 @@ export default function DashboardOverview() {
           }}>
             <BookMarked size={18} color="var(--gold)" />
             <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>
-              {language === 'en' ? 'My Courses' : language === 'fr' ? 'Mes cours' : 'كوراتي'}
+              {language === 'en' ? 'My Courses' : language === 'fr' ? 'Mes cours' : 'كورساتي'}
             </h3>
           </div>
           {loading ? (

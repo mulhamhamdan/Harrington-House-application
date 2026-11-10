@@ -1,30 +1,39 @@
 import React, { useEffect, useState } from 'react';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  ChevronLeft, Plus, Users, Calendar, DollarSign, Clock,
+  ChevronLeft, ChevronRight, Plus, Users, Calendar, DollarSign, Clock,
   Edit2, BookMarked, X, Check, AlertCircle, Layers
 } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
 import { DAYS_KEY_MAP } from '../../utils/scheduleConflictEngine';
 import { serializeGroupPricing, parseGroupPricing } from '../../utils/groupPricingEngine';
 
-const DAYS_AR = { sunday:'الأحد', monday:'الاثنين', tuesday:'الثلاثاء', wednesday:'الأربعاء', thursday:'الخميس', friday:'الجمعة', saturday:'السبت' };
-const AUDIENCE_OPTIONS = [
-  { key: 'adults', label: 'كبار / بالغون', icon: '👨‍💼', color: '#3b82f6' },
-  { key: 'teens', label: 'مراهقون', icon: '🧑', color: '#8b5cf6' },
-  { key: 'children', label: 'أطفال', icon: '🧒', color: '#ec4899' },
-  { key: 'corporate', label: 'شركات', icon: '🏢', color: '#10b981' },
-];
-const AUDIENCE_LABELS = {
-  adults: 'كبار / بالغون',
-  teens: 'مراهقون',
-  children: 'أطفال',
-  corporate: 'شركات',
-  kids: 'أطفال',
-  companies: 'شركات',
+const DAYS_I18N = {
+  ar: { sunday: 'الأحد', monday: 'الاثنين', tuesday: 'الثلاثاء', wednesday: 'الأربعاء', thursday: 'الخميس', friday: 'الجمعة', saturday: 'السبت' },
+  en: { sunday: 'Sunday', monday: 'Monday', tuesday: 'Tuesday', wednesday: 'Wednesday', thursday: 'Thursday', friday: 'Friday', saturday: 'Saturday' },
+  fr: { sunday: 'Dimanche', monday: 'Lundi', tuesday: 'Mardi', wednesday: 'Mercredi', thursday: 'Jeudi', friday: 'Vendredi', saturday: 'Samedi' },
 };
+const DAYS_AR = DAYS_I18N.ar;
+
+const AUDIENCE_OPTIONS = [
+  { key: 'adults', label: { ar: 'كبار / بالغون', en: 'Adults', fr: 'Adultes' }, icon: '👨‍💼', color: '#3b82f6' },
+  { key: 'teens', label: { ar: 'مراهقون', en: 'Teens', fr: 'Adolescents' }, icon: '🧑', color: '#8b5cf6' },
+  { key: 'children', label: { ar: 'أطفال', en: 'Children', fr: 'Enfants' }, icon: '🧒', color: '#ec4899' },
+  { key: 'corporate', label: { ar: 'شركات', en: 'Corporate', fr: 'Entreprises' }, icon: '🏢', color: '#10b981' },
+];
+
+const AUDIENCE_LABELS = {
+  adults: { ar: 'كبار / بالغون', en: 'Adults', fr: 'Adultes' },
+  teens: { ar: 'مراهقون', en: 'Teens', fr: 'Adolescents' },
+  children: { ar: 'أطفال', en: 'Children', fr: 'Enfants' },
+  corporate: { ar: 'شركات', en: 'Corporate', fr: 'Entreprises' },
+  kids: { ar: 'أطفال', en: 'Children', fr: 'Enfants' },
+  companies: { ar: 'شركات', en: 'Corporate', fr: 'Entreprises' },
+};
+
 const AUDIENCE_COLORS = {
   adults: '#3b82f6',
   teens: '#8b5cf6',
@@ -33,23 +42,254 @@ const AUDIENCE_COLORS = {
   kids: '#ec4899',
   companies: '#10b981',
 };
+
 const STATUS_CFG = {
-  draft:  { label: 'مسودة',   bg: '#f1f5f9', color: '#64748b', border: '#cbd5e1' },
-  open:   { label: 'مفتوح',   bg: '#f0fdf4', color: '#16a34a', border: '#bbf7d0' },
-  full:   { label: 'ممتلئ',   bg: '#fff7ed', color: '#ea580c', border: '#fed7aa' },
-  closed: { label: 'مغلق',    bg: '#fef2f2', color: '#dc2626', border: '#fecaca' },
+  draft:  { label: { ar: 'مسودة', en: 'Draft', fr: 'Brouillon' }, bg: '#f1f5f9', color: '#64748b', border: '#cbd5e1' },
+  open:   { label: { ar: 'مفتوح', en: 'Open', fr: 'Ouvert' }, bg: '#f0fdf4', color: '#16a34a', border: '#bbf7d0' },
+  full:   { label: { ar: 'مكتمِـل', en: 'Full', fr: 'Complet' }, bg: '#fff7ed', color: '#ea580c', border: '#fed7aa' },
+  closed: { label: { ar: 'مغلق', en: 'Closed', fr: 'Fermé' }, bg: '#fef2f2', color: '#dc2626', border: '#fecaca' },
 };
+
 const ENROLL_STATUS = {
-  pending:   { label:'بانتظار التأكيد', color:'#f59e0b' },
-  confirmed: { label:'مؤكد',             color:'#16a34a' },
-  refunded:  { label:'مسترد بالكامل',     color:'#8b5cf6' },
-  cancelled: { label:'مسترد بالكامل',     color:'#8b5cf6' },
+  pending:   { label: { ar: 'بانتظار التأكيد', en: 'Pending Confirmation', fr: 'En attente' }, color: '#f59e0b' },
+  confirmed: { label: { ar: 'مؤكد', en: 'Confirmed', fr: 'Confirmé' }, color: '#16a34a' },
+  refunded:  { label: { ar: 'مسترد بالكامل', en: 'Fully Refunded', fr: 'Remboursé' }, color: '#8b5cf6' },
+  cancelled: { label: { ar: 'ملغى', en: 'Cancelled', fr: 'Annulé' }, color: '#8b5cf6' },
 };
+
 const PAY_STATUS = {
-  unpaid:   { label:'لم يُدفع', color:'#ef4444' },
-  partial:  { label:'دفع جزئي', color:'#f59e0b' },
-  paid:     { label:'مدفوع',    color:'#16a34a' },
-  refunded: { label:'مسترد بالكامل', color:'#8b5cf6' },
+  unpaid:   { label: { ar: 'لم يُدفع', en: 'Unpaid', fr: 'Non payé' }, color: '#ef4444' },
+  partial:  { label: { ar: 'دفع جزئي', en: 'Partial Payment', fr: 'Paiement partiel' }, color: '#f59e0b' },
+  paid:     { label: { ar: 'مدفوع بالكامل', en: 'Paid in Full', fr: 'Payé intégralement' }, color: '#16a34a' },
+  refunded: { label: { ar: 'مسترد بالكامل', en: 'Fully Refunded', fr: 'Remboursé' }, color: '#8b5cf6' },
+};
+
+const COURSE_PROFILE_I18N = {
+  ar: {
+    backToCourses: 'العودة إلى الكورسات',
+    editCourse: 'تعديل الكورس',
+    groupsCount: (n) => `المجموعات (${n})`,
+    enrollmentsCount: (n) => `التسجيلات (${n})`,
+    createGroup: 'إنشاء مجموعة جديدة',
+    createFirstGroup: 'إنشاء المجموعة الأولى',
+    noGroupsYet: 'لا توجد مجموعات بعد',
+    unnamedGroup: 'مجموعة غير مسماة',
+    teacher: 'المعلم:',
+    startDate: 'البدء:',
+    endDate: 'النهاية:',
+    loading: 'جاري التحميل...',
+    notFound: 'لم يُعثر على الكورس',
+    kpiGroups: 'مجموعة',
+    kpiEnrolled: 'طالب مسجّل',
+    certGranted: '✓ شهادة إتمام',
+    teachingModes: {
+      in_person: 'حضوري',
+      online: 'أونلاين',
+      hybrid: 'مدمج'
+    },
+    quorumReached: '🟢 مكتمل النصاب',
+    quorumWaiting: (cur, min) => `⏳ بانتظار النصاب (${cur}/${min})`,
+    seatsRatio: (cur, max) => `${cur}/${max} مقعد`,
+    noEnrollmentsYet: 'لا توجد تسجيلات بعد',
+    tableHeaders: {
+      studentName: 'اسم الطالب',
+      phone: 'الهاتف',
+      group: 'المجموعة',
+      status: 'الحالة',
+      paymentStatus: 'حالة الدفع',
+      enrollmentDate: 'تاريخ التسجيل',
+      enrolledBy: 'مسجّل بواسطة'
+    },
+    editCourseModal: {
+      title: 'تعديل بيانات الكورس',
+      courseName: 'اسم الكورس *',
+      level: 'المستوى',
+      levelPlaceholder: 'مثال: B1 أو مبتدئ',
+      status: 'حالة الكورس',
+      teachingMode: 'طريقة التدريس',
+      targetAudience: 'الفئة المستهدفة',
+      multiSelectHint: '(يمكن اختيار أكثر من فئة)',
+      shortDesc: 'وصف مختصر',
+      longDesc: 'وصف مفصل',
+      saveBtn: 'تحديث البيانات',
+      savingBtn: 'جاري الحفظ...',
+      cancelBtn: 'إلغاء'
+    },
+    addGroupModal: {
+      title: 'إنشاء مجموعة جديدة',
+      groupName: 'اسم المجموعة *',
+      groupNamePlaceholder: 'مجموعة الاثنين صباحاً',
+      teacher: 'المعلم',
+      selectTeacher: 'اختر المعلم...',
+      startDate: 'تاريخ البداية',
+      endDate: 'تاريخ النهاية',
+      location: 'المكان / القاعة / الرابط',
+      locationPlaceholder: 'القاعة 1 أو رابط زووم...',
+      totalSessions: 'عدد الحصص',
+      pricingMode: '💰 نظام تسعير المجموعة',
+      pricingAgeTiered: 'تسعير مرن حسب العمر (صغار / كبار)',
+      pricingStandard: 'سعر موحد لجميع الأعمار',
+      childPrice: 'سعر الصغار (< الحد)',
+      adultPrice: 'سعر الكبار (≥ الحد)',
+      ageThreshold: 'الحد الفاصل (سنة)',
+      standardPrice: 'السعر الموحد (د.ج)',
+      maxStudents: 'الحد الأقصى للطلاب',
+      minStudents: 'الحد الأدنى للطلاب',
+      saveBtn: 'حفظ المجموعة',
+      savingBtn: 'جاري الحفظ...',
+      cancelBtn: 'إلغاء'
+    }
+  },
+  en: {
+    backToCourses: 'Back to Courses',
+    editCourse: 'Edit Course',
+    groupsCount: (n) => `Groups (${n})`,
+    enrollmentsCount: (n) => `Enrollments (${n})`,
+    createGroup: 'Create New Group',
+    createFirstGroup: 'Create First Group',
+    noGroupsYet: 'No groups yet',
+    unnamedGroup: 'Unnamed Group',
+    teacher: 'Teacher:',
+    startDate: 'Start:',
+    endDate: 'End:',
+    loading: 'Loading...',
+    notFound: 'Course not found',
+    kpiGroups: 'Groups',
+    kpiEnrolled: 'Enrolled Students',
+    certGranted: '✓ Certificate Included',
+    teachingModes: {
+      in_person: 'In Person',
+      online: 'Online',
+      hybrid: 'Hybrid'
+    },
+    quorumReached: '🟢 Quorum Reached',
+    quorumWaiting: (cur, min) => `⏳ Awaiting Quorum (${cur}/${min})`,
+    seatsRatio: (cur, max) => `${cur}/${max} seats`,
+    noEnrollmentsYet: 'No enrollments yet',
+    tableHeaders: {
+      studentName: 'Student Name',
+      phone: 'Phone',
+      group: 'Group',
+      status: 'Status',
+      paymentStatus: 'Payment Status',
+      enrollmentDate: 'Enrollment Date',
+      enrolledBy: 'Enrolled By'
+    },
+    editCourseModal: {
+      title: 'Edit Course Details',
+      courseName: 'Course Name *',
+      level: 'Level',
+      levelPlaceholder: 'e.g. B1 or Beginner',
+      status: 'Course Status',
+      teachingMode: 'Teaching Mode',
+      targetAudience: 'Target Audience',
+      multiSelectHint: '(Can select multiple)',
+      shortDesc: 'Short Description',
+      longDesc: 'Detailed Description',
+      saveBtn: 'Update Course',
+      savingBtn: 'Saving...',
+      cancelBtn: 'Cancel'
+    },
+    addGroupModal: {
+      title: 'Create New Group',
+      groupName: 'Group Name *',
+      groupNamePlaceholder: 'Monday Morning Group',
+      teacher: 'Teacher',
+      selectTeacher: 'Select Teacher...',
+      startDate: 'Start Date',
+      endDate: 'End Date',
+      location: 'Location / Room / Link',
+      locationPlaceholder: 'Room 1 or Zoom Link...',
+      totalSessions: 'Total Sessions',
+      pricingMode: '💰 Group Pricing Mode',
+      pricingAgeTiered: 'Age-Tiered Pricing (Children / Adults)',
+      pricingStandard: 'Flat Price for All Ages',
+      childPrice: 'Child Price (< Threshold)',
+      adultPrice: 'Adult Price (≥ Threshold)',
+      ageThreshold: 'Age Threshold (Years)',
+      standardPrice: 'Flat Price (DZD)',
+      maxStudents: 'Max Students',
+      minStudents: 'Min Students',
+      saveBtn: 'Save Group',
+      savingBtn: 'Saving...',
+      cancelBtn: 'Cancel'
+    }
+  },
+  fr: {
+    backToCourses: 'Retour aux cours',
+    editCourse: 'Modifier le cours',
+    groupsCount: (n) => `Groupes (${n})`,
+    enrollmentsCount: (n) => `Inscriptions (${n})`,
+    createGroup: 'Créer un nouveau groupe',
+    createFirstGroup: 'Créer le premier groupe',
+    noGroupsYet: 'Aucun groupe pour le moment',
+    unnamedGroup: 'Groupe sans nom',
+    teacher: 'Enseignant :',
+    startDate: 'Début :',
+    endDate: 'Fin :',
+    loading: 'Chargement en cours...',
+    notFound: 'Cours introuvable',
+    kpiGroups: 'Groupes',
+    kpiEnrolled: 'Étudiants inscrits',
+    certGranted: '✓ Certificat inclus',
+    teachingModes: {
+      in_person: 'Présentiel',
+      online: 'En ligne',
+      hybrid: 'Hybride'
+    },
+    quorumReached: '🟢 Quorum atteint',
+    quorumWaiting: (cur, min) => `⏳ En attente de quorum (${cur}/${min})`,
+    seatsRatio: (cur, max) => `${cur}/${max} places`,
+    noEnrollmentsYet: 'Aucune inscription pour le moment',
+    tableHeaders: {
+      studentName: 'Nom de l\'étudiant',
+      phone: 'Téléphone',
+      group: 'Groupe',
+      status: 'Statut',
+      paymentStatus: 'Statut de paiement',
+      enrollmentDate: 'Date d\'inscription',
+      enrolledBy: 'Inscrit par'
+    },
+    editCourseModal: {
+      title: 'Modifier les détails du cours',
+      courseName: 'Nom du cours *',
+      level: 'Niveau',
+      levelPlaceholder: 'Ex: B1 ou Débutant',
+      status: 'Statut du cours',
+      teachingMode: 'Mode d\'enseignement',
+      targetAudience: 'Public cible',
+      multiSelectHint: '(Plusieurs choix possibles)',
+      shortDesc: 'Description courte',
+      longDesc: 'Description détaillée',
+      saveBtn: 'Mettre à jour',
+      savingBtn: 'Enregistrement...',
+      cancelBtn: 'Annuler'
+    },
+    addGroupModal: {
+      title: 'Créer un nouveau groupe',
+      groupName: 'Nom du groupe *',
+      groupNamePlaceholder: 'Groupe Lundi matin',
+      teacher: 'Enseignant',
+      selectTeacher: 'Sélectionner l\'enseignant...',
+      startDate: 'Date de début',
+      endDate: 'Date de fin',
+      location: 'Lieu / Salle / Lien',
+      locationPlaceholder: 'Salle 1 ou lien Zoom...',
+      totalSessions: 'Nombre de séances',
+      pricingMode: '💰 Système de tarification',
+      pricingAgeTiered: 'Tarification par tranche d\'âge',
+      pricingStandard: 'Tarif unique pour tous les âges',
+      childPrice: 'Tarif enfants (< Seuil)',
+      adultPrice: 'Tarif adultes (≥ Seuil)',
+      ageThreshold: 'Âge charnière (ans)',
+      standardPrice: 'Tarif unique (DZD)',
+      maxStudents: 'Capacité maximale',
+      minStudents: 'Capacité minimale',
+      saveBtn: 'Enregistrer le groupe',
+      savingBtn: 'Enregistrement...',
+      cancelBtn: 'Annuler'
+    }
+  }
 };
 
 const IS = {
@@ -65,6 +305,10 @@ export default function CourseProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { profile, role, isTeacher } = useAuth();
+  const { language, isRtl } = useLanguage();
+  const tr = COURSE_PROFILE_I18N[language] || COURSE_PROFILE_I18N.ar;
+  const dateLocale = language === 'en' ? 'en-US' : language === 'fr' ? 'fr-FR' : 'ar-DZ';
+  const BackChevron = isRtl ? ChevronRight : ChevronLeft;
   const userIsTeacher = isTeacher || role === 'teacher' || profile?.role === 'teacher';
   const canViewFinances = !userIsTeacher && ['admin', 'receptionist', 'accountant'].includes(profile?.role || role);
   const canViewPhoneNumbers = !userIsTeacher;
@@ -169,27 +413,43 @@ export default function CourseProfile() {
     e.preventDefault();
     setSavingCourse(true);
     try {
+      const trimmedTitleAr = (editCourseForm.title_ar || '').trim();
+      if (!trimmedTitleAr) {
+        alert('يرجى إدخال اسم الكورس');
+        setSavingCourse(false);
+        return;
+      }
+
+      const rawAud = editCourseForm.target_audience;
+      const targetAudienceVal = Array.isArray(rawAud)
+        ? (rawAud.length > 0 ? rawAud.join(',') : 'adults')
+        : (rawAud || 'adults');
+
+      const trimmedTitleEn = (editCourseForm.title_en || '').trim();
+      const trimmedTitleFr = (editCourseForm.title_fr || '').trim();
+
       const { error } = await portalClient.database
         .from('courses')
         .update({
-          title_ar: editCourseForm.title_ar,
-          title_en: editCourseForm.title_en || null,
-          title_fr: editCourseForm.title_fr || null,
-          description_short: editCourseForm.description_short || null,
-          description_long: editCourseForm.description_long || null,
-          level: editCourseForm.level || null,
-          status: editCourseForm.status,
-          teaching_mode: editCourseForm.teaching_mode,
-          target_audience: Array.isArray(editCourseForm.target_audience)
-            ? (editCourseForm.target_audience.length > 0 ? editCourseForm.target_audience.join(',') : 'adults')
-            : (editCourseForm.target_audience || 'adults'),
+          title_ar: trimmedTitleAr,
+          title_en: trimmedTitleEn || trimmedTitleAr,
+          title_fr: trimmedTitleFr || trimmedTitleAr,
+          description_short: (editCourseForm.description_short || '').trim(),
+          description_long: (editCourseForm.description_long || '').trim(),
+          level: (editCourseForm.level || '').trim(),
+          status: editCourseForm.status || 'draft',
+          teaching_mode: editCourseForm.teaching_mode || 'in_person',
+          target_audience: targetAudienceVal,
+          updated_at: new Date().toISOString(),
         })
         .eq('id', id);
+
       if (error) throw error;
       setShowEditCourse(false);
-      load();
+      await load();
     } catch (err) {
-      alert(err.message);
+      console.error('Error saving course:', err);
+      alert(err.message || 'حدث خطأ أثناء حفظ بيانات الكورس');
     } finally {
       setSavingCourse(false);
     }
@@ -280,38 +540,48 @@ export default function CourseProfile() {
     finally { setSavingGroup(false); }
   }
 
-  if (loading) return <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--ink-light)', fontFamily: "'Cairo',sans-serif" }}>جاري التحميل...</div>;
-  if (!course) return <div style={{ padding: '4rem', textAlign: 'center', color: '#ef4444', fontFamily: "'Cairo',sans-serif" }}>لم يُعثر على الكورس</div>;
+  if (loading) return <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--ink-light)', fontFamily: "'Cairo',sans-serif" }}>{tr.loading}</div>;
+  if (!course) return <div style={{ padding: '4rem', textAlign: 'center', color: '#ef4444', fontFamily: "'Cairo',sans-serif" }}>{tr.notFound}</div>;
 
   const catSlug = course.course_categories?.slug;
   const statusCfg = STATUS_CFG[course.status] || STATUS_CFG.draft;
   const totalEnrolled = groups.reduce((a, g) => a + (g.enrolled_count || 0), 0);
 
+  const primaryTitle = (language === 'en' && course.title_en)
+    ? course.title_en
+    : (language === 'fr' && course.title_fr)
+    ? course.title_fr
+    : course.title_ar;
+
   return (
-    <div style={{ padding: '2rem', direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
+    <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
 
       {/* Back */}
       <button onClick={() => navigate('/portal/courses')}
         style={{ background: 'none', border: 'none', color: 'var(--gold)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.85rem', padding: 0, marginBottom: 16 }}>
-        <ChevronLeft size={16} /> العودة إلى الكورسات
+        <BackChevron size={16} /> {tr.backToCourses}
       </button>
 
       {/* Course Header Card */}
       <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 16, padding: '1.5rem 2rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-sm)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-            <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>{course.title_ar}</h1>
-            <span style={{ padding: '3px 12px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700, background: statusCfg.bg, color: statusCfg.color, border: `1px solid ${statusCfg.border}` }}>{statusCfg.label}</span>
+            <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--navy)', fontFamily: 'var(--font-display)' }}>{primaryTitle}</h1>
+            <span style={{ padding: '3px 12px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700, background: statusCfg.bg, color: statusCfg.color, border: `1px solid ${statusCfg.border}` }}>
+              {statusCfg.label[language] || statusCfg.label.ar}
+            </span>
           </div>
-          {course.title_en && <p style={{ margin: '0 0 6px', fontSize: '0.85rem', color: 'var(--ink-light)', direction: 'ltr' }}>{course.title_en}{course.title_fr ? ` / ${course.title_fr}` : ''}</p>}
+          {course.title_en && language === 'ar' && <p style={{ margin: '0 0 6px', fontSize: '0.85rem', color: 'var(--ink-light)', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}>{course.title_en}{course.title_fr ? ` / ${course.title_fr}` : ''}</p>}
+          {language !== 'ar' && course.title_ar && <p style={{ margin: '0 0 6px', fontSize: '0.85rem', color: 'var(--ink-light)' }}>{course.title_ar}</p>}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
-            {course.course_categories?.name_ar && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(0,33,71,0.06)', color: 'var(--navy)' }}>{course.course_categories.name_ar}</span>}
-            {course.course_subjects?.name_ar && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(196,149,42,0.1)', color: 'var(--gold)' }}>{course.course_subjects.name_ar}</span>}
+            {course.course_categories && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(0,33,71,0.06)', color: 'var(--navy)' }}>{course.course_categories['name_' + language] || course.course_categories.name_ar}</span>}
+            {course.course_subjects && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(196,149,42,0.1)', color: 'var(--gold)' }}>{course.course_subjects['name_' + language] || course.course_subjects.name_ar}</span>}
             {course.level && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'var(--cream)', color: 'var(--ink-muted)', border: '1px solid var(--border)' }}>{course.level}</span>}
             {course.target_audience && (
               course.target_audience.split(',').map(rawAud => {
                 const k = rawAud.trim();
-                const label = AUDIENCE_LABELS[k] || k;
+                const labelObj = AUDIENCE_LABELS[k];
+                const label = (typeof labelObj === 'object' ? labelObj[language] || labelObj.ar : labelObj) || k;
                 const col = AUDIENCE_COLORS[k] || '#6b7280';
                 return (
                   <span key={k} style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${col}15`, color: col, border: `1px solid ${col}30` }}>
@@ -320,8 +590,8 @@ export default function CourseProfile() {
                 );
               })
             )}
-            {course.teaching_mode && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 600, background: 'var(--cream)', color: 'var(--ink-muted)', border: '1px solid var(--border)' }}>{course.teaching_mode === 'in_person' ? 'حضوري' : course.teaching_mode === 'online' ? 'أونلاين' : 'مدمج'}</span>}
-            {course.certificate_granted && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(22,163,74,0.08)', color: '#16a34a' }}>✓ شهادة إتمام</span>}
+            {course.teaching_mode && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 600, background: 'var(--cream)', color: 'var(--ink-muted)', border: '1px solid var(--border)' }}>{tr.teachingModes[course.teaching_mode] || course.teaching_mode}</span>}
+            {course.certificate_granted && <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(22,163,74,0.08)', color: '#16a34a' }}>{tr.certGranted}</span>}
           </div>
           {course.description_short && <p style={{ margin: '10px 0 0', fontSize: '0.875rem', color: 'var(--ink-muted)', lineHeight: 1.6 }}>{course.description_short}</p>}
         </div>
@@ -330,8 +600,8 @@ export default function CourseProfile() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexShrink: 0 }}>
           <div style={{ display: 'flex', gap: '0.85rem' }}>
             {[
-              { icon: <Layers size={18} />, val: groups.length, lbl: 'مجموعة' },
-              { icon: <Users size={18} />, val: totalEnrolled, lbl: 'طالب مسجّل' },
+              { icon: <Layers size={18} />, val: groups.length, lbl: tr.kpiGroups },
+              { icon: <Users size={18} />, val: totalEnrolled, lbl: tr.kpiEnrolled },
             ].map((k, i) => (
               <div key={i} style={{ textAlign: 'center', background: 'var(--cream)', borderRadius: 10, padding: '0.75rem 1.25rem' }}>
                 <div style={{ color: 'var(--gold)', marginBottom: 4 }}>{k.icon}</div>
@@ -352,7 +622,7 @@ export default function CourseProfile() {
                 fontFamily: 'inherit', fontSize: '0.85rem'
               }}
             >
-              <Edit2 size={15} color="var(--gold)" /> تعديل الكورس
+              <Edit2 size={15} color="var(--gold)" /> {tr.editCourse}
             </button>
           )}
         </div>
@@ -361,7 +631,7 @@ export default function CourseProfile() {
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 10, marginBottom: '1.25rem', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', gap: 8 }}>
-          {[['groups', `المجموعات (${groups.length})`], ['enrollments', `التسجيلات (${allEnrollments.length})`]].map(([key, lbl]) => (
+          {[['groups', tr.groupsCount(groups.length)], ['enrollments', tr.enrollmentsCount(allEnrollments.length)]].map(([key, lbl]) => (
             <button key={key} onClick={() => setActiveTab(key)}
               style={{ padding: '0.65rem 1.25rem', borderRadius: 9, border: '1px solid var(--border)', background: activeTab === key ? 'var(--navy)' : 'var(--white)', color: activeTab === key ? '#fff' : 'var(--navy)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem', transition: 'all 0.15s' }}>
               {lbl}
@@ -371,7 +641,7 @@ export default function CourseProfile() {
         {canManage && activeTab === 'groups' && (
           <button onClick={handleOpenAddGroup}
             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.25rem', background: 'var(--gold)', border: 'none', borderRadius: 9, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>
-            <Plus size={15} /> إنشاء مجموعة جديدة
+            <Plus size={15} /> {tr.createGroup}
           </button>
         )}
       </div>
@@ -381,8 +651,8 @@ export default function CourseProfile() {
         groups.length === 0 ? (
           <div style={{ background: 'var(--white)', border: '1px dashed var(--border)', borderRadius: 14, textAlign: 'center', padding: '3.5rem', color: 'var(--ink-light)' }}>
             <Calendar size={36} style={{ marginBottom: 10, opacity: 0.3 }} />
-            <p style={{ margin: 0, fontWeight: 600 }}>لا توجد مجموعات بعد</p>
-            {canManage && <button onClick={handleOpenAddGroup} style={{ marginTop: 14, padding: '0.6rem 1.5rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>إنشاء المجموعة الأولى</button>}
+            <p style={{ margin: 0, fontWeight: 600 }}>{tr.noGroupsYet}</p>
+            {canManage && <button onClick={handleOpenAddGroup} style={{ marginTop: 14, padding: '0.6rem 1.5rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{tr.createFirstGroup}</button>}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -396,10 +666,12 @@ export default function CourseProfile() {
                   onMouseLeave={e => e.currentTarget.style.boxShadow = 'var(--shadow-sm)'}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.85rem', flexWrap: 'wrap', gap: 8 }}>
                     <div>
-                      <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1rem' }}>{g.group_name || 'مجموعة غير مسماة'}</h3>
-                      {g.academy_teachers?.full_name && <p style={{ margin: '3px 0 0', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>المعلم: <strong>{g.academy_teachers.full_name}</strong></p>}
+                      <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1rem' }}>{g.group_name || tr.unnamedGroup}</h3>
+                      {g.academy_teachers?.full_name && <p style={{ margin: '3px 0 0', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>{tr.teacher} <strong>{g.academy_teachers.full_name}</strong></p>}
                     </div>
-                    <span style={{ padding: '3px 12px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: gStatus.bg, color: gStatus.color, border: `1px solid ${gStatus.border}`, flexShrink: 0 }}>{gStatus.label}</span>
+                    <span style={{ padding: '3px 12px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: gStatus.bg, color: gStatus.color, border: `1px solid ${gStatus.border}`, flexShrink: 0 }}>
+                      {gStatus.label[language] || gStatus.label.ar}
+                    </span>
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))', gap: '0.6rem', fontSize: '0.82rem', color: 'var(--ink-muted)', marginBottom: '1rem' }}>
@@ -408,18 +680,18 @@ export default function CourseProfile() {
                         <Calendar size={13} style={{ color: 'var(--gold)', flexShrink: 0 }} />
                         {g.schedule_slots && g.schedule_slots.length > 0 ? (
                           <span>
-                            {g.schedule_slots.map(s => `${DAYS_AR[s.day] || s.day_ar || s.day} (${s.start_time?.slice(0,5)})`).join(' • ')}
+                            {g.schedule_slots.map(s => `${(DAYS_I18N[language] || DAYS_I18N.ar)[s.day] || s.day} (${s.start_time?.slice(0,5)})`).join(' • ')}
                           </span>
                         ) : (
                           <span>
-                            {g.days_of_week.map(d => DAYS_AR[d] || d).join(' — ')}
+                            {g.days_of_week.map(d => (DAYS_I18N[language] || DAYS_I18N.ar)[d] || d).join(' — ')}
                             {g.session_time && ` ${g.session_time.slice(0,5)}`}
                           </span>
                         )}
                       </span>
                     )}
-                    {g.start_date && <span><strong>البدء:</strong> {new Date(g.start_date).toLocaleDateString('ar-DZ')}</span>}
-                    {g.end_date && <span><strong>النهاية:</strong> {new Date(g.end_date).toLocaleDateString('ar-DZ')}</span>}
+                    {g.start_date && <span><strong>{tr.startDate}</strong> {new Date(g.start_date).toLocaleDateString(dateLocale)}</span>}
+                    {g.end_date && <span><strong>{tr.endDate}</strong> {new Date(g.end_date).toLocaleDateString(dateLocale)}</span>}
                     {(() => {
                       const grpPricing = parseGroupPricing(g, course);
                       return (
@@ -453,10 +725,10 @@ export default function CourseProfile() {
                       color: (g.enrolled_count || 0) >= (g.min_students || 3) ? '#16a34a' : '#b45309',
                       whiteSpace: 'nowrap'
                     }}>
-                      {(g.enrolled_count || 0) >= (g.min_students || 3) ? '🟢 مكتمل النصاب' : `⏳ بانتظار النصاب (${g.enrolled_count || 0}/${g.min_students || 3})`}
+                      {(g.enrolled_count || 0) >= (g.min_students || 3) ? tr.quorumReached : tr.quorumWaiting(g.enrolled_count || 0, g.min_students || 3)}
                     </span>
                     <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', whiteSpace: 'nowrap', fontWeight: 600 }}>
-                      {g.enrolled_count || 0}/{g.max_students} مقعد
+                      {tr.seatsRatio(g.enrolled_count || 0, g.max_students)}
                     </span>
                   </div>
                 </div>
@@ -471,7 +743,7 @@ export default function CourseProfile() {
         allEnrollments.length === 0 ? (
           <div style={{ background: 'var(--white)', border: '1px dashed var(--border)', borderRadius: 14, textAlign: 'center', padding: '3.5rem', color: 'var(--ink-light)' }}>
             <Users size={36} style={{ marginBottom: 10, opacity: 0.3 }} />
-            <p style={{ margin: 0 }}>لا توجد تسجيلات بعد</p>
+            <p style={{ margin: 0 }}>{tr.noEnrollmentsYet}</p>
           </div>
         ) : (
           <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden' }}>
@@ -480,15 +752,15 @@ export default function CourseProfile() {
                 <thead>
                   <tr style={{ background: 'var(--cream)', borderBottom: '1px solid var(--border)' }}>
                     {[
-                      'اسم الطالب',
-                      ...(canViewPhoneNumbers ? ['الهاتف'] : []),
-                      'المجموعة',
-                      'الحالة',
-                      ...(canViewFinances ? ['حالة الدفع'] : []),
-                      'تاريخ التسجيل',
-                      'مسجّل بواسطة'
+                      tr.tableHeaders.studentName,
+                      ...(canViewPhoneNumbers ? [tr.tableHeaders.phone] : []),
+                      tr.tableHeaders.group,
+                      tr.tableHeaders.status,
+                      ...(canViewFinances ? [tr.tableHeaders.paymentStatus] : []),
+                      tr.tableHeaders.enrollmentDate,
+                      tr.tableHeaders.enrolledBy
                     ].map(h => (
-                      <th key={h} style={{ padding: '0.85rem 1rem', textAlign: 'right', color: 'var(--ink-muted)', fontWeight: 600, fontSize: '0.78rem', whiteSpace: 'nowrap' }}>{h}</th>
+                      <th key={h} style={{ padding: '0.85rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 600, fontSize: '0.78rem', whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -497,22 +769,22 @@ export default function CourseProfile() {
                     <tr key={e.id} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={{ padding: '0.85rem 1rem', fontWeight: 700, color: 'var(--navy)' }}>{e.student_name}</td>
                       {canViewPhoneNumbers && (
-                        <td style={{ padding: '0.85rem 1rem', direction: 'ltr', color: 'var(--ink-muted)', fontSize: '0.82rem' }}>{e.student_phone || '—'}</td>
+                        <td style={{ padding: '0.85rem 1rem', direction: 'ltr', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontSize: '0.82rem' }}>{e.student_phone || '—'}</td>
                       )}
                       <td style={{ padding: '0.85rem 1rem', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>{e.course_groups?.group_name || '—'}</td>
                       <td style={{ padding: '0.85rem 1rem' }}>
                         <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${ENROLL_STATUS[e.status]?.color}15`, color: ENROLL_STATUS[e.status]?.color, border: `1px solid ${ENROLL_STATUS[e.status]?.color}30` }}>
-                          {ENROLL_STATUS[e.status]?.label || e.status}
+                          {ENROLL_STATUS[e.status]?.label?.[language] || ENROLL_STATUS[e.status]?.label?.ar || e.status}
                         </span>
                       </td>
                       {canViewFinances && (
                         <td style={{ padding: '0.85rem 1rem' }}>
                           <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: `${PAY_STATUS[e.payment_status]?.color}15`, color: PAY_STATUS[e.payment_status]?.color }}>
-                            {PAY_STATUS[e.payment_status]?.label || e.payment_status}
+                            {PAY_STATUS[e.payment_status]?.label?.[language] || PAY_STATUS[e.payment_status]?.label?.ar || e.payment_status}
                           </span>
                         </td>
                       )}
-                      <td style={{ padding: '0.85rem 1rem', fontSize: '0.78rem', color: 'var(--ink-light)' }}>{e.enrollment_date ? new Date(e.enrollment_date).toLocaleDateString('ar-DZ') : '—'}</td>
+                      <td style={{ padding: '0.85rem 1rem', fontSize: '0.78rem', color: 'var(--ink-light)' }}>{e.enrollment_date ? new Date(e.enrollment_date).toLocaleDateString(dateLocale) : '—'}</td>
                       <td style={{ padding: '0.85rem 1rem', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>{e.enrolled_by || '—'}</td>
                     </tr>
                   ))}
@@ -526,53 +798,53 @@ export default function CourseProfile() {
       {/* ── ADD GROUP MODAL ── */}
       {showAddGroup && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,19,38,0.45)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div style={{ background: 'var(--white)', borderRadius: 16, width: '100%', maxWidth: 600, maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-md)' }}>
+          <div style={{ background: 'var(--white)', borderRadius: 16, width: '100%', maxWidth: 600, maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-md)', direction: isRtl ? 'rtl' : 'ltr' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
-              <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.1rem' }}>إنشاء مجموعة جديدة</h3>
+              <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.1rem' }}>{tr.addGroupModal.title}</h3>
               <button onClick={() => setShowAddGroup(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
             </div>
             <form onSubmit={handleSaveGroup} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div style={{ display: 'flex', gap: 12 }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>اسم المجموعة *</label>
-                  <input required style={IS} value={groupForm.group_name} onChange={e => setGF('group_name', e.target.value)} placeholder="مجموعة الاثنين صباحاً" />
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.addGroupModal.groupName}</label>
+                  <input required style={IS} value={groupForm.group_name} onChange={e => setGF('group_name', e.target.value)} placeholder={tr.addGroupModal.groupNamePlaceholder} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المعلم</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.addGroupModal.teacher}</label>
                   <select style={IS} value={groupForm.teacher_id} onChange={e => setGF('teacher_id', e.target.value)}>
-                    <option value="">اختر المعلم...</option>
+                    <option value="">{tr.addGroupModal.selectTeacher}</option>
                     {teachers.map(t => <option key={t.id} value={t.id}>{t.full_name}</option>)}
                   </select>
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 12 }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>تاريخ البداية</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.addGroupModal.startDate}</label>
                   <input type="date" style={{ ...IS, direction: 'ltr' }} value={groupForm.start_date} onChange={e => setGF('start_date', e.target.value)} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>تاريخ النهاية</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.addGroupModal.endDate}</label>
                   <input type="date" style={{ ...IS, direction: 'ltr' }} value={groupForm.end_date} onChange={e => setGF('end_date', e.target.value)} />
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 12 }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المكان / القاعة / الرابط</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.addGroupModal.location}</label>
                   <input
                     style={IS}
                     value={groupForm.location}
                     onChange={e => setGF('location', e.target.value)}
-                    placeholder="اختر القاعة أو اكتب اسماً..."
+                    placeholder={tr.addGroupModal.locationPlaceholder}
                     list="course-profile-classrooms-list"
                   />
                   <datalist id="course-profile-classrooms-list">
                     {classrooms.map(c => (
-                      <option key={c.id} value={c.room_name} label={`${c.room_name} (${c.building_floor || ''} - سعة ${c.capacity})`} />
+                      <option key={c.id} value={c.room_name} label={`${c.room_name} (${c.building_floor || ''} - ${c.capacity})`} />
                     ))}
                   </datalist>
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>عدد الحصص</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.addGroupModal.totalSessions}</label>
                   <input type="number" min={1} style={IS} value={groupForm.total_sessions} onChange={e => setGF('total_sessions', e.target.value)} />
                 </div>
               </div>
@@ -598,15 +870,15 @@ export default function CourseProfile() {
                     setGroupHasConflict(hasConflict);
                     setGroupConflicts(conflicts);
                   }}
-                  isRtl={true}
-                  lang="ar"
+                  isRtl={isRtl}
+                  lang={language}
                   defaultDuration={parseFloat(groupForm.session_duration_hours) || 1.5}
                 />
               </div>
               {/* Group Pricing Mode */}
               <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.85rem', border: '1px solid var(--border)' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--navy)', display: 'block', marginBottom: 8 }}>
-                  💰 نظام تسعير المجموعة
+                  {tr.addGroupModal.pricingMode}
                 </label>
                 <div style={{ display: 'flex', gap: 16, marginBottom: 10, flexWrap: 'wrap' }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>
@@ -618,7 +890,7 @@ export default function CourseProfile() {
                       onChange={() => setGF('pricing_mode', 'age_tiered')}
                       style={{ accentColor: 'var(--gold)' }}
                     />
-                    تسعير مرن حسب العمر (صغار / كبار)
+                    {tr.addGroupModal.pricingAgeTiered}
                   </label>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>
                     <input
@@ -629,28 +901,28 @@ export default function CourseProfile() {
                       onChange={() => setGF('pricing_mode', 'standard')}
                       style={{ accentColor: 'var(--gold)' }}
                     />
-                    سعر موحد لجميع الأعمار
+                    {tr.addGroupModal.pricingStandard}
                   </label>
                 </div>
 
                 {groupForm.pricing_mode === 'age_tiered' ? (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8 }}>
                     <div>
-                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>سعر الصغار (&lt; الحد)</label>
+                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>{tr.addGroupModal.childPrice}</label>
                       <input type="number" min={0} style={{ ...IS, background: '#fff' }} value={groupForm.child_price} onChange={e => setGF('child_price', e.target.value)} placeholder="12000" />
                     </div>
                     <div>
-                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>سعر الكبار (≥ الحد)</label>
+                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>{tr.addGroupModal.adultPrice}</label>
                       <input type="number" min={0} style={{ ...IS, background: '#fff' }} value={groupForm.adult_price} onChange={e => { setGF('adult_price', e.target.value); setGF('price', e.target.value); }} placeholder="15000" />
                     </div>
                     <div>
-                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>الحد الفاصل (سنة)</label>
+                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>{tr.addGroupModal.ageThreshold}</label>
                       <input type="number" min={1} max={60} style={{ ...IS, background: '#fff' }} value={groupForm.age_threshold} onChange={e => setGF('age_threshold', e.target.value)} placeholder="14" />
                     </div>
                   </div>
                 ) : (
                   <div>
-                    <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>السعر الموحد (د.ج)</label>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>{tr.addGroupModal.standardPrice}</label>
                     <input type="number" min={0} style={{ ...IS, background: '#fff' }} value={groupForm.price} onChange={e => setGF('price', e.target.value)} placeholder="15000" />
                   </div>
                 )}
@@ -658,19 +930,19 @@ export default function CourseProfile() {
 
               <div style={{ display: 'flex', gap: 12 }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>الحد الأقصى للطلاب</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.addGroupModal.maxStudents}</label>
                   <input type="number" min={1} style={IS} value={groupForm.max_students} onChange={e => setGF('max_students', e.target.value)} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>الحد الأدنى للطلاب</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.addGroupModal.minStudents}</label>
                   <input type="number" min={1} style={IS} value={groupForm.min_students} onChange={e => setGF('min_students', e.target.value)} />
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
                 <button type="submit" disabled={savingGroup} style={{ flex: 1, padding: '0.75rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: savingGroup ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
-                  {savingGroup ? 'جاري الحفظ...' : 'حفظ المجموعة'}
+                  {savingGroup ? tr.addGroupModal.savingBtn : tr.addGroupModal.saveBtn}
                 </button>
-                <button type="button" onClick={() => setShowAddGroup(false)} style={{ padding: '0.75rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer' }}>إلغاء</button>
+                <button type="button" onClick={() => setShowAddGroup(false)} style={{ padding: '0.75rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer' }}>{tr.addGroupModal.cancelBtn}</button>
               </div>
             </form>
           </div>
@@ -680,14 +952,14 @@ export default function CourseProfile() {
       {/* ── EDIT COURSE MODAL ── */}
       {showEditCourse && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,19,38,0.45)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div style={{ background: 'var(--white)', borderRadius: 16, width: '100%', maxWidth: 550, maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-md)' }}>
+          <div style={{ background: 'var(--white)', borderRadius: 16, width: '100%', maxWidth: 550, maxHeight: '90vh', overflowY: 'auto', padding: '1.75rem', boxShadow: 'var(--shadow-md)', direction: isRtl ? 'rtl' : 'ltr' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
-              <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.1rem' }}>تعديل بيانات الكورس</h3>
+              <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.1rem' }}>{tr.editCourseModal.title}</h3>
               <button onClick={() => setShowEditCourse(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
             </div>
             <form onSubmit={handleSaveCourse} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>اسم الكورس *</label>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.editCourseModal.courseName}</label>
                 <input
                   required
                   style={IS}
@@ -702,31 +974,31 @@ export default function CourseProfile() {
               </div>
               <div style={{ display: 'flex', gap: 12 }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>المستوى</label>
-                  <input style={IS} value={editCourseForm.level} onChange={e => setEditCourseForm(p => ({ ...p, level: e.target.value }))} placeholder="مثال: B1 أو مبتدئ" />
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.editCourseModal.level}</label>
+                  <input style={IS} value={editCourseForm.level} onChange={e => setEditCourseForm(p => ({ ...p, level: e.target.value }))} placeholder={tr.editCourseModal.levelPlaceholder} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>حالة الكورس</label>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.editCourseModal.status}</label>
                   <select style={IS} value={editCourseForm.status} onChange={e => setEditCourseForm(p => ({ ...p, status: e.target.value }))}>
-                    <option value="draft">مسودة</option>
-                    <option value="open">مفتوح للمجموعات</option>
-                    <option value="full">مكتمِـل</option>
-                    <option value="closed">مغلق</option>
+                    <option value="draft">{STATUS_CFG.draft.label[language] || STATUS_CFG.draft.label.ar}</option>
+                    <option value="open">{STATUS_CFG.open.label[language] || STATUS_CFG.open.label.ar}</option>
+                    <option value="full">{STATUS_CFG.full.label[language] || STATUS_CFG.full.label.ar}</option>
+                    <option value="closed">{STATUS_CFG.closed.label[language] || STATUS_CFG.closed.label.ar}</option>
                   </select>
                 </div>
               </div>
               <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>طريقة التدريس</label>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.editCourseModal.teachingMode}</label>
                 <select style={IS} value={editCourseForm.teaching_mode} onChange={e => setEditCourseForm(p => ({ ...p, teaching_mode: e.target.value }))}>
-                  <option value="in_person">حضوري</option>
-                  <option value="online">أونلاين</option>
-                  <option value="hybrid">مدمج</option>
+                  <option value="in_person">{tr.teachingModes.in_person}</option>
+                  <option value="online">{tr.teachingModes.online}</option>
+                  <option value="hybrid">{tr.teachingModes.hybrid}</option>
                 </select>
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)' }}>الفئة المستهدفة</label>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--ink-light)' }}>(يمكن اختيار أكثر من فئة)</span>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)' }}>{tr.editCourseModal.targetAudience}</label>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--ink-light)' }}>{tr.editCourseModal.multiSelectHint}</span>
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {AUDIENCE_OPTIONS.map(aud => {
@@ -775,25 +1047,25 @@ export default function CourseProfile() {
                           {isSel && <Check size={10} strokeWidth={3} />}
                         </span>
                         <span>{aud.icon}</span>
-                        <span>{aud.label}</span>
+                        <span>{aud.label[language] || aud.label.ar}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
               <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>وصف مختصر</label>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.editCourseModal.shortDesc}</label>
                 <input style={IS} value={editCourseForm.description_short} onChange={e => setEditCourseForm(p => ({ ...p, description_short: e.target.value }))} />
               </div>
               <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>وصف مفصل</label>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.editCourseModal.longDesc}</label>
                 <textarea style={{ ...IS, minHeight: 80, resize: 'vertical' }} value={editCourseForm.description_long} onChange={e => setEditCourseForm(p => ({ ...p, description_long: e.target.value }))} />
               </div>
               <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
                 <button type="submit" disabled={savingCourse} style={{ flex: 1, padding: '0.75rem', background: 'var(--navy)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: savingCourse ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
-                  {savingCourse ? 'جاري الحفظ...' : 'تحديث البيانات'}
+                  {savingCourse ? tr.editCourseModal.savingBtn : tr.editCourseModal.saveBtn}
                 </button>
-                <button type="button" onClick={() => setShowEditCourse(false)} style={{ padding: '0.75rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer' }}>إلغاء</button>
+                <button type="button" onClick={() => setShowEditCourse(false)} style={{ padding: '0.75rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer' }}>{tr.editCourseModal.cancelBtn}</button>
               </div>
             </form>
           </div>

@@ -88,7 +88,7 @@ export const USER_MGMT_I18N = {
   ar: {
     pageTitle: 'إدارة المستخدمين والصلاحيات (Staff & Roles)',
     pageSub: 'التحكم بحسابات الموظفين، موظفي الاستقبال، والمحاضرين، وتعيين أدوار الوصول للنظام',
-    btnAddUser: 'إضافة مستخدم جديد',
+    btnAddUser: 'إضافة موظف جديد',
     statTotal: 'إجمالي الحسابات المسجلة',
     statAdmins: 'المدراء (Super Admins)',
     statReceptionists: 'موظفو الاستقبال والتسجيل',
@@ -110,7 +110,7 @@ export const USER_MGMT_I18N = {
     disabled: 'معطل',
     toggleStatusTitle: 'اضغط للتبديل بين التفعيل والتجميد',
     btnEditRole: 'تعديل الدور',
-    modalAddTitle: 'إنشاء حساب موظف / أستاذ جديد',
+    modalAddTitle: 'إنشاء حساب موظف إداري جديد (Staff)',
     labelFullName: 'الاسم الكامل للموظف *',
     placeholderFullName: 'مثال: سارة بوعلام',
     labelEmail: 'البريد الإلكتروني المهني (اسم المستخدم للدخول) *',
@@ -156,7 +156,7 @@ export const USER_MGMT_I18N = {
   en: {
     pageTitle: 'Staff & Roles Management',
     pageSub: 'Manage staff, receptionists, and instructor accounts and assign access roles',
-    btnAddUser: 'Add New User',
+    btnAddUser: 'Add New Staff',
     statTotal: 'Total Registered Accounts',
     statAdmins: 'Super Admins',
     statReceptionists: 'Reception & Registration',
@@ -178,7 +178,7 @@ export const USER_MGMT_I18N = {
     disabled: 'Inactive',
     toggleStatusTitle: 'Click to toggle activation status',
     btnEditRole: 'Edit Role',
-    modalAddTitle: 'Create New Staff / Faculty Account',
+    modalAddTitle: 'Create New Staff Account',
     labelFullName: 'Staff Full Name *',
     placeholderFullName: 'e.g. Sarah Boualam',
     labelEmail: 'Work Email (Login Username) *',
@@ -224,7 +224,7 @@ export const USER_MGMT_I18N = {
   fr: {
     pageTitle: 'Gestion des Utilisateurs et Rôles (Staff & Roles)',
     pageSub: 'Contrôlez les comptes employés, réceptionnistes et enseignants, et attribuez les rôles d\'accès',
-    btnAddUser: 'Ajouter un utilisateur',
+    btnAddUser: 'Ajouter un employé',
     statTotal: 'Total des comptes enregistrés',
     statAdmins: 'Administrateurs (Super Admins)',
     statReceptionists: 'Réception et Inscription',
@@ -246,7 +246,7 @@ export const USER_MGMT_I18N = {
     disabled: 'Désactivé',
     toggleStatusTitle: 'Cliquer pour activer ou désactiver',
     btnEditRole: 'Modifier le rôle',
-    modalAddTitle: 'Créer un compte employé / enseignant',
+    modalAddTitle: 'Créer un compte employé (Staff)',
     labelFullName: 'Nom complet de l\'employé *',
     placeholderFullName: 'Ex : Sarah Boualam',
     labelEmail: 'E-mail professionnel (identifiant de connexion) *',
@@ -1006,100 +1006,18 @@ export default function UserManagement() {
                     onChange={e => setForm({ ...form, role: e.target.value })}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', background: '#fff' }}
                   >
-                    {Object.entries(ROLE_CONFIG).map(([key]) => (
-                      <option key={key} value={key}>
-                        {getRoleLabel(key, language)}
-                      </option>
-                    ))}
+                    {Object.entries(ROLE_CONFIG)
+                      .filter(([key]) => key !== 'teacher')
+                      .map(([key]) => (
+                        <option key={key} value={key}>
+                          {getRoleLabel(key, language)}
+                        </option>
+                      ))}
                   </select>
                   <div style={{ fontSize: '0.72rem', color: 'var(--gold)', marginTop: 4, fontWeight: 600 }}>
                     {getRoleDesc(form.role, language)}
                   </div>
                 </div>
-
-                {/* If role is teacher: Link with academy_teachers */}
-                {form.role === 'teacher' && (
-                  <div style={{ border: '1px solid rgba(16,185,129,0.3)', borderRadius: 10, overflow: 'hidden' }}>
-                    <div style={{ background: 'rgba(16,185,129,0.07)', padding: '0.7rem 0.9rem', borderBottom: '1px solid rgba(16,185,129,0.2)' }}>
-                      <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, color: '#10b981', marginBottom: 4 }}>
-                        {tr.teacherLinkBoxTitle}
-                      </label>
-                      <select
-                        value={form.linked_teacher_id}
-                        onChange={e => {
-                          const chosenId = e.target.value;
-                          const chosenTeacher = teachersList.find(t => t.id === chosenId);
-                          setForm(prev => ({
-                            ...prev,
-                            linked_teacher_id: chosenId,
-                            ...(chosenTeacher?.email && !prev.email ? { email: chosenTeacher.email } : {}),
-                            ...(chosenTeacher?.full_name && !prev.full_name ? { full_name: chosenTeacher.full_name } : {}),
-                            ...(chosenTeacher?.phone && !prev.phone ? { phone: chosenTeacher.phone } : {})
-                          }));
-                        }}
-                        style={{ width: '100%', padding: '0.5rem', borderRadius: 6, border: `1px solid ${!form.linked_teacher_id ? 'rgba(239,68,68,0.4)' : 'rgba(16,185,129,0.4)'}`, boxSizing: 'border-box', background: '#fff' }}
-                      >
-                        <option value="">{tr.selectTeacherPlaceholder}</option>
-                        {teachersList.map(t => (
-                          <option key={t.id} value={t.id}>
-                            {t.full_name} {t.specialization ? `(${t.specialization})` : ''} {t.phone ? `- ${t.phone}` : ''} {t.email ? `[${t.email}]` : ''}
-                          </option>
-                        ))}
-                      </select>
-                      <div style={{ fontSize: '0.7rem', color: '#10b981', marginTop: 4, fontWeight: 600 }}>
-                        {form.linked_teacher_id ? (
-                          language === 'en'
-                            ? '✓ Linked to teacher profile. You can keep or customize the login email above.'
-                            : language === 'fr'
-                            ? '✓ Lié au profil de l’enseignant. Vous pouvez conserver ou personnaliser l’e-mail de connexion ci-dessus.'
-                            : '✓ تم الربط بسجل الأستاذ. يمكنك الإبقاء على بريد تسجيل الدخول المقترح أو تخصيصه بالأعلى.'
-                        ) : tr.teacherLinkNote}
-                      </div>
-                    </div>
-
-                    {/* WARNING when teacher has no linked profile */}
-                    {!form.linked_teacher_id && (
-                      <div style={{ background: 'rgba(239,68,68,0.06)', padding: '0.7rem 0.9rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                          <span style={{ fontSize: '1rem', flexShrink: 0, marginTop: 1 }}>⚠️</span>
-                          <div>
-                            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#dc2626', marginBottom: 3 }}>
-                              {tr.teacherLinkWarningTitle}
-                            </div>
-                            <div style={{ fontSize: '0.72rem', color: '#7f1d1d', lineHeight: 1.55 }}>
-                              {tr.teacherLinkWarningIntro}
-                              <ul style={{ margin: '4px 0 0 0', paddingRight: isRtl ? 16 : 0, paddingLeft: isRtl ? 0 : 16 }}>
-                                <li>{tr.teacherLinkWarningLi1}</li>
-                                <li>{tr.teacherLinkWarningLi2}</li>
-                                <li>{tr.teacherLinkWarningLi3}</li>
-                              </ul>
-                            </div>
-                            {teachersList.length === 0 && (
-                              <div style={{ marginTop: 6, padding: '0.5rem 0.7rem', background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.3)', borderRadius: 6 }}>
-                                <div style={{ fontSize: '0.72rem', color: '#92400e', fontWeight: 700, marginBottom: 6 }}>
-                                  {tr.noTeachersNotice}
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => { setShowAddModal(false); navigate('/portal/teachers'); }}
-                                  style={{
-                                    display: 'inline-flex', alignItems: 'center', gap: 5,
-                                    padding: '0.35rem 0.75rem', borderRadius: 6,
-                                    background: 'var(--gold)', color: '#fff',
-                                    border: 'none', fontSize: '0.73rem', fontWeight: 700,
-                                    cursor: 'pointer', fontFamily: 'inherit'
-                                  }}
-                                >
-                                  {tr.btnGoToTeachers}
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
 
                 <div style={{ display: 'flex', gap: 10, marginTop: '1rem', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
                   <button

@@ -90,10 +90,17 @@ export function AuthProvider({ children }) {
     let cleanEmail = identifier ? identifier.trim() : '';
     if (cleanEmail && !cleanEmail.includes('@')) {
       let code = cleanEmail.toUpperCase();
-      if (!code.startsWith('STU-')) {
-        code = 'STU-' + code;
+      if (code.startsWith('TCH-') || code.startsWith('TEA-')) {
+        cleanEmail = code.toLowerCase() + '@teacher.harrington.dz';
+      } else if (code.startsWith('STU-') || /^\d+$/.test(code)) {
+        if (!code.startsWith('STU-')) {
+          code = 'STU-' + code;
+        }
+        cleanEmail = code.toLowerCase() + '@student.harrington.dz';
+      } else {
+        // Teacher or staff username shorthand without domain (e.g. "nadir.kateb")
+        cleanEmail = cleanEmail.toLowerCase() + '@harrington.org';
       }
-      cleanEmail = code.toLowerCase() + '@student.harrington.dz';
     }
 
     const { data, error } = await portalClient.auth.signInWithPassword({ email: cleanEmail, password });

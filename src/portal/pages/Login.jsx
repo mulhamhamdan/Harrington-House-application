@@ -108,10 +108,10 @@ export default function Login() {
             }
           }}
         >
-          {/* Email or Student Code */}
+          {/* Email, Username or Student Code */}
           <div style={{ marginBottom: '1.25rem' }}>
             <label style={{ display: 'block', color: 'var(--ink)', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.5rem' }}>
-              البريد الإلكتروني أو رمز الطالب (Student Code)
+              البريد الإلكتروني، اسم المستخدم أو رمز الطالب
             </label>
             <div style={{ position: 'relative' }}>
               <Mail size={16} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)', pointerEvents: 'none' }} />
@@ -124,7 +124,7 @@ export default function Login() {
                 data-lpignore="true"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="user@harrington.org أو STU-1001"
+                placeholder="teacher@harrington.org أو STU-1001"
                 style={{
                   width: '100%', boxSizing: 'border-box',
                   padding: '0.8rem 1rem 0.8rem 2.75rem',

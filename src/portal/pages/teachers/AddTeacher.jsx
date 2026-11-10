@@ -6,12 +6,18 @@ import { useToast } from '../../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import {
   ArrowRight, ArrowLeft, Save, User, Loader2, CheckCircle2,
-  Upload, Image, FileText, Trash2, Eye, Award, FileCheck, X,
-  ShieldCheck, Printer, AlertCircle, AlertTriangle
+  Upload, Image, FileText, Trash2, Eye, EyeOff, Award, FileCheck, X,
+  ShieldCheck, Printer, AlertCircle, AlertTriangle, Key, Copy, Check, MessageCircle, Sparkles
 } from 'lucide-react';
 import { TEACHER_SPECIALIZATION_GROUPS } from '../../constants/teacherSpecializations';
 import { uploadTeacherDocument, isPdfUrl, fileToBase64 } from '../../utils/teacherStorageEngine';
 import TeacherContractModal from '../../components/teachers/TeacherContractModal';
+import {
+  generateTeacherLoginEmail,
+  generateSuggestedTeacherPassword,
+  printTeacherAccessSlip,
+  getTeacherWhatsAppMessage
+} from '../../utils/teacherAccessSlip';
 
 function Field({ label, children }) {
   return (
@@ -50,8 +56,13 @@ const TEXT = {
   fullName: { ar: 'الاسم الكامل *', en: 'Full Name *', fr: 'Nom complet *' },
   fullNamePlaceholder: { ar: 'أدخل اسم الأستاذ الثلاثي', en: 'Enter instructor full name', fr: "Saisir le nom complet de l'enseignant" },
   phone: { ar: 'رقم الهاتف *', en: 'Phone Number *', fr: 'Numéro de téléphone *' },
-  email: { ar: 'البريد الإلكتروني (لتسجيل الدخول) *', en: 'Email Address (for login) *', fr: 'Adresse e-mail (pour connexion) *' },
-  emailPlaceholder: { ar: 'أدخل البريد الإلكتروني (يجب أن يكون فريداً)', en: 'Enter email address (must be unique)', fr: 'Saisir l\'adresse e-mail (doit être unique)' },
+  contactEmail: { ar: 'البريد الإلكتروني الشخصي للتواصل (اختياري)', en: 'Personal Contact Email (Optional)', fr: 'E-mail personnel de contact (Optionnel)' },
+  contactEmailPlaceholder: { ar: 'مثال: teacher.personal@gmail.com', en: 'e.g. teacher.personal@gmail.com', fr: 'ex : teacher.personal@gmail.com' },
+  loginEmail: { ar: 'بريد الدخول الرسمي للمنظومة * (@harrington.org)', en: 'Official Portal Login Email * (@harrington.org)', fr: 'E-mail officiel de connexion * (@harrington.org)' },
+  loginEmailDesc: { ar: 'يتم توليده تلقائياً باسم المدرس بنطاق @harrington.org لتسجيل الدخول مباشرة ويمكنك تخصيصه.', en: 'Auto-generated with teacher name on @harrington.org for instant portal login.', fr: 'Généré automatiquement avec le nom de l\'enseignant sur @harrington.org pour connexion directe.' },
+  password: { ar: 'كلمة المرور الأولية للدخول *', en: 'Initial Portal Password *', fr: 'Mot de passe initial *' },
+  suggestPassword: { ar: 'توليد كلمة مرور مقترحة', en: 'Suggest Password', fr: 'Générer un mot de passe' },
+  sectionAccount: { ar: 'بيانات حساب الدخول للمنظومة (تفعيل فوري بنقرة واحدة)', en: 'Portal Login Account (Instant 1-Step Provisioning)', fr: 'Compte de connexion au portail (Activation instantanée)' },
   specialization: { ar: 'التخصص / المادة المدرّسة', en: 'Specialization / Taught Subject', fr: 'Spécialité / Matière enseignée' },
   hourlyRate: { ar: 'الأجر بالساعة (د.ج)', en: 'Hourly Rate (DZD)', fr: 'Taux horaire (DZD)' },
   teacherStatus: { ar: 'حالة الأستاذ', en: 'Teacher Status', fr: "Statut de l'enseignant" },
@@ -65,18 +76,18 @@ const TEXT = {
   statusActive: { ar: 'نشط', en: 'Active', fr: 'Actif' },
   statusInactive: { ar: 'غير نشط', en: 'Inactive', fr: 'Inactif' },
 
-  valRequired: { ar: 'الاسم الكامل ورقم الهاتف والبريد الإلكتروني حقول مطلوبة.', en: 'Full name, phone number, and email address are required.', fr: 'Le nom complet, le numéro de téléphone et l\'adresse e-mail sont obligatoires.' },
-  valInvalidEmail: { ar: 'يرجى إدخال عنوان بريد إلكتروني صالح (مثال: teacher@gmail.com).', en: 'Please enter a valid email address (e.g., teacher@gmail.com).', fr: 'Veuillez saisir une adresse e-mail valide (ex : teacher@gmail.com).' },
-  duplicateEmailError: { ar: 'هذا البريد الإلكتروني مسجل بالفعل لأستاذ آخر. يجب أن يكون البريد الإلكتروني فريداً لكل أستاذ.', en: 'This email is already registered to another teacher. Email must be unique for each teacher.', fr: 'Cette adresse e-mail est déjà utilisée pour un autre enseignant. L\'e-mail doit être unique pour chaque enseignant.' },
-  duplicatePhoneError: { ar: 'رقم الهاتف هذا مسجل بالفعل لأستاذ آخر. يجب أن يكون رقم الهاتف فريداً لكل أستاذ.', en: 'This phone number is already registered to another teacher. Phone number must be unique for each teacher.', fr: 'Ce numéro de téléphone est déjà enregistré pour un autre enseignant. Le numéro doit être unique pour chaque enseignant.' },
+  valRequired: { ar: 'الاسم الكامل ورقم الهاتف وبريد الدخول وكلمة المرور حقول مطلوبة.', en: 'Full name, phone, login email and password are required.', fr: 'Nom complet, téléphone, e-mail de connexion et mot de passe sont obligatoires.' },
+  valInvalidEmail: { ar: 'يرجى إدخال عنوان بريد إلكتروني صالح ينتهي بـ @harrington.org.', en: 'Please enter a valid @harrington.org login email.', fr: 'Veuillez saisir un e-mail @harrington.org valide.' },
+  duplicateEmailError: { ar: 'بريد الدخول هذا مسجل بالفعل لأستاذ آخر. يجب أن يكون البريد فريداً.', en: 'This login email is already registered to another teacher.', fr: 'Cet e-mail est déjà utilisé pour un autre enseignant.' },
+  duplicatePhoneError: { ar: 'رقم الهاتف هذا مسجل بالفعل لأستاذ آخر. يجب أن يكون رقم الهاتف فريداً.', en: 'This phone number is already registered to another teacher.', fr: 'Ce numéro de téléphone est déjà enregistré pour un autre enseignant.' },
   valIdCardRequired: { ar: 'يرجى إرفاق بطاقة الهوية الخاصة بالأستاذ.', en: 'Teacher ID card is required.', fr: "La pièce d'identité de l'enseignant est obligatoire." },
   valCertRequired: { ar: 'يرجى إرفاق الشهادة الحاصل عليها الأستاذ.', en: 'Teacher certificate/degree is required.', fr: "Le diplôme de l'enseignant est obligatoire." },
-  saveSuccess: { ar: 'تم تسجيل بيانات الأستاذ بنجاح!', en: 'Teacher registered successfully!', fr: 'Enseignant enregistré avec succès !' },
-  saveError: { ar: 'حدث خطأ أثناء حفظ بيانات الأستاذ.', en: 'An error occurred while saving teacher data.', fr: "Une erreur est survenue lors de l'enregistrement de l'enseignant." },
+  saveSuccess: { ar: 'تم تسجيل بيانات الأستاذ وتفعيل حسابه بنجاح!', en: 'Teacher registered and portal account activated successfully!', fr: 'Enseignant enregistré et compte activé avec succès !' },
+  saveError: { ar: 'حدث خطأ أثناء حفظ بيانات الأستاذ أو تفعيل حسابه.', en: 'An error occurred while saving teacher data.', fr: "Une erreur est survenue lors de l'enregistrement de l'enseignant." },
   
-  saveAndContract: { ar: 'حفظ وإصدار عقد العمل فوراً للتوقيع', en: 'Save & Issue Employment Contract Now', fr: 'Enregistrer et Établir le Contrat' },
-  saveOnly: { ar: 'حفظ بيانات الأستاذ فقط', en: 'Save Teacher Only', fr: 'Enregistrer uniquement' },
-  saving: { ar: 'جاري التحقق من البيانات والحفظ...', en: 'Checking data and saving...', fr: 'Vérification et enregistrement...' },
+  saveAndContract: { ar: 'حفظ وتفعيل الحساب وإصدار عقد العمل فوراً', en: 'Save, Activate & Issue Contract', fr: 'Enregistrer, Activer et Établir le Contrat' },
+  saveOnly: { ar: 'حفظ وتفعيل حساب الأستاذ فقط', en: 'Save & Activate Teacher Account', fr: 'Enregistrer et Activer uniquement' },
+  saving: { ar: 'جاري تسجيل الأستاذ وتفعيل حساب الدخول...', en: 'Saving and activating portal account...', fr: 'Enregistrement et activation du compte...' },
   cancel: { ar: 'إلغاء', en: 'Cancel', fr: 'Annuler' },
 };
 
@@ -105,11 +116,19 @@ export default function AddTeacher() {
   const [form, setForm] = useState({
     full_name: '',
     phone: '',
-    email: '',
+    contact_email: '',
     specialization: 'english',
     hourly_rate: '',
     status: 'active'
   });
+
+  // Login Account fields (Instant 1-step provisioning)
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginEmailDirty, setLoginEmailDirty] = useState(false);
+  const [password, setPassword] = useState(() => generateSuggestedTeacherPassword());
+  const [showPassword, setShowPassword] = useState(false);
+  const [accountData, setAccountData] = useState(null);
+  const [copiedWhatsApp, setCopiedWhatsApp] = useState(false);
 
   // Attached files
   const [idCardFile, setIdCardFile] = useState(null);
@@ -121,11 +140,13 @@ export default function AddTeacher() {
   const [lightboxUrl, setLightboxUrl] = useState(null);
 
   function set(key, val) {
-    setForm(prev => ({ ...prev, [key]: val }));
-    if (key === 'email') {
-      setEmailError('');
-      if (error && error.includes(t('duplicateEmailError'))) setError('');
-    }
+    setForm(prev => {
+      const next = { ...prev, [key]: val };
+      if (key === 'full_name' && !loginEmailDirty) {
+        setLoginEmail(generateTeacherLoginEmail(val));
+      }
+      return next;
+    });
     if (key === 'phone') {
       setPhoneError('');
       if (error && error.includes(t('duplicatePhoneError'))) setError('');
@@ -138,7 +159,12 @@ export default function AddTeacher() {
     e.preventDefault();
     const cleanFullName = form.full_name.trim();
     const cleanPhone = form.phone.trim();
-    const cleanEmail = form.email.trim().toLowerCase();
+    let cleanLoginEmail = (loginEmail || generateTeacherLoginEmail(cleanFullName)).trim().toLowerCase();
+    if (!cleanLoginEmail.includes('@')) {
+      cleanLoginEmail = cleanLoginEmail + '@harrington.org';
+    }
+    const cleanContactEmail = form.contact_email ? form.contact_email.trim().toLowerCase() : cleanLoginEmail;
+    const cleanPassword = password.trim();
 
     // Reset warnings
     setError('');
@@ -146,41 +172,22 @@ export default function AddTeacher() {
     setPhoneError('');
 
     // 1. Required fields check
-    if (!cleanFullName || !cleanPhone || !cleanEmail) {
+    if (!cleanFullName || !cleanPhone || !cleanLoginEmail || !cleanPassword) {
       setError(t('valRequired'));
       showToast(t('valRequired'), 'warning');
       return;
     }
 
-    // 2. Email format check
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(cleanEmail)) {
-      const msg = t('valInvalidEmail');
-      setEmailError(msg);
-      setError(msg);
-      showToast(msg, 'warning');
+    if (cleanPassword.length < 6) {
+      const pMsg = isRtl ? 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل' : 'Password must be at least 6 characters';
+      setError(pMsg);
+      showToast(pMsg, 'warning');
       return;
     }
 
     setSaving(true);
     try {
-      // 3. Uniqueness check: email in academy_teachers
-      const { data: existingEmailTeacher } = await portalClient.database
-        .from('academy_teachers')
-        .select('id, full_name, email')
-        .ilike('email', cleanEmail)
-        .maybeSingle();
-
-      if (existingEmailTeacher) {
-        const msg = `${t('duplicateEmailError')} (${existingEmailTeacher.full_name}: ${existingEmailTeacher.email})`;
-        setEmailError(msg);
-        setError(msg);
-        showToast(msg, 'warning');
-        setSaving(false);
-        return;
-      }
-
-      // 4. Uniqueness check: phone in academy_teachers
+      // 2. Uniqueness check: phone in academy_teachers
       const { data: existingPhoneTeacher } = await portalClient.database
         .from('academy_teachers')
         .select('id, full_name, phone')
@@ -196,21 +203,39 @@ export default function AddTeacher() {
         return;
       }
 
+      // 3. Uniqueness check: user_profiles login email
+      const { data: existingProfile } = await portalClient.database
+        .from('user_profiles')
+        .select('id, full_name, email')
+        .ilike('email', cleanLoginEmail)
+        .maybeSingle();
+
+      if (existingProfile) {
+        const msg = isRtl
+          ? `بريد الدخول (${cleanLoginEmail}) مستخدم بالفعل لحساب (${existingProfile.full_name}). يرجى تخصيص معرّف مختلف.`
+          : `Login email (${cleanLoginEmail}) is already in use by (${existingProfile.full_name}). Please customize the handle.`;
+        setEmailError(msg);
+        setError(msg);
+        showToast(msg, 'warning');
+        setSaving(false);
+        return;
+      }
+
       const finalSpecialization = form.specialization === 'custom_other'
         ? (customSpec.trim() || 'General')
         : form.specialization;
 
-      // 5. Upload documents if provided to 'teacher-documents' bucket
+      // 4. Upload documents if provided to 'teacher-documents' bucket
       const [idUpload, certUpload] = await Promise.all([
         idCardFile ? uploadTeacherDocument(idCardFile, 'id_card', cleanPhone || cleanFullName) : Promise.resolve({ url: null, key: null }),
         certFile ? uploadTeacherDocument(certFile, 'certificate', cleanPhone || cleanFullName) : Promise.resolve({ url: null, key: null }),
       ]);
 
-      // 6. Build teacher payload
+      // 5. Build teacher payload and insert into academy_teachers
       const payload = {
         full_name: cleanFullName,
         phone: cleanPhone,
-        email: cleanEmail,
+        email: cleanContactEmail,
         specialization: finalSpecialization,
         hourly_rate: form.hourly_rate ? parseFloat(form.hourly_rate) : 0,
         status: form.status,
@@ -220,41 +245,40 @@ export default function AddTeacher() {
         certificate_key: certUpload?.key || null,
       };
 
-      const { data, error: err } = await portalClient.database
+      const { data: createdT, error: insertErr } = await portalClient.database
         .from('academy_teachers')
         .insert([payload])
         .select()
         .single();
 
-      if (err) throw err;
+      if (insertErr) throw insertErr;
 
-      // 7. Auto-link to existing user_profiles record if an account already exists with this exact email
-      try {
-        const { data: matchingProfile } = await portalClient.database
-          .from('user_profiles')
-          .select('id, role')
-          .ilike('email', cleanEmail)
-          .maybeSingle();
+      // 6. Direct 1-Step Provisioning via RPC: creates auth.users + user_profiles + links teacher!
+      const { data: rpcRes, error: rpcErr } = await portalClient.database.rpc('admin_set_teacher_account', {
+        p_teacher_id: createdT.id,
+        p_login_email: cleanLoginEmail,
+        p_password: cleanPassword
+      });
 
-        if (matchingProfile) {
-          await portalClient.database
-            .from('user_profiles')
-            .update({
-              linked_teacher_id: data.id,
-              ...(matchingProfile.role !== 'admin' && matchingProfile.role !== 'receptionist' ? { role: 'teacher' } : {})
-            })
-            .eq('id', matchingProfile.id);
-        }
-      } catch (linkErr) {
-        console.warn('Could not auto-link user profile:', linkErr);
+      if (rpcErr || (rpcRes && rpcRes.success === false)) {
+        throw new Error(rpcErr?.message || rpcRes?.error || 'Failed to activate teacher portal login');
       }
 
-      showToast(t('saveSuccess'), 'success');
+      const accInfo = {
+        teacherName: cleanFullName,
+        loginEmail: rpcRes.email || cleanLoginEmail,
+        password: cleanPassword,
+        teacherCode: rpcRes.teacher_code || createdT.teacher_code || 'TCH-1001',
+        specialization: finalSpecialization,
+        phone: cleanPhone
+      };
+
+      setAccountData(accInfo);
+      setCreatedTeacher(createdT);
       setSuccess(true);
-      setCreatedTeacher(data);
+      showToast(t('saveSuccess'), 'success');
 
       if (submitIntent === 'contract') {
-        // Open Contract Modal immediately
         setShowContractModal(true);
       }
     } catch (e) {
@@ -348,29 +372,21 @@ export default function AddTeacher() {
               )}
             </Field>
 
-            <Field label={t('email')}>
+            <Field label={t('contactEmail')}>
               <input
                 type="email"
-                value={form.email}
-                onChange={e => set('email', e.target.value)}
-                required
+                value={form.contact_email}
+                onChange={e => set('contact_email', e.target.value)}
                 style={{
                   ...INPUT_STYLE,
-                  borderColor: emailError ? '#ef4444' : undefined,
                   direction: 'ltr',
                   textAlign: isRtl ? 'right' : 'left'
                 }}
-                placeholder={t('emailPlaceholder')}
+                placeholder={t('contactEmailPlaceholder')}
               />
-              {emailError ? (
-                <div style={{ color: '#dc2626', fontSize: '0.78rem', marginTop: 5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <AlertCircle size={14} /> {emailError}
-                </div>
-              ) : (
-                <div style={{ color: 'var(--ink-light)', fontSize: '0.72rem', marginTop: 4 }}>
-                  {language === 'en' ? 'Used for teacher portal login — must be unique.' : language === 'fr' ? 'Utilisé pour la connexion au portail — doit être unique.' : 'يُستخدم لتسجيل دخول الأستاذ للمنصة — يجب أن يكون فريداً.'}
-                </div>
-              )}
+              <div style={{ color: 'var(--ink-light)', fontSize: '0.72rem', marginTop: 4 }}>
+                {isRtl ? 'البريد الشخصي للتواصل واستلام الإشعارات (اختياري)' : 'Personal contact email (optional)'}
+              </div>
             </Field>
 
             <Field label={t('specialization')}>
@@ -406,6 +422,132 @@ export default function AddTeacher() {
                 <option value="active">{t('statusActive')}</option>
                 <option value="inactive">{t('statusInactive')}</option>
               </select>
+            </Field>
+          </div>
+        </div>
+
+        {/* Section 2: Portal Login Account (Instant 1-step Provisioning) */}
+        <div style={{
+          ...sectionStyle,
+          border: '1.5px solid var(--gold)',
+          background: 'linear-gradient(180deg, rgba(196,149,42,0.04) 0%, rgba(255,255,255,1) 100%)'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem', flexWrap: 'wrap', gap: 8 }}>
+            <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '0.95rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-ui)' }}>
+              <Key size={18} color="var(--gold)" /> {t('sectionAccount')}
+            </h3>
+            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#16a34a', background: 'rgba(22,163,74,0.1)', padding: '3px 10px', borderRadius: 100 }}>
+              ✓ {isRtl ? 'يتم التفعيل والربط تلقائياً' : 'Auto-activated & linked'}
+            </span>
+          </div>
+          <p style={{ margin: '0 0 1.25rem', color: 'var(--ink-muted)', fontSize: '0.82rem', lineHeight: 1.5 }}>
+            {t('loginEmailDesc')}
+          </p>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: '0 1.5rem' }}>
+            {/* Official Login Email */}
+            <Field label={t('loginEmail')}>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type="text"
+                  required
+                  value={loginEmail}
+                  onChange={e => {
+                    setLoginEmail(e.target.value);
+                    setLoginEmailDirty(true);
+                  }}
+                  placeholder="teacher@harrington.org"
+                  style={{
+                    ...INPUT_STYLE,
+                    borderColor: emailError ? '#ef4444' : undefined,
+                    direction: 'ltr',
+                    textAlign: isRtl ? 'right' : 'left',
+                    fontFamily: 'monospace',
+                    fontWeight: 700
+                  }}
+                />
+              </div>
+              {emailError ? (
+                <div style={{ color: '#dc2626', fontSize: '0.78rem', marginTop: 5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <AlertCircle size={14} /> {emailError}
+                </div>
+              ) : (
+                <div style={{ color: 'var(--ink-light)', fontSize: '0.72rem', marginTop: 4 }}>
+                  {isRtl ? 'البريد الرسمي للدخول إلى بوابة المعهد (ينتهي بـ @harrington.org)' : 'Official login username (ends with @harrington.org)'}
+                </div>
+              )}
+            </Field>
+
+            {/* Initial Password */}
+            <Field label={t('password')}>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <div style={{ position: 'relative', flex: 1 }}>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    style={{
+                      ...INPUT_STYLE,
+                      direction: 'ltr',
+                      fontFamily: 'monospace',
+                      fontWeight: 700
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    tabIndex={-1}
+                    style={{
+                      position: 'absolute',
+                      right: isRtl ? 'auto' : 10,
+                      left: isRtl ? 10 : 'auto',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--ink-muted)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      padding: 2
+                    }}
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const newP = generateSuggestedTeacherPassword();
+                    setPassword(newP);
+                    setShowPassword(true);
+                  }}
+                  title={t('suggestPassword')}
+                  style={{
+                    padding: '0 0.85rem',
+                    borderRadius: 8,
+                    background: 'rgba(196,149,42,0.1)',
+                    border: '1px solid rgba(196,149,42,0.3)',
+                    color: 'var(--navy)',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <Sparkles size={14} color="var(--gold)" />
+                  <span>⚡ {isRtl ? 'توليد' : 'Generate'}</span>
+                </button>
+              </div>
+              <div style={{ color: 'var(--ink-light)', fontSize: '0.72rem', marginTop: 4 }}>
+                {isRtl ? 'يتم تسليم كلمة المرور للأستاذ في وصل الدخول أو عبر الواتساب' : 'Shared with teacher via access slip or WhatsApp'}
+              </div>
             </Field>
           </div>
         </div>
@@ -681,15 +823,15 @@ export default function AddTeacher() {
         </div>
       </form>
 
-      {/* Post-Registration Success Action Dialog */}
-      {success && createdTeacher && !showContractModal && (
+      {/* Post-Registration Success Action Dialog with Access Slip & WhatsApp */}
+      {success && createdTeacher && (
         <div style={{
           position: 'fixed', inset: 0, zIndex: 1200,
           background: 'rgba(0,19,38,0.7)', backdropFilter: 'blur(5px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
         }}>
           <div style={{
-            background: '#ffffff', borderRadius: 16, padding: '2rem', maxWidth: 480, width: '100%',
+            background: '#ffffff', borderRadius: 16, padding: '2rem', maxWidth: 520, width: '100%',
             textAlign: 'center', boxShadow: '0 20px 40px rgba(0,0,0,0.35)', border: '2px solid var(--gold, #C4952A)'
           }}>
             <div style={{
@@ -700,34 +842,110 @@ export default function AddTeacher() {
             </div>
 
             <h3 style={{ margin: '0 0 0.5rem', color: 'var(--navy, #001326)', fontSize: '1.25rem', fontWeight: 800 }}>
-              {isRtl ? 'تم تسجيل الأستاذ بنجاح في النظام!' : 'Teacher Registered Successfully!'}
+              {isRtl ? 'تم تسجيل الأستاذ وتفعيل الحساب بنجاح!' : 'Teacher & Portal Account Ready!'}
             </h3>
-            <p style={{ margin: '0 0 1.5rem', color: '#64748b', fontSize: '0.88rem' }}>
+            <p style={{ margin: '0 0 1.25rem', color: '#64748b', fontSize: '0.85rem' }}>
               {isRtl
-                ? `تم حفظ بيانات ومستندات الأستاذ (${createdTeacher.full_name}). هل ترغب بإصدار وتوقيع عقد العمل التدريسي الآن؟`
-                : `Details and documents for (${createdTeacher.full_name}) have been archived. Would you like to issue the teaching contract now?`}
+                ? `تم إنشاء الحساب الأكاديمي وتفعيل حساب تسجيل الدخول الرسمي للأستاذ (${createdTeacher.full_name}) بنطاق @harrington.org.`
+                : `Instructor profile and official @harrington.org login account activated.`}
             </p>
 
+            {/* Credentials Card */}
+            {accountData && (
+              <div style={{
+                background: '#f8fafc', border: '1.5px solid #cbd5e1', borderRadius: 12,
+                padding: '1rem 1.25rem', textAlign: isRtl ? 'right' : 'left', marginBottom: '1.25rem',
+                direction: isRtl ? 'rtl' : 'ltr'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: '0.82rem' }}>
+                  <span style={{ color: '#64748b', fontWeight: 600 }}>{isRtl ? 'الرمز الأكاديمي:' : 'Teacher Code:'}</span>
+                  <span style={{ fontFamily: 'monospace', fontWeight: 800, color: 'var(--navy)', background: '#fff', padding: '2px 8px', borderRadius: 6, border: '1px solid #cbd5e1' }}>
+                    {accountData.teacherCode}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: '0.82rem' }}>
+                  <span style={{ color: '#64748b', fontWeight: 600 }}>{isRtl ? 'بريد الدخول الرسمي:' : 'Official Login Email:'}</span>
+                  <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#002147', background: '#fff', padding: '2px 8px', borderRadius: 6, border: '1px solid #cbd5e1', direction: 'ltr' }}>
+                    {accountData.loginEmail}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem' }}>
+                  <span style={{ color: '#64748b', fontWeight: 600 }}>{isRtl ? 'كلمة المرور المؤقتة:' : 'Initial Password:'}</span>
+                  <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#b45309', background: '#fffbeb', padding: '2px 8px', borderRadius: 6, border: '1px solid #fde68a', direction: 'ltr' }}>
+                    {accountData.password}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Actions Grid */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {accountData && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  {/* Print Slip */}
+                  <button
+                    type="button"
+                    onClick={() => printTeacherAccessSlip(accountData)}
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                      padding: '0.75rem 1rem', borderRadius: 10,
+                      background: 'var(--navy, #001326)', color: '#fff',
+                      border: 'none', fontWeight: 700, fontSize: '0.85rem',
+                      cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(0,19,38,0.2)'
+                    }}
+                  >
+                    <Printer size={16} color="var(--gold, #c4952a)" />
+                    {isRtl ? 'طباعة وصل الدخول' : 'Print Access Slip'}
+                  </button>
+
+                  {/* Copy WhatsApp */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const text = getTeacherWhatsAppMessage(accountData);
+                      navigator.clipboard.writeText(text);
+                      setCopiedWhatsApp(true);
+                      showToast(isRtl ? 'تم نسخ رسالة الواتساب إلى الحافظة ✓' : 'Copied WhatsApp message ✓', 'success');
+                      setTimeout(() => setCopiedWhatsApp(false), 3000);
+                    }}
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                      padding: '0.75rem 1rem', borderRadius: 10,
+                      background: copiedWhatsApp ? '#15803d' : '#16a34a', color: '#fff',
+                      border: 'none', fontWeight: 700, fontSize: '0.85rem',
+                      cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 8px rgba(22,163,74,0.2)'
+                    }}
+                  >
+                    {copiedWhatsApp ? <Check size={16} /> : <MessageCircle size={16} />}
+                    {copiedWhatsApp ? (isRtl ? 'تم النسخ!' : 'Copied!') : (isRtl ? 'نسخ للواتساب' : 'Copy WhatsApp')}
+                  </button>
+                </div>
+              )}
+
+              {/* Issue Contract */}
               <button
+                type="button"
                 onClick={() => setShowContractModal(true)}
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                  padding: '0.85rem 1.25rem', borderRadius: 10,
-                  background: 'var(--navy, #001326)', color: 'var(--gold, #C4952A)',
-                  border: '1.5px solid var(--gold, #C4952A)', fontWeight: 800, fontSize: '0.92rem',
-                  cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                  padding: '0.8rem 1.25rem', borderRadius: 10,
+                  background: 'var(--cream, #FDFBF7)', color: 'var(--navy, #001326)',
+                  border: '1.5px solid var(--gold, #C4952A)', fontWeight: 800, fontSize: '0.88rem',
+                  cursor: 'pointer', fontFamily: 'inherit'
                 }}
               >
-                <ShieldCheck size={18} /> {isRtl ? '📄 إصدار وتخصيص عقد العمل الآن' : 'Issue Teaching Contract Now'}
+                <ShieldCheck size={18} color="var(--gold, #C4952A)" />
+                {isRtl ? '📄 إصدار وتخصيص عقد العمل الآن' : 'Issue Teaching Contract Now'}
               </button>
 
+              {/* View Profile */}
               <button
+                type="button"
                 onClick={() => navigate(`/portal/teachers/${createdTeacher.id}`)}
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                   padding: '0.75rem 1.25rem', borderRadius: 10,
-                  background: 'var(--cream, #FDFBF7)', color: 'var(--navy, #001326)',
+                  background: 'var(--white)', color: 'var(--navy, #001326)',
                   border: '1px solid var(--border)', fontWeight: 700, fontSize: '0.88rem',
                   cursor: 'pointer', fontFamily: 'inherit'
                 }}
@@ -736,6 +954,7 @@ export default function AddTeacher() {
               </button>
 
               <button
+                type="button"
                 onClick={() => (isRecep ? navigate('/portal/dashboard') : navigate('/portal/teachers'))}
                 style={{
                   padding: '0.65rem 1rem', background: 'transparent', border: 'none',

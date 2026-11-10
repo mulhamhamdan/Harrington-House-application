@@ -8,7 +8,7 @@ import {
   ArrowRight, User, Phone, Mail, Award, DollarSign, Calendar,
   Clock, Edit2, Save, X, Loader2, MapPin, Upload, Image, FileText,
   Trash2, Eye, Download, CheckCircle2, AlertTriangle, FileCheck,
-  ExternalLink, Printer, ShieldCheck, Plus, Key, EyeOff
+  ExternalLink, Printer, ShieldCheck, Plus, Key, EyeOff, MessageCircle, Check, Copy, Sparkles
 } from 'lucide-react';
 
 import {
@@ -20,6 +20,12 @@ import {
 import { uploadTeacherDocument, isPdfUrl, fileToBase64 } from '../../utils/teacherStorageEngine';
 import TeacherCertificateModal from '../../components/teachers/TeacherCertificateModal';
 import TeacherContractModal from '../../components/teachers/TeacherContractModal';
+import {
+  generateTeacherLoginEmail,
+  generateSuggestedTeacherPassword,
+  printTeacherAccessSlip,
+  getTeacherWhatsAppMessage
+} from '../../utils/teacherAccessSlip';
 
 export default function TeacherProfile() {
   const { id } = useParams();
@@ -43,6 +49,15 @@ export default function TeacherProfile() {
   const [newPassword, setNewPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [resettingPassword, setResettingPassword] = useState(false);
+  const [lastGeneratedPassword, setLastGeneratedPassword] = useState('');
+  const [copiedWhatsApp, setCopiedWhatsApp] = useState(false);
+
+  // 1-Step Account Activation state
+  const [showActivateModal, setShowActivateModal] = useState(false);
+  const [activateEmail, setActivateEmail] = useState('');
+  const [activatePassword, setActivatePassword] = useState('');
+  const [showActivatePassword, setShowActivatePassword] = useState(false);
+  const [activating, setActivating] = useState(false);
 
   // Attached files edit state
   const [idCardFile, setIdCardFile] = useState(null);
@@ -260,13 +275,7 @@ export default function TeacherProfile() {
 
   async function handleResetTeacherPassword(e) {
     e.preventDefault();
-    if (!teacher?.email) {
-      showToast(
-        language === 'en' ? 'Teacher has no email registered' : language === 'fr' ? 'Aucun e-mail enregistré' : 'لا يوجد بريد إلكتروني مسجل لهذا الأستاذ',
-        'warning'
-      );
-      return;
-    }
+    const targetEmail = linkedAccount?.email || teacher?.email || generateTeacherLoginEmail(teacher?.full_name);
     if (!newPassword || newPassword.trim().length < 6) {
       showToast(
         language === 'en' ? 'Password must be at least 6 characters' : language === 'fr' ? '6 caractères minimum requis' : 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل',
@@ -277,25 +286,69 @@ export default function TeacherProfile() {
 
     setResettingPassword(true);
     try {
-      const { data: rpcRes, error: rpcErr } = await portalClient.database.rpc('admin_set_user_password', {
-        p_email: teacher.email.trim().toLowerCase(),
-        p_new_password: newPassword.trim()
+      const { data: rpcRes, error: rpcErr } = await portalClient.database.rpc('admin_set_teacher_account', {
+        p_teacher_id: id,
+        p_login_email: targetEmail,
+        p_password: newPassword.trim()
       });
 
       if (rpcErr || (rpcRes && rpcRes.success === false)) {
         throw new Error(rpcErr?.message || rpcRes?.error || 'Failed to update password');
       }
 
+      setLastGeneratedPassword(newPassword.trim());
       showToast(
         language === 'en' ? 'Password updated successfully' : language === 'fr' ? 'Mot de passe mis à jour avec succès' : 'تم تحديث كلمة المرور لحساب الأستاذ بنجاح',
         'success'
       );
       setShowPasswordModal(false);
       setNewPassword('');
+      loadData();
     } catch (err) {
       showToast(err.message || (language === 'en' ? 'Error resetting password' : 'حدث خطأ أثناء تحديث كلمة المرور'), 'error');
     } finally {
       setResettingPassword(false);
+    }
+  }
+
+  async function handleActivateTeacherAccount(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!activatePassword || activatePassword.trim().length < 6) {
+      showToast(
+        language === 'en' ? 'Password must be at least 6 characters' : 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل',
+        'warning'
+      );
+      return;
+    }
+
+    let cleanEmail = (activateEmail || generateTeacherLoginEmail(teacher?.full_name)).trim().toLowerCase();
+    if (!cleanEmail.includes('@')) {
+      cleanEmail = cleanEmail + '@harrington.org';
+    }
+
+    setActivating(true);
+    try {
+      const { data: rpcRes, error: rpcErr } = await portalClient.database.rpc('admin_set_teacher_account', {
+        p_teacher_id: id,
+        p_login_email: cleanEmail,
+        p_password: activatePassword.trim()
+      });
+
+      if (rpcErr || (rpcRes && rpcRes.success === false)) {
+        throw new Error(rpcErr?.message || rpcRes?.error || 'Failed to activate teacher account');
+      }
+
+      setLastGeneratedPassword(activatePassword.trim());
+      showToast(
+        language === 'en' ? 'Teacher login account activated successfully!' : 'تم تفعيل وإنشاء حساب الدخول للأستاذ بنجاح!',
+        'success'
+      );
+      setShowActivateModal(false);
+      loadData();
+    } catch (err) {
+      showToast(err.message || 'Error activating teacher account', 'error');
+    } finally {
+      setActivating(false);
     }
   }
 
@@ -809,44 +862,141 @@ export default function TeacherProfile() {
                       <Key size={13} color="var(--gold)" />
                       {language === 'en' ? 'Portal Login Account' : language === 'fr' ? 'Compte de Connexion Portail' : 'حساب الدخول للمنظومة'}
                     </span>
-                    {linkedAccount && (
+                    {linkedAccount ? (
                       <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#16a34a', background: 'rgba(22,163,74,0.1)', padding: '2px 7px', borderRadius: 100 }}>
                         {language === 'en' ? 'Active' : language === 'fr' ? 'Actif' : 'مفعل'}
+                      </span>
+                    ) : (
+                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#b45309', background: 'rgba(245,158,11,0.12)', padding: '2px 7px', borderRadius: 100 }}>
+                        {language === 'en' ? 'Unlinked' : 'غير مفعل بعد'}
                       </span>
                     )}
                   </div>
 
                   {linkedAccount ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.8rem' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.8rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
                         <span style={{ color: 'var(--ink-muted)', fontSize: '0.74rem' }}>
-                          {language === 'en' ? 'Login Username:' : language === 'fr' ? 'Identifiant de connexion :' : 'اسم المستخدم للدخول:'}
+                          {language === 'en' ? 'Login Email (@harrington.org):' : language === 'fr' ? 'E-mail de connexion :' : 'بريد الدخول الرسمي:'}
                         </span>
-                        <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--navy)', direction: 'ltr', background: 'var(--white)', padding: '2px 8px', borderRadius: 5, border: '1px solid var(--border)', fontSize: '0.76rem' }}>
+                        <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#002147', direction: 'ltr', background: 'var(--white)', padding: '2px 8px', borderRadius: 5, border: '1px solid var(--border)', fontSize: '0.76rem' }}>
                           {linkedAccount.email}
                         </span>
                       </div>
-                      {teacher.email && linkedAccount.email.toLowerCase() !== teacher.email.toLowerCase() && (
-                        <div style={{ fontSize: '0.7rem', color: '#64748b', background: 'rgba(100,116,139,0.08)', padding: '4px 6px', borderRadius: 5, marginTop: 4 }}>
-                          💡 {language === 'en'
-                            ? 'Login username is separate from the personal contact email above.'
-                            : language === 'fr'
-                            ? 'L’identifiant de connexion est distinct de l’e-mail de contact ci-dessus.'
-                            : 'بريد تسجيل الدخول منفصل عن البريد الشخصي للتواصل أعلاه.'}
+
+                      {(teacher.teacher_code || linkedAccount.teacher_code) && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
+                          <span style={{ color: 'var(--ink-muted)', fontSize: '0.74rem' }}>
+                            {language === 'en' ? 'Teacher Code:' : 'الرمز الأكاديمي:'}
+                          </span>
+                          <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--navy)', background: 'var(--white)', padding: '2px 8px', borderRadius: 5, border: '1px solid var(--border)', fontSize: '0.74rem' }}>
+                            {teacher.teacher_code || linkedAccount.teacher_code}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Action buttons: Change Password, Print Slip, Copy WhatsApp */}
+                      {isAdmin && (
+                        <div style={{ display: 'flex', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewPassword('');
+                              setShowNewPassword(false);
+                              setShowPasswordModal(true);
+                            }}
+                            style={{
+                              flex: 1, minWidth: 90, padding: '0.4rem 0.6rem',
+                              borderRadius: 6, background: 'var(--white)',
+                              border: '1px solid var(--border)', color: 'var(--navy)',
+                              fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer',
+                              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4
+                            }}
+                          >
+                            <Key size={12} color="var(--gold)" />
+                            {isRtl ? 'تغيير كلمة المرور' : 'Password'}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              printTeacherAccessSlip({
+                                teacherName: teacher.full_name,
+                                loginEmail: linkedAccount.email,
+                                password: lastGeneratedPassword || 'مسجلة مسبقاً',
+                                teacherCode: teacher.teacher_code || linkedAccount.teacher_code || 'TCH-1001',
+                                specialization: teacher.specialization,
+                                phone: teacher.phone
+                              });
+                            }}
+                            style={{
+                              flex: 1, minWidth: 90, padding: '0.4rem 0.6rem',
+                              borderRadius: 6, background: 'var(--white)',
+                              border: '1px solid var(--border)', color: 'var(--navy)',
+                              fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer',
+                              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4
+                            }}
+                          >
+                            <Printer size={12} color="var(--gold)" />
+                            {isRtl ? 'طباعة الوصل' : 'Print Slip'}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const text = getTeacherWhatsAppMessage({
+                                teacherName: teacher.full_name,
+                                loginEmail: linkedAccount.email,
+                                password: lastGeneratedPassword || 'مسجلة مسبقاً',
+                                teacherCode: teacher.teacher_code || linkedAccount.teacher_code
+                              });
+                              navigator.clipboard.writeText(text);
+                              setCopiedWhatsApp(true);
+                              showToast(isRtl ? 'تم نسخ رسالة الواتساب ✓' : 'Copied WhatsApp message ✓', 'success');
+                              setTimeout(() => setCopiedWhatsApp(false), 3000);
+                            }}
+                            style={{
+                              flex: 1, minWidth: 90, padding: '0.4rem 0.6rem',
+                              borderRadius: 6, background: copiedWhatsApp ? 'rgba(22,163,74,0.15)' : 'var(--white)',
+                              border: `1px solid ${copiedWhatsApp ? '#16a34a' : 'var(--border)'}`,
+                              color: copiedWhatsApp ? '#16a34a' : '#16a34a',
+                              fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer',
+                              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4
+                            }}
+                          >
+                            {copiedWhatsApp ? <Check size={12} /> : <MessageCircle size={12} />}
+                            {copiedWhatsApp ? (isRtl ? 'تم النسخ!' : 'Copied!') : (isRtl ? 'نسخ للواتساب' : 'WhatsApp')}
+                          </button>
                         </div>
                       )}
                     </div>
                   ) : (
-                    <div style={{ fontSize: '0.74rem', color: '#92400e', lineHeight: 1.5 }}>
-                      {language === 'en'
-                        ? 'No portal login account is linked to this teacher yet.'
-                        : 'لم يتم ربط حساب تسجيل دخول لهذا الأستاذ حتى الآن.'}
+                    <div style={{ fontSize: '0.76rem', color: '#92400e', lineHeight: 1.5 }}>
+                      <p style={{ margin: '0 0 8px', fontSize: '0.76rem' }}>
+                        {language === 'en'
+                          ? 'This teacher does not have an active portal login account yet.'
+                          : 'لم يتم تفعيل حساب تسجيل دخول لهذا الأستاذ حتى الآن.'}
+                      </p>
                       {isAdmin && (
                         <button
-                          onClick={() => navigate('/portal/settings/users')}
-                          style={{ display: 'block', marginTop: 4, background: 'none', border: 'none', color: 'var(--gold)', fontWeight: 700, cursor: 'pointer', padding: 0, textDecoration: 'underline', fontSize: '0.74rem' }}
+                          type="button"
+                          onClick={() => {
+                            setActivateEmail(generateTeacherLoginEmail(teacher.full_name));
+                            setActivatePassword(generateSuggestedTeacherPassword());
+                            setShowActivatePassword(false);
+                            setShowActivateModal(true);
+                          }}
+                          style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 6,
+                            padding: '0.5rem 0.85rem', borderRadius: 8,
+                            background: 'var(--gold, #C4952A)', color: '#fff',
+                            border: 'none', fontWeight: 800, cursor: 'pointer',
+                            fontSize: '0.78rem', fontFamily: 'inherit',
+                            boxShadow: '0 2px 8px rgba(196,149,42,0.25)'
+                          }}
                         >
-                          {language === 'en' ? 'Link or create account in User Management →' : 'إنشاء أو ربط حساب من إدارة المستخدمين ←'}
+                          <Sparkles size={14} />
+                          {isRtl ? '⚡ تفعيل حساب الدخول ببريد @harrington.org' : '⚡ Activate @harrington.org Account'}
                         </button>
                       )}
                     </div>
@@ -1344,7 +1494,9 @@ export default function TeacherProfile() {
             <form onSubmit={handleResetTeacherPassword}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div style={{ background: 'rgba(196,149,42,0.08)', border: '1px solid rgba(196,149,42,0.25)', borderRadius: 8, padding: '0.75rem', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--navy)', marginBottom: 2 }}>{teacher.email}</div>
+                  <div style={{ fontWeight: 800, color: 'var(--navy)', marginBottom: 2, fontFamily: 'monospace', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
+                    {linkedAccount?.email || teacher.email}
+                  </div>
                   <div>
                     {language === 'en'
                       ? 'As an administrator, you can set a new login password directly for this instructor.'
@@ -1360,7 +1512,7 @@ export default function TeacherProfile() {
                     <button
                       type="button"
                       onClick={() => {
-                        const randomPass = 'Teacher@' + Math.floor(1000 + Math.random() * 9000);
+                        const randomPass = generateSuggestedTeacherPassword();
                         setNewPassword(randomPass);
                         setShowNewPassword(true);
                       }}
@@ -1383,7 +1535,8 @@ export default function TeacherProfile() {
                         width: '100%',
                         padding: isRtl ? '0.6rem 2.4rem 0.6rem 0.75rem' : '0.6rem 0.75rem 0.6rem 2.4rem',
                         borderRadius: 7, border: '1px solid var(--border)',
-                        boxSizing: 'border-box', fontSize: '0.9rem'
+                        boxSizing: 'border-box', fontSize: '0.9rem',
+                        fontFamily: 'monospace', fontWeight: 700, direction: 'ltr'
                       }}
                     />
                     <button
@@ -1424,6 +1577,144 @@ export default function TeacherProfile() {
                     style={{ padding: '0.65rem 1.25rem', borderRadius: 8, background: 'var(--cream)', border: '1px solid var(--border)', cursor: 'pointer' }}
                   >
                     {language === 'ar' ? 'إلغاء' : 'Cancel'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── Admin 1-Step Activate Teacher Account Modal ── */}
+      {showActivateModal && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 1200,
+          background: 'rgba(0,19,38,0.65)', backdropFilter: 'blur(5px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
+          direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left'
+        }}>
+          <div style={{
+            background: 'var(--white)', borderRadius: 14, width: '100%', maxWidth: 460,
+            padding: '1.75rem', boxShadow: 'var(--shadow-xl)', border: '1.5px solid var(--gold)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Sparkles size={18} color="var(--gold)" />
+                <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.05rem', fontWeight: 800 }}>
+                  {language === 'en' ? `Activate Login Account: ${teacher.full_name}` : `تفعيل حساب الدخول: ${teacher.full_name}`}
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowActivateModal(false)}
+                style={{ background: 'none', border: 'none', color: 'var(--ink-muted)', cursor: 'pointer', fontSize: '1.1rem' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleActivateTeacherAccount}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <p style={{ margin: 0, fontSize: '0.82rem', color: '#64748b', lineHeight: 1.5 }}>
+                  {isRtl
+                    ? 'سيتم إنشاء حساب مصادقة رسمي للأستاذ بنطاق @harrington.org وربطه فوراً بملفه الأكاديمي، وتفعيل وصوله للحصص والجداول.'
+                    : 'An official @harrington.org authentication account will be provisioned and linked to this faculty profile.'}
+                </p>
+
+                {/* Login Email */}
+                <div>
+                  <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', display: 'block', marginBottom: 4 }}>
+                    {isRtl ? 'بريد الدخول الرسمي للمنظومة *' : 'Official Portal Login Email *'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={activateEmail}
+                    onChange={e => setActivateEmail(e.target.value)}
+                    style={{
+                      width: '100%', padding: '0.6rem 0.75rem',
+                      borderRadius: 7, border: '1px solid var(--border)',
+                      boxSizing: 'border-box', direction: 'ltr',
+                      fontFamily: 'monospace', fontWeight: 700
+                    }}
+                  />
+                </div>
+
+                {/* Initial Password */}
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)' }}>
+                      {isRtl ? 'كلمة المرور الأولية للدخول *' : 'Initial Password *'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const randomPass = generateSuggestedTeacherPassword();
+                        setActivatePassword(randomPass);
+                        setShowActivatePassword(true);
+                      }}
+                      style={{
+                        background: 'none', border: 'none', color: 'var(--gold)',
+                        fontSize: '0.73rem', fontWeight: 700, cursor: 'pointer', padding: 0
+                      }}
+                    >
+                      ⚡ {isRtl ? 'توليد كلمة مرور' : 'Suggest password'}
+                    </button>
+                  </div>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type={showActivatePassword ? 'text' : 'password'}
+                      required
+                      value={activatePassword}
+                      onChange={e => setActivatePassword(e.target.value)}
+                      placeholder="••••••••"
+                      style={{
+                        width: '100%',
+                        padding: isRtl ? '0.6rem 2.4rem 0.6rem 0.75rem' : '0.6rem 0.75rem 0.6rem 2.4rem',
+                        borderRadius: 7, border: '1px solid var(--border)',
+                        boxSizing: 'border-box', fontSize: '0.9rem',
+                        fontFamily: 'monospace', fontWeight: 700, direction: 'ltr'
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowActivatePassword(!showActivatePassword)}
+                      tabIndex={-1}
+                      style={{
+                        position: 'absolute',
+                        left: isRtl ? 'auto' : 8,
+                        right: isRtl ? 8 : 'auto',
+                        top: '50%', transform: 'translateY(-50%)',
+                        background: 'none', border: 'none', color: 'var(--ink-muted)', cursor: 'pointer',
+                        padding: 4, display: 'flex', alignItems: 'center'
+                      }}
+                    >
+                      {showActivatePassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
+                  <button
+                    type="submit"
+                    disabled={activating}
+                    style={{
+                      flex: 1, padding: '0.7rem', borderRadius: 8,
+                      background: 'var(--navy, #001326)', color: 'var(--gold, #C4952A)',
+                      border: '1.5px solid var(--gold, #C4952A)',
+                      fontWeight: 800, fontSize: '0.85rem', cursor: activating ? 'not-allowed' : 'pointer',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                      fontFamily: 'inherit', boxShadow: '0 4px 12px rgba(0,19,38,0.15)'
+                    }}
+                  >
+                    {activating && <Loader2 size={15} className="spin" />}
+                    {activating ? (isRtl ? 'جاري التفعيل...' : 'Activating...') : (isRtl ? 'تفعيل الحساب فوراً' : 'Activate Account Now')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowActivateModal(false)}
+                    style={{ padding: '0.7rem 1.25rem', borderRadius: 8, background: 'var(--cream)', border: '1px solid var(--border)', cursor: 'pointer', fontFamily: 'inherit' }}
+                  >
+                    {isRtl ? 'إلغاء' : 'Cancel'}
                   </button>
                 </div>
               </div>
