@@ -17,7 +17,7 @@ const NAV_ITEMS = [
   { to: '/portal/teachers', icon: GraduationCap, key: 'teachers', label: 'إدارة المعلمين', labelEn: 'Teachers', labelFr: 'Enseignants', roles: ['admin', 'academic_director'] },
   { to: '/portal/finance', icon: DollarSign, key: 'finance', label: 'إدارة الماليات', labelEn: 'Finance', labelFr: 'Finances', roles: ['admin', 'accountant'] },
   { to: '/portal/scheduling', icon: Calendar, key: 'scheduling', label: 'الجدول والحصص', labelEn: 'Scheduling', labelFr: 'Planning', roles: ['admin', 'academic_director', 'teacher', 'receptionist'] },
-  { to: '/portal/virtual-rooms', icon: BookOpen, key: 'virtual_rooms', label: 'الغرف الافتراضية', labelEn: 'Virtual Rooms', labelFr: 'Salles virtuelles', roles: ['admin', 'academic_director', 'teacher', 'student'] },
+  { to: '/portal/virtual-rooms', icon: BookOpen, key: 'virtual_rooms', label: 'الغرف الافتراضية', labelEn: 'Virtual Rooms', labelFr: 'Salles virtuelles', roles: ['admin', 'academic_director', 'teacher', 'student', 'receptionist'] },
   { to: '/portal/users', icon: Shield, key: 'users', label: 'المستخدمون والصلاحيات', labelEn: 'Users & Roles', labelFr: 'Utilisateurs & Rôles', roles: ['admin'] },
 ];
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
@@ -77,6 +78,9 @@ const VIRTUAL_ROOMS_I18N = {
     labelAssociatedGroup: 'المجموعة المرتبطة *',
     selectGroupPlaceholder: 'اختر مجموعة الكورس...',
     labelRoomTitle: 'عنوان الغرفة *',
+    labelSubject: 'المادة / التخصص الأكاديمي',
+    labelLevel: 'المستوى الأكاديمي',
+    notSpecifiedSubject: 'تلقائي حسب كورس المجموعة',
     labelMeetingLink: 'رابط البث المباشر (Google Meet / Zoom)',
     labelDescription: 'وصف الغرفة',
     btnSubmitCreate: 'إنشاء الغرفة',
@@ -149,6 +153,9 @@ const VIRTUAL_ROOMS_I18N = {
     labelAssociatedGroup: 'Associated Group *',
     selectGroupPlaceholder: 'Select course group...',
     labelRoomTitle: 'Room Title *',
+    labelSubject: 'Course Subject / Field',
+    labelLevel: 'Academic Level',
+    notSpecifiedSubject: 'Auto-detected from group course',
     labelMeetingLink: 'Live Meeting Link (Google Meet / Zoom)',
     labelDescription: 'Room Description',
     btnSubmitCreate: 'Create Room',
@@ -221,6 +228,9 @@ const VIRTUAL_ROOMS_I18N = {
     labelAssociatedGroup: 'Groupe associé *',
     selectGroupPlaceholder: 'Choisir un groupe...',
     labelRoomTitle: 'Titre de la salle *',
+    labelSubject: 'Matière / Domaine Académique',
+    labelLevel: 'Niveau Académique',
+    notSpecifiedSubject: 'Détecté automatiquement depuis le cours',
     labelMeetingLink: 'Lien de direct (Google Meet / Zoom)',
     labelDescription: 'Description',
     btnSubmitCreate: 'Créer la salle',
@@ -270,6 +280,36 @@ function getRoomTeacher(room) {
   return null;
 }
 
+function getRoomSubject(room, lang = 'ar') {
+  if (!room) return '';
+  if (room.course_subjects) {
+    return room.course_subjects['name_' + lang] || room.course_subjects.name_ar || room.course_subjects.name_en;
+  }
+  if (room.courses?.course_subjects) {
+    return room.courses.course_subjects['name_' + lang] || room.courses.course_subjects.name_ar || room.courses.course_subjects.name_en;
+  }
+  if (room.courses?.course_categories) {
+    return room.courses.course_categories['name_' + lang] || room.courses.course_categories.name_ar || room.courses.course_categories.name_en;
+  }
+  if (room.language && room.language !== 'general') {
+    return LANG_MAP[room.language]?.[lang] || room.language;
+  }
+  return '';
+}
+
+function getSubjectBadgeColor(subjectName = '', categorySlug = '') {
+  const combined = (subjectName + ' ' + categorySlug).toLowerCase();
+  if (/ذكاء|ai|data|بيانات/.test(combined)) return '#8b5cf6';
+  if (/برمجة|programming|تطوير|web|مواقع|it|حاسوب|تكنولوجيا|شبكات|أمن/.test(combined)) return '#2563eb';
+  if (/رياضيات|math|فيزياء|علوم|طبيعية|فلسفة/.test(combined)) return '#059669';
+  if (/إنجليز|english/.test(combined)) return '#3b82f6';
+  if (/فرنس|french/.test(combined)) return '#8b5cf6';
+  if (/ألمان|german/.test(combined)) return '#f59e0b';
+  if (/إسبان|spanish/.test(combined)) return '#ec4899';
+  if (/عرب|arabic/.test(combined)) return '#d97706';
+  return '#c4952a';
+}
+
 function formatRelativeTime(dateStr, lang) {
   if (!dateStr) return '';
   const d = new Date(dateStr);
@@ -291,6 +331,9 @@ export default function VirtualRooms() {
   const { profile } = useAuth();
   const { language, isRtl } = useLanguage();
   const tr = VIRTUAL_ROOMS_I18N[language] || VIRTUAL_ROOMS_I18N.ar;
+  const [searchParams] = useSearchParams();
+  const paramGroupId = searchParams.get('groupId');
+  const paramRoomId = searchParams.get('roomId');
 
   const role = profile?.role;
   const isAdmin = role === 'admin' || role === 'academic_director';
@@ -339,8 +382,9 @@ export default function VirtualRooms() {
   const [showEditRoom, setShowEditRoom] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
   const [roomForm, setRoomForm] = useState({
-    room_title: '', language: 'english', level: 'A1',
-    meeting_link: '', description: '', group_id: '', course_id: ''
+    room_title: '', language: 'general', level: 'All Levels',
+    meeting_link: '', description: '', group_id: '', course_id: '',
+    subject_id: '', detectedSubject: ''
   });
 
   const showToast = (msg, type = 'success') => {
@@ -394,7 +438,7 @@ export default function VirtualRooms() {
     if (!isAdmin) return;
     const { data: groups } = await portalClient.database
       .from('course_groups')
-      .select('id, group_name, course_id, teacher_id, courses(title_ar, title_en)')
+      .select('id, group_name, course_id, teacher_id, location, courses(title_ar, title_en, title_fr, level, teaching_language, subject_id, course_subjects(name_ar, name_en, name_fr), course_categories(name_ar, name_en, name_fr, slug))')
       .order('group_name');
     setAllGroups(groups || []);
   }, [isAdmin]);
@@ -405,7 +449,7 @@ export default function VirtualRooms() {
     try {
       let query = portalClient.database
         .from('virtual_rooms')
-        .select('*, academy_teachers(full_name, specialization), course_groups(id, group_name, course_id, teacher_id, academy_teachers(full_name, specialization)), courses(title_ar, title_en)')
+        .select('*, academy_teachers(full_name, specialization), course_groups(id, group_name, course_id, teacher_id, location, academy_teachers(full_name, specialization)), courses(title_ar, title_en, title_fr, level, teaching_language, category_id, subject_id, course_categories(name_ar, name_en, name_fr, slug), course_subjects(name_ar, name_en, name_fr)), course_subjects(name_ar, name_en, name_fr)')
         .order('created_at', { ascending: false });
 
       if (isTeacher) {
@@ -433,6 +477,14 @@ export default function VirtualRooms() {
         setRooms(data);
         if (data.length > 0) {
           setSelectedRoom(prev => {
+            if (paramGroupId) {
+              const matchGroup = data.find(r => r.group_id === paramGroupId);
+              if (matchGroup) return matchGroup;
+            }
+            if (paramRoomId) {
+              const matchRoom = data.find(r => r.id === paramRoomId);
+              if (matchRoom) return matchRoom;
+            }
             if (prev && data.some(r => r.id === prev.id)) {
               return data.find(r => r.id === prev.id);
             }
@@ -447,7 +499,7 @@ export default function VirtualRooms() {
     } finally {
       setLoading(false);
     }
-  }, [isTeacher, isStudent, teacherGroupIds, enrolledGroupIds]);
+  }, [isTeacher, isStudent, teacherGroupIds, enrolledGroupIds, paramGroupId, paramRoomId]);
 
   // ── 5. Load Stream Posts and Comments for Selected Room ──
   const loadRoomPosts = useCallback(async (roomId) => {
@@ -533,7 +585,14 @@ export default function VirtualRooms() {
 
   useEffect(() => {
     loadRooms();
-  }, [enrolledGroupIds, teacherGroupIds]);
+  }, [enrolledGroupIds, teacherGroupIds, paramGroupId, paramRoomId]);
+
+  useEffect(() => {
+    if (paramGroupId && rooms.length > 0) {
+      const match = rooms.find(r => r.group_id === paramGroupId);
+      if (match) setSelectedRoom(match);
+    }
+  }, [paramGroupId, rooms]);
 
   useEffect(() => {
     if (selectedRoom) {
@@ -756,15 +815,19 @@ export default function VirtualRooms() {
       const selectedGroup = allGroups.find(g => g.id === roomForm.group_id);
       const payload = {
         room_title: roomForm.room_title,
-        room_title_en: language === 'en' ? roomForm.room_title : roomForm.room_title,
-        language: roomForm.language,
-        level: roomForm.level,
-        meeting_link: roomForm.meeting_link,
-        description: roomForm.description,
+        room_title_en: roomForm.room_title,
+        room_title_fr: roomForm.room_title,
+        language: roomForm.language || selectedGroup?.courses?.teaching_language || 'general',
+        level: roomForm.level || selectedGroup?.courses?.level || 'All Levels',
+        meeting_link: roomForm.meeting_link || null,
+        description: roomForm.description || `الغرفة الافتراضية للفوج: ${selectedGroup?.group_name || ''}`,
+        description_en: `Virtual classroom for: ${selectedGroup?.group_name || ''}`,
+        description_fr: `Salle de classe virtuelle pour : ${selectedGroup?.group_name || ''}`,
         status: 'active',
         group_id: roomForm.group_id || null,
         teacher_id: selectedGroup?.teacher_id || null,
-        course_id: roomForm.course_id || selectedGroup?.course_id || null
+        course_id: roomForm.course_id || selectedGroup?.course_id || null,
+        subject_id: roomForm.subject_id || selectedGroup?.courses?.subject_id || null
       };
 
       const { data, error } = await portalClient.database
@@ -773,7 +836,7 @@ export default function VirtualRooms() {
 
       if (error) throw error;
       setShowAddRoom(false);
-      setRoomForm({ room_title: '', language: 'english', level: 'A1', meeting_link: '', description: '', group_id: '', course_id: '' });
+      setRoomForm({ room_title: '', language: 'general', level: 'All Levels', meeting_link: '', description: '', group_id: '', course_id: '', subject_id: '', detectedSubject: '' });
       showToast(tr.toastRoomCreated);
       await loadRooms();
       if (data) setSelectedRoom(data);
@@ -920,7 +983,9 @@ export default function VirtualRooms() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                 {rooms.map(r => {
                   const isSelected = selectedRoom?.id === r.id;
-                  const langColor = LANG_COLORS[r.language] || '#c4952a';
+                  const subject = getRoomSubject(r, language);
+                  const badgeColor = getSubjectBadgeColor(subject, r.courses?.course_categories?.slug || '');
+                  const lvl = (r.level && r.level !== 'All Levels') ? r.level : (r.courses?.level || '');
                   return (
                     <div
                       key={r.id}
@@ -932,10 +997,17 @@ export default function VirtualRooms() {
                         transition: 'all 0.15s'
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                        <span style={{ background: `${langColor}15`, color: langColor, padding: '2px 8px', borderRadius: 6, fontSize: '0.7rem', fontWeight: 700 }}>
-                          {r.level}
-                        </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
+                        {subject && (
+                          <span style={{ background: `${badgeColor}15`, color: badgeColor, padding: '2px 8px', borderRadius: 6, fontSize: '0.7rem', fontWeight: 700 }}>
+                            {subject}
+                          </span>
+                        )}
+                        {lvl && (
+                          <span style={{ background: 'rgba(0,0,0,0.06)', color: 'var(--ink-muted)', padding: '2px 6px', borderRadius: 6, fontSize: '0.68rem', fontWeight: 700 }}>
+                            {lvl}
+                          </span>
+                        )}
                         {r.course_groups?.group_name && (
                           <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
                             {r.course_groups.group_name}
@@ -963,13 +1035,31 @@ export default function VirtualRooms() {
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', position: 'relative', zIndex: 1 }}>
                   <div style={{ flex: 1, minWidth: 220 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                      <span style={{
-                        background: 'var(--gold)', color: '#fff',
-                        padding: '3px 12px', borderRadius: 100, fontSize: '0.78rem', fontWeight: 700
-                      }}>
-                        {selectedRoom.level} — {LANG_MAP[selectedRoom.language]?.[language] || selectedRoom.language}
-                      </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                      {(() => {
+                        const subject = getRoomSubject(selectedRoom, language);
+                        const lvl = (selectedRoom.level && selectedRoom.level !== 'All Levels') ? selectedRoom.level : (selectedRoom.courses?.level || '');
+                        return (
+                          <>
+                            {subject && (
+                              <span style={{
+                                background: 'var(--gold)', color: '#fff',
+                                padding: '3px 12px', borderRadius: 100, fontSize: '0.78rem', fontWeight: 700
+                              }}>
+                                {subject}
+                              </span>
+                            )}
+                            {lvl && (
+                              <span style={{
+                                background: 'rgba(255,255,255,0.22)', color: '#fff',
+                                padding: '3px 10px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700
+                              }}>
+                                {lvl}
+                              </span>
+                            )}
+                          </>
+                        );
+                      })()}
                       {selectedRoom.course_groups?.group_name && (
                         <span style={{
                           background: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.9)',
@@ -1891,19 +1981,33 @@ export default function VirtualRooms() {
                     onChange={e => {
                       const gid = e.target.value;
                       const grp = allGroups.find(g => g.id === gid);
+                      const courseTitle = grp?.courses ? (grp.courses['title_' + language] || grp.courses.title_ar || grp.courses.title_en || '') : '';
+                      const subjectName = grp?.courses?.course_subjects ? (grp.courses.course_subjects['name_' + language] || grp.courses.course_subjects.name_ar || grp.courses.course_subjects.name_en) : (grp?.courses?.course_categories ? (grp.courses.course_categories['name_' + language] || grp.courses.course_categories.name_ar) : '');
+                      const autoTitle = (courseTitle && grp?.group_name) ? `${courseTitle} — ${grp.group_name}` : (grp ? `غرفة ${grp.group_name}` : '');
+                      const meetLink = (grp?.location && (grp.location.startsWith('http://') || grp.location.startsWith('https://'))) ? grp.location : '';
+
                       setRoomForm(prev => ({
                         ...prev,
                         group_id: gid,
                         course_id: grp?.course_id || '',
-                        room_title: grp ? `غرفة ${grp.group_name}` : prev.room_title
+                        room_title: autoTitle || prev.room_title,
+                        meeting_link: meetLink || prev.meeting_link,
+                        subject_id: grp?.courses?.subject_id || '',
+                        detectedSubject: subjectName || '',
+                        level: grp?.courses?.level || 'All Levels'
                       }));
                     }}
                     style={{ width: '100%', padding: '0.65rem', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--white)' }}
                   >
                     <option value="">{tr.selectGroupPlaceholder}</option>
-                    {allGroups.map(g => (
-                      <option key={g.id} value={g.id}>{g.group_name}</option>
-                    ))}
+                    {allGroups.map(g => {
+                      const cName = g.courses ? (g.courses['title_' + language] || g.courses.title_ar || g.courses.title_en) : '';
+                      return (
+                        <option key={g.id} value={g.id}>
+                          {cName ? `${cName} — ${g.group_name}` : g.group_name}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
 
@@ -1920,21 +2024,17 @@ export default function VirtualRooms() {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 10 }}>
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--navy)', display: 'block', marginBottom: 4 }}>
-                      {tr.labelLanguage}
+                      {tr.labelSubject}
                     </label>
-                    <select
-                      value={roomForm.language}
-                      onChange={e => setRoomForm({ ...roomForm, language: e.target.value })}
-                      style={{ width: '100%', padding: '0.65rem', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--white)' }}
-                    >
-                      <option value="english">الإنجليزية</option>
-                      <option value="french">الفرنسية</option>
-                      <option value="german">الألمانية</option>
-                      <option value="spanish">الإسبانية</option>
-                    </select>
+                    <input
+                      type="text"
+                      readOnly
+                      value={roomForm.detectedSubject || tr.notSpecifiedSubject}
+                      style={{ width: '100%', padding: '0.65rem', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--cream)', color: 'var(--navy)', fontWeight: 700, boxSizing: 'border-box' }}
+                    />
                   </div>
 
                   <div>

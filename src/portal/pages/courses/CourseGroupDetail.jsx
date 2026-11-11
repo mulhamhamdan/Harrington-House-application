@@ -10,7 +10,7 @@ import {
   ClipboardCheck, Award, FileText, CheckCircle, XCircle, AlertOctagon,
   Sparkles, Save, ShieldAlert, CheckSquare, RefreshCw,
   Upload, Image, Eye, Trash2, Mail, MapPin, Download,
-  RotateCcw, ArrowRightLeft, Lock, ShieldCheck
+  RotateCcw, ArrowRightLeft, Lock, ShieldCheck, Video
 } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
 import { DAYS_KEY_MAP } from '../../utils/scheduleConflictEngine';
@@ -1989,18 +1989,24 @@ export default function CourseGroupDetail() {
               </p>
             )}
           </div>
-          {canManage && (
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button onClick={handleOpenEditGroup}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--navy)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>
-                <Edit2 size={15} color="var(--gold)" /> {tr.editGroupBtn}
-              </button>
-              <button onClick={() => setShowEnrollModal(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.25rem', background: 'var(--gold)', border: 'none', borderRadius: 9, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>
-                <Plus size={15} /> {tr.enrollStudentBtn}
-              </button>
-            </div>
-          )}
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button onClick={() => navigate(`/portal/virtual-rooms?groupId=${gid || group?.id}`)}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.15rem', background: 'var(--navy)', border: 'none', borderRadius: 9, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem', boxShadow: 'var(--shadow-sm)' }}>
+              <Video size={16} color="var(--gold)" /> {language === 'en' ? 'Virtual Classroom' : language === 'fr' ? 'Salle virtuelle' : 'الغرفة الافتراضية للفوج'}
+            </button>
+            {canManage && (
+              <>
+                <button onClick={handleOpenEditGroup}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--navy)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>
+                  <Edit2 size={15} color="var(--gold)" /> {tr.editGroupBtn}
+                </button>
+                <button onClick={() => setShowEnrollModal(true)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.25rem', background: 'var(--gold)', border: 'none', borderRadius: 9, color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>
+                  <Plus size={15} /> {tr.enrollStudentBtn}
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Info grid */}

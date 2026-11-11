@@ -138,7 +138,7 @@ export default function PortalApp() {
             } />
 
             <Route path="virtual-rooms" element={
-              <RequireAuth roles={['admin', 'academic_director', 'teacher', 'student']}>
+              <RequireAuth roles={['admin', 'academic_director', 'teacher', 'student', 'receptionist']}>
                 <VirtualRooms />
               </RequireAuth>
             } />
