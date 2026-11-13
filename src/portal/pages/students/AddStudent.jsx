@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../../context/ToastContext';
@@ -11,6 +10,13 @@ import {
 } from 'lucide-react';
 import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/studentStorageEngine';
 import { resolveStudentPrice } from '../../utils/groupPricingEngine';
+import {
+  createStudent,
+  createEnrollment,
+  updateGroupEnrolledCount,
+  recordPaymentReceipt,
+} from '../../repositories/studentRepository';
+import { fetchOpenGroupsForAddStudent } from '../../repositories/courseRepository';
 
 /* ─── i18n Dictionary ─── */
 const ADD_STUDENT_I18N = {
@@ -715,13 +721,8 @@ export default function AddStudent() {
   useEffect(() => {
     async function loadGroups() {
       setLoadingGroups(true);
-      const { data, error } = await portalClient.database
-        .from('course_groups')
-        .select('id, group_name, price, discount_info, currency, start_date, enrolled_count, max_students, courses(id, title_ar, title_en, extra_fields, teaching_language, level)')
-        .in('status', ['open', 'active'])
-        .order('start_date');
-      if (error) console.error('Error loading open groups:', error);
-      setOpenGroups(data || []);
+      const data = await fetchOpenGroupsForAddStudent().catch(e => { console.error('Error loading open groups:', e); return []; });
+      setOpenGroups(data);
       setLoadingGroups(false);
     }
     loadGroups();
@@ -815,9 +816,10 @@ export default function AddStudent() {
       }
 
       // Insert student
-      const { data: newStudent, error: insertErr } = await portalClient.database
-        .from('academy_students').insert([studentPayload]).select().single();
-      if (insertErr) {
+      let newStudent;
+      try {
+        newStudent = await createStudent(studentPayload);
+      } catch (insertErr) {
         setError(insertErr.message);
         showToast(insertErr.message, 'error');
         return;
@@ -832,7 +834,7 @@ export default function AddStudent() {
       const tierNote = `[${pi.tierLabel} - ${totalFee.toLocaleString()} ${selectedGroup.currency || tr.currency}]`;
       const dueDate = eForm.payment_status !== 'paid' ? (eForm.payment_due_date || selectedGroup.start_date || getDateAfter(7)) : null;
 
-      await portalClient.database.from('course_enrollments').insert([{
+      await createEnrollment({
         group_id: eForm.group_id,
         student_id: newStudent.id,
         student_name: form.student_name.trim(),
@@ -847,16 +849,14 @@ export default function AddStudent() {
         receipt_number: paidAmount > 0 ? receiptNo : null,
         notes: `${tierNote}${form.notes ? ' ' + form.notes : ''}`.trim(),
         enrolled_by: profile?.full_name || tr.defaultStaff,
-      }]);
+      });
 
-      await portalClient.database.from('course_groups')
-        .update({ enrolled_count: (selectedGroup.enrolled_count || 0) + 1 })
-        .eq('id', eForm.group_id);
+      await updateGroupEnrolledCount(eForm.group_id, (selectedGroup.enrolled_count || 0) + 1);
 
       const resolvedCourseName = `${getCourseTitle(selectedCourse)} - ${getGroupName(selectedGroup)}`;
 
       if (paidAmount > 0) {
-        await portalClient.database.from('academy_payments').insert([{
+        await recordPaymentReceipt({
           receipt_number: receiptNo,
           student_id: newStudent.id,
           student_name: form.student_name.trim(),
@@ -868,7 +868,7 @@ export default function AddStudent() {
           payment_method: eForm.payment_method || 'cash',
           notes: `${lang === 'ar' ? 'تسجيل جديد' : lang === 'fr' ? 'Nouvelle inscription' : 'New Registration'} — ${getGroupName(selectedGroup)} (${pi.tierLabel}).`,
           received_by: profile?.full_name || tr.defaultStaff,
-        }]);
+        });
 
         setReceipt({
           receipt_number: receiptNo,

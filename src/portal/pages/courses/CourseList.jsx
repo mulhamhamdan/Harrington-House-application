@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import EmptyState from '../../components/EmptyState';
 import { BookMarked, Plus, Search, Users, Clock, ChevronRight, Filter } from 'lucide-react';
+import {
+  fetchCourseCategories,
+  fetchCoursesWithGroups,
+  fetchTeacherIdByEmail,
+  fetchTeacherAllowedCourseIds,
+} from '../../repositories/courseRepository';
 
 const AUDIENCE_LABELS = {
   ar: { children: 'أطفال', teens: 'مراهقون', adults: 'بالغون', corporate: 'شركات', kids: 'أطفال', companies: 'شركات' },
@@ -65,39 +70,26 @@ export default function CourseList() {
       if (isTeacher && profile) {
         let targetTeacherId = profile.linked_teacher_id;
         if (!targetTeacherId && profile.email) {
-          const { data: tData } = await portalClient.database
-            .from('academy_teachers')
-            .select('id')
-            .eq('email', profile.email)
-            .maybeSingle();
-          targetTeacherId = tData?.id;
+          targetTeacherId = await fetchTeacherIdByEmail(profile.email);
         }
 
         if (targetTeacherId) {
-          const { data: groups } = await portalClient.database
-            .from('course_groups')
-            .select('course_id')
-            .eq('teacher_id', targetTeacherId);
-
-          teacherAllowedCourseIds = [...new Set((groups || []).map(g => g.course_id).filter(Boolean))];
+          teacherAllowedCourseIds = await fetchTeacherAllowedCourseIds(targetTeacherId);
         } else {
           teacherAllowedCourseIds = [];
         }
       }
 
       // 2. Fetch categories and courses
-      const [{ data: cats }, { data: crs }] = await Promise.all([
-        portalClient.database.from('course_categories').select('*'),
-        portalClient.database
-          .from('courses')
-          .select('*, course_categories(name_ar, slug), course_subjects(name_ar), course_groups(id, status, enrolled_count, max_students, teacher_id)')
-          .order('created_at', { ascending: false }),
+      const [cats, crs] = await Promise.all([
+        fetchCourseCategories(),
+        fetchCoursesWithGroups(),
       ]);
       const orderMap = { school_support: 1, languages: 2, it: 3, other: 4 };
-      const sortedCats = (cats || []).sort((a, b) => (orderMap[a.slug] || 99) - (orderMap[b.slug] || 99));
+      const sortedCats = cats.sort((a, b) => (orderMap[a.slug] || 99) - (orderMap[b.slug] || 99));
       setCategories(sortedCats);
 
-      let rows = crs || [];
+      let rows = crs;
       // Teacher: strictly filter BEFORE setting state so all courses never flash on screen
       if (isTeacher) {
         rows = rows.filter(c => (teacherAllowedCourseIds || []).includes(c.id));

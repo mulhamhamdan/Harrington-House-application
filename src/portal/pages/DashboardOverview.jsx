@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { portalClient } from '../../lib/portalClient';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
+import {
+  fetchTeacherIdByEmailForDashboard,
+  fetchTeacherGroupsForDashboard,
+  countStudentsInGroups,
+  fetchAdminDashboardStats,
+} from '../repositories/dashboardRepository';
 import {
   Users, GraduationCap, DollarSign, ClipboardList, TrendingUp,
   CheckCircle, Clock, UserPlus, BookOpen, BookMarked, CalendarDays,
@@ -79,12 +84,7 @@ export default function DashboardOverview() {
           // ── Teacher view: only data relevant to this teacher ──────────────
           let targetTeacherId = profile?.linked_teacher_id;
           if (!targetTeacherId && profile?.email) {
-            const { data: tData } = await portalClient.database
-              .from('academy_teachers')
-              .select('id')
-              .eq('email', profile.email)
-              .maybeSingle();
-            targetTeacherId = tData?.id;
+            targetTeacherId = await fetchTeacherIdByEmailForDashboard(profile.email);
           }
 
           if (!targetTeacherId) {
@@ -92,25 +92,10 @@ export default function DashboardOverview() {
             return;
           }
 
-          // Fetch groups assigned to this teacher with course info
-          const { data: groups } = await portalClient.database
-            .from('course_groups')
-            .select('id, group_name, course_id, courses(id, title_ar, title_en, teaching_language)')
-            .eq('teacher_id', targetTeacherId);
-
-          const safeGroups = groups || [];
+          const safeGroups = await fetchTeacherGroupsForDashboard(targetTeacherId);
           const courseIds = [...new Set(safeGroups.map(g => g.course_id).filter(Boolean))];
-
-          // Fetch enrolled students across all teacher's groups
-          let totalStudents = 0;
-          if (safeGroups.length > 0) {
-            const groupIds = safeGroups.map(g => g.id);
-            const { count } = await portalClient.database
-              .from('course_enrollments')
-              .select('id', { count: 'exact', head: true })
-              .in('group_id', groupIds);
-            totalStudents = count || 0;
-          }
+          const groupIds = safeGroups.map(g => g.id);
+          const totalStudents = await countStudentsInGroups(groupIds);
 
           // Build course summary list
           const coursesMap = {};
@@ -122,13 +107,7 @@ export default function DashboardOverview() {
               const courseTitle = language === 'ar'
                 ? (cObj?.title_ar || cObj?.title_en || '—')
                 : (cObj?.title_en || cObj?.title_ar || '—');
-
-              coursesMap[cid] = {
-                id: cid,
-                title: courseTitle,
-                language: cObj?.teaching_language || '',
-                groups: [],
-              };
+              coursesMap[cid] = { id: cid, title: courseTitle, language: cObj?.teaching_language || '', groups: [] };
             }
             coursesMap[cid].groups.push(g.group_name || g.id);
           }
@@ -137,25 +116,9 @@ export default function DashboardOverview() {
           setTeacherCourses(Object.values(coursesMap));
         } else {
           // ── Admin / Receptionist view ─────────────────────────────────────
-          const fetchPayments = !isRecep;
-          const [studRes, teachRes, examRes, payRes, recentExamRes] = await Promise.all([
-            portalClient.database.from('academy_students').select('id', { count: 'exact', head: true }),
-            portalClient.database.from('academy_teachers').select('id', { count: 'exact', head: true }),
-            portalClient.database.from('placement_exams').select('id', { count: 'exact', head: true }).eq('is_completed', true),
-            fetchPayments ? portalClient.database.from('academy_payments').select('amount_paid') : Promise.resolve({ data: [] }),
-            portalClient.database.from('placement_exams')
-              .select('student_name, subject_language, final_level, score, total_questions, created_at, is_completed')
-              .order('created_at', { ascending: false })
-              .limit(5),
-          ]);
-          const totalPaid = (payRes?.data || []).reduce((s, r) => s + Number(r.amount_paid || 0), 0);
-          setStats({
-            students: studRes.count || 0,
-            teachers: teachRes.count || 0,
-            exams: examRes.count || 0,
-            payments: totalPaid,
-          });
-          setRecentExams(recentExamRes.data || []);
+          const { students, teachers, exams, payments, recentExams } = await fetchAdminDashboardStats(!isRecep);
+          setStats({ students, teachers, exams, payments });
+          setRecentExams(recentExams);
         }
       } catch (e) {
         console.warn('Dashboard load error:', e);

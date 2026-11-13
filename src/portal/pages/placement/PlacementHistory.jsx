@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { portalClient } from '../../../lib/portalClient';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
+import {
+  fetchPlacementExamsPaged,
+  findStudentByPhone,
+  createStudent,
+  createEnrollment,
+  recordPaymentReceipt,
+  updateGroupEnrolledCount,
+} from '../../repositories/studentRepository';
+import { fetchOpenGroupsForPlacement } from '../../repositories/courseRepository';
 import EmptyState from '../../components/EmptyState';
 import {
   ClipboardList, CheckCircle, Clock, Search, Eye, Download, Filter,
@@ -254,38 +262,23 @@ export default function PlacementHistory() {
   async function load() {
     setLoading(true);
     try {
-      let query = portalClient.database
-        .from('placement_exams')
-        .select('*', { count: 'exact' })
-        .order('created_at', { ascending: false })
-        .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
-
-      if (filterLang) query = query.eq('subject_language', filterLang);
-      if (filterLevel) query = query.eq('final_level', filterLevel);
-
-      const [examsRes, groupsRes] = await Promise.all([
-        query,
-        portalClient.database
-          .from('course_groups')
-          .select('*, courses(id, title_ar, title_en, teaching_language, level, extra_fields)')
-          .eq('status', 'open')
-          .order('start_date')
+      const [examsRes, openGroupsData] = await Promise.all([
+        fetchPlacementExamsPaged({ page, pageSize: PAGE_SIZE, filterLang, filterLevel }),
+        fetchOpenGroupsForPlacement(),
       ]);
 
-      if (!examsRes.error) {
-        let rows = examsRes.data || [];
-        if (search.trim()) {
-          const s = search.toLowerCase();
-          rows = rows.filter(r =>
-            r.student_name?.toLowerCase().includes(s) ||
-            r.student_phone?.includes(s) ||
-            r.certificate_code?.toLowerCase().includes(s)
-          );
-        }
-        setExams(rows);
-        setTotal(examsRes.count || 0);
+      let rows = examsRes.data || [];
+      if (search.trim()) {
+        const s = search.toLowerCase();
+        rows = rows.filter(r =>
+          r.student_name?.toLowerCase().includes(s) ||
+          r.student_phone?.includes(s) ||
+          r.certificate_code?.toLowerCase().includes(s)
+        );
       }
-      setOpenGroups(groupsRes.data || []);
+      setExams(rows);
+      setTotal(examsRes.count || 0);
+      setOpenGroups(openGroupsData);
     } catch (e) {
       console.warn('Exam load error:', e);
     } finally {
@@ -365,29 +358,19 @@ export default function PlacementHistory() {
 
       // 1. Ensure student exists in academy_students
       let studentId = null;
-      const { data: existingStudent } = await portalClient.database
-        .from('academy_students')
-        .select('id')
-        .eq('phone', selectedExam.student_phone)
-        .maybeSingle();
+      const existingStudent = await findStudentByPhone(selectedExam.student_phone);
 
       if (existingStudent?.id) {
         studentId = existingStudent.id;
       } else {
-        const { data: newStudent, error: createErr } = await portalClient.database
-          .from('academy_students')
-          .insert([{
-            student_name: selectedExam.student_name,
-            phone: selectedExam.student_phone,
-            target_language: selectedExam.subject_language || 'english',
-            level: selectedExam.final_level || 'A2',
-            status: 'active',
-            notes: `Placement exam enrollment (${selectedExam.certificate_code || '—'})`,
-          }])
-          .select('id')
-          .single();
-
-        if (createErr) throw createErr;
+        const newStudent = await createStudent({
+          student_name: selectedExam.student_name,
+          phone: selectedExam.student_phone,
+          target_language: selectedExam.subject_language || 'english',
+          level: selectedExam.final_level || 'A2',
+          status: 'active',
+          notes: `Placement exam enrollment (${selectedExam.certificate_code || '—'})`,
+        });
         studentId = newStudent?.id;
       }
 
@@ -407,14 +390,13 @@ export default function PlacementHistory() {
         notes: `Placement exam enrollment (${selectedExam.final_level || '—'})`,
       };
 
-      const { error: enrollErr } = await portalClient.database.from('course_enrollments').insert([payload]);
-      if (enrollErr) throw enrollErr;
+      await createEnrollment(payload);
 
       // 3. Record payment if paid
       if (paid > 0) {
         try {
           const courseDisplayName = getCourseTitle(enrollTargetGroup.courses, language) || 'Course';
-          await portalClient.database.from('academy_payments').insert([{
+          await recordPaymentReceipt({
             receipt_number: receiptNo,
             student_id: studentId,
             student_name: selectedExam.student_name,
@@ -426,17 +408,14 @@ export default function PlacementHistory() {
             payment_method: 'cash',
             notes: `Placement exam instant payment (${selectedExam.certificate_code || ''})`,
             received_by: profile?.full_name || tr.receptionistFallback,
-          }]);
+          });
         } catch (payErr) {
           console.warn('Payment record warning:', payErr);
         }
       }
 
       // 4. Update group enrolled count
-      await portalClient.database
-        .from('course_groups')
-        .update({ enrolled_count: (enrollTargetGroup.enrolled_count || 0) + 1 })
-        .eq('id', enrollTargetGroup.id);
+      await updateGroupEnrolledCount(enrollTargetGroup.id, (enrollTargetGroup.enrolled_count || 0) + 1);
 
       setEnrollSuccessMessage({
         groupId: enrollTargetGroup.id,

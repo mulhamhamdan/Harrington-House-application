@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
+import { useStudents } from '../../hooks/useStudents';
 import { useLanguage } from '../../../context/LanguageContext';
 import EmptyState from '../../components/EmptyState';
 import {
@@ -42,9 +42,7 @@ export default function StudentList() {
   const { language, isRtl } = useLanguage();
   const navigate = useNavigate();
 
-  const [students, setStudents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [openGroups, setOpenGroups] = useState([]);
+  const { students: hookStudents, openGroups: hookOpenGroups, loading: hookLoading, reload, quickEnroll: hookQuickEnroll, removeStudent } = useStudents();
 
   // Filters state
   const [search, setSearch] = useState('');
@@ -71,46 +69,11 @@ export default function StudentList() {
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 25;
 
-  async function loadData() {
-    setLoading(true);
-    try {
-      // 1. Load students with their full enrollments & course groups
-      const { data: stData, error: stErr } = await portalClient.database
-        .from('academy_students')
-        .select(`
-          *,
-          course_enrollments (
-            id, group_id, status, payment_status, payment_due_date, amount_paid, remaining_balance,
-            absence_count, late_count, total_late_minutes, exam_score, exam_status, certificate_status,
-            course_groups (
-              id, group_name, start_date, end_date, price,
-              courses ( id, title_ar, title_en, teaching_language )
-            )
-          )
-        `)
-        .order('created_at', { ascending: false });
+  const students   = hookStudents;
+  const openGroups = hookOpenGroups;
+  const loading    = hookLoading;
 
-      if (stErr) throw stErr;
-
-      // 2. Also load all open groups for the Quick Enroll modal
-      const { data: grpData } = await portalClient.database
-        .from('course_groups')
-        .select('id, group_name, price, discount_info, currency, start_date, courses(id, title_ar, title_en, extra_fields)')
-        .eq('status', 'open')
-        .order('start_date');
-
-      setOpenGroups(grpData || []);
-      setStudents(stData || []);
-    } catch (err) {
-      console.error('Error loading students data:', err);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    loadData();
-  }, []);
+  async function loadData() { return reload(); }
 
   // Compute student summary statistics
   const summaryStats = useMemo(() => {
@@ -239,8 +202,7 @@ export default function StudentList() {
       : `هل أنت متأكد من حذف الطالب "${name}"؟`;
     if (!window.confirm(confirmMsg)) return;
     try {
-      await portalClient.database.from('academy_students').delete().eq('id', id);
-      loadData();
+      await removeStudent(id);
     } catch (err) {
       alert(err.message || (language === 'en' ? 'Error deleting student' : language === 'fr' ? 'Erreur de suppression de l\'étudiant' : 'خطأ أثناء حذف الطالب'));
     }
@@ -276,9 +238,7 @@ export default function StudentList() {
         ? `[Tarif: ${priceInfo.tierLabel} - ${studentPrice.toLocaleString()} ${currencyLabel}]`
         : `[فئة السعر: ${priceInfo.tierLabel} - ${studentPrice.toLocaleString()} ${group?.currency || 'د.ج'}]`;
 
-      const payload = {
-        group_id: selectedGroup,
-        student_id: enrollModalStudent.id,
+      const enrollPayload = {
         student_name: enrollModalStudent.student_name,
         student_phone: enrollModalStudent.phone,
         guardian_name: enrollModalStudent.guardian_name || '',
@@ -293,46 +253,36 @@ export default function StudentList() {
         enrolled_by: profile?.full_name || (language === 'en' ? 'Reception Desk' : language === 'fr' ? 'Réception' : 'موظف الاستقبال'),
       };
 
-      const { error } = await portalClient.database.from('course_enrollments').insert([payload]);
-      if (error) throw error;
-
-      // If paid, also record in academy_payments
+      let paymentPayload = null;
       if (paid > 0) {
-        try {
-          const courseTitle = (language === 'en' ? (group?.courses?.title_en || group?.courses?.title_ar) : group?.courses?.title_ar) || (language === 'en' ? 'Course' : 'الكورس');
-          await portalClient.database.from('academy_payments').insert([{
-            receipt_number: receiptNo,
-            student_id: enrollModalStudent.id,
-            student_name: enrollModalStudent.student_name,
-            student_phone: enrollModalStudent.phone,
-            course_name: `${courseTitle} - ${group?.group_name || ''}`,
-            total_fee: studentPrice,
-            amount_paid: paid,
-            remaining_balance: remaining,
-            payment_method: 'cash',
-            notes: language === 'en'
-              ? `Quick enrollment from student list (${priceInfo.tierLabel})`
-              : language === 'fr'
-              ? `Inscription rapide depuis la liste (${priceInfo.tierLabel})`
-              : `تسجيل سريع من قائمة الطلاب (${priceInfo.tierLabel})`,
-            received_by: profile?.full_name || (language === 'en' ? 'Reception Desk' : language === 'fr' ? 'Réception' : 'موظف الاستقبال'),
-          }]);
-        } catch (payErr) {
-          console.warn('Payment insert error:', payErr);
-        }
+        const courseTitle = (language === 'en' ? (group?.courses?.title_en || group?.courses?.title_ar) : group?.courses?.title_ar) || (language === 'en' ? 'Course' : 'الكورس');
+        paymentPayload = {
+          receipt_number: receiptNo,
+          student_id: enrollModalStudent.id,
+          student_name: enrollModalStudent.student_name,
+          student_phone: enrollModalStudent.phone,
+          course_name: `${courseTitle} - ${group?.group_name || ''}`,
+          total_fee: studentPrice,
+          amount_paid: paid,
+          remaining_balance: remaining,
+          payment_method: 'cash',
+          notes: language === 'en'
+            ? `Quick enrollment from student list (${priceInfo.tierLabel})`
+            : language === 'fr'
+            ? `Inscription rapide depuis la liste (${priceInfo.tierLabel})`
+            : `تسجيل سريع من قائمة الطلاب (${priceInfo.tierLabel})`,
+          received_by: profile?.full_name || (language === 'en' ? 'Reception Desk' : language === 'fr' ? 'Réception' : 'موظف الاستقبال'),
+        };
       }
 
-      // Update enrolled count in group
-      await portalClient.database
-        .from('course_groups')
-        .update({ enrolled_count: (group?.enrolled_count || 0) + 1 })
-        .eq('id', selectedGroup);
+      const newGroupCount = (group?.enrolled_count || 0) + 1;
+
+      await hookQuickEnroll(enrollModalStudent.id, selectedGroup, enrollPayload, paymentPayload, newGroupCount);
 
       setEnrollModalStudent(null);
       setSelectedGroup('');
       setEnrollAmountPaid('');
       setEnrollDueDate('');
-      loadData();
     } catch (err) {
       alert(err.message || (language === 'en' ? 'Error enrolling student in group' : language === 'fr' ? 'Erreur lors de l\'inscription de l\'étudiant' : 'خطأ أثناء تسجيل الطالب في المجموعة'));
     } finally {

@@ -1,11 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
-import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../../context/ToastContext';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, ChevronLeft, Check, BookMarked, Save, RotateCcw, X, Plus, User, UserPlus, Users, Sparkles } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
+import {
+  fetchCourseCategories,
+  fetchActiveTeachersForDropdown,
+  fetchAcademyClassroomsForDropdown,
+  fetchAllSubjects,
+  createCourse,
+  createCourseGroup,
+} from '../../repositories/courseRepository';
+import { createTeacher } from '../../repositories/teacherRepository';
 import {
   saveCourseDraft,
   loadCourseDraft,
@@ -391,31 +399,31 @@ export default function CreateCourse() {
   useEffect(() => {
     async function load() {
       try {
-        const [{ data: cats }, { data: tchrs }, { data: subjs }, { data: cls }] = await Promise.all([
-          portalClient.database.from('course_categories').select('*'),
-          portalClient.database.from('academy_teachers').select('id,full_name,specialization').eq('status', 'active').order('full_name'),
-          portalClient.database.from('course_subjects').select('*'),
-          portalClient.database.from('academy_classrooms').select('*').order('room_name'),
+        const [cats, tchrs, subjs, cls] = await Promise.all([
+          fetchCourseCategories(),
+          fetchActiveTeachersForDropdown(),
+          fetchAllSubjects(),
+          fetchAcademyClassroomsForDropdown(),
         ]);
 
         const orderMap = { school_support: 1, languages: 2, it: 3, other: 4 };
-        const sortedCats = (cats || []).sort((a, b) => (orderMap[a.slug] || 99) - (orderMap[b.slug] || 99));
+        const sortedCats = cats.sort((a, b) => (orderMap[a.slug] || 99) - (orderMap[b.slug] || 99));
 
         memoryCache.categories = sortedCats;
-        memoryCache.teachers = tchrs || [];
-        memoryCache.allSubjects = subjs || [];
+        memoryCache.teachers = tchrs;
+        memoryCache.allSubjects = subjs;
 
         try {
           localStorage.setItem('hh_categories', JSON.stringify(sortedCats));
-          localStorage.setItem('hh_all_subjects', JSON.stringify(subjs || []));
+          localStorage.setItem('hh_all_subjects', JSON.stringify(subjs));
         } catch {
           // ignore quota issues
         }
 
         setCategories(sortedCats);
-        setTeachers(tchrs || []);
-        setAllSubjects(subjs || []);
-        setClassrooms(cls || []);
+        setTeachers(tchrs);
+        setAllSubjects(subjs);
+        setClassrooms(cls);
       } finally {
         setRefLoading(false);
       }
@@ -471,13 +479,7 @@ export default function CreateCourse() {
         hourly_rate: quickTeacher.hourly_rate ? parseFloat(quickTeacher.hourly_rate) : 0,
         status: quickTeacher.status || 'active',
       };
-      const { data: newTeacher, error: tErr } = await portalClient.database
-        .from('academy_teachers')
-        .insert([payload])
-        .select()
-        .single();
-
-      if (tErr) throw tErr;
+      const newTeacher = await createTeacher(payload);
 
       const updated = [...teachers, newTeacher].sort((a, b) =>
         (a.full_name || '').localeCompare(b.full_name || '', lang === 'ar' ? 'ar' : 'en')
@@ -587,9 +589,7 @@ export default function CreateCourse() {
         },
         created_by: profile?.full_name || 'موظف',
       };
-      const { data: course, error: cErr } = await portalClient.database
-        .from('courses').insert([coursePayload]).select().single();
-      if (cErr) throw cErr;
+      const course = await createCourse(coursePayload);
 
       // 2. Insert initial group if create_group_now is enabled
       if (form.create_group_now) {
@@ -621,24 +621,21 @@ export default function CreateCourse() {
           status: 'open',
         };
 
-        const { error: gErr } = await portalClient.database
-          .from('course_groups')
-          .insert([groupPayload]);
-
-        if (gErr) {
+        try {
+          await createCourseGroup(groupPayload);
+          showToast(
+            language === 'en' ? 'Course and first group created successfully!' :
+              language === 'fr' ? 'Cours et premier groupe créés avec succès !' :
+                'تم حفظ الكورس وإنشاء الفوج الأول بنجاح!',
+            'success'
+          );
+        } catch (gErr) {
           console.error('Error inserting group:', gErr);
           showToast(
             language === 'en' ? `Course created, but first group failed: ${gErr.message}` :
               language === 'fr' ? `Cours créé, mais échec du groupe : ${gErr.message}` :
                 `تم حفظ الكورس بنجاح، ولكن تعذر إنشاء الفوج الأول: ${gErr.message}`,
             'warning'
-          );
-        } else {
-          showToast(
-            language === 'en' ? 'Course and first group created successfully!' :
-              language === 'fr' ? 'Cours et premier groupe créés avec succès !' :
-                'تم حفظ الكورس وإنشاء الفوج الأول بنجاح!',
-            'success'
           );
         }
       } else {

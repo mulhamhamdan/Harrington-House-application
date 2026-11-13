@@ -1,8 +1,29 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
+import {
+  fetchStudentEnrolledGroupIds,
+  fetchTeacherIdByEmailForRooms,
+  fetchTeacherAssignedGroupIds,
+  fetchAllGroupsForVirtualRooms,
+  fetchVirtualRooms,
+  fetchRoomPosts,
+  fetchRoomComments,
+  fetchRoomResources,
+  fetchRoomRoster,
+  createRoomPost,
+  createRoomComment,
+  togglePinPost,
+  deleteRoomPost,
+  createRoomResource,
+  deleteRoomResource,
+  createVirtualRoom,
+  updateVirtualRoom,
+  deleteVirtualRoom,
+  subscribeRoomChannel,
+  publishRoomEvent,
+} from '../../repositories/virtualRoomRepository';
 import {
   Video, FileText, Download, Plus, ExternalLink, BookOpen, X,
   UploadCloud, Folder, Lock, Users, Layers, Pencil, Trash2,
@@ -396,15 +417,8 @@ export default function VirtualRooms() {
   const loadStudentEnrollments = useCallback(async () => {
     if (!isStudent || !profile?.linked_student_id) return;
     try {
-      const { data } = await portalClient.database
-        .from('course_enrollments')
-        .select('group_id')
-        .eq('student_id', profile.linked_student_id)
-        .in('status', ['confirmed', 'active']);
-      if (data) {
-        const ids = data.map(e => e.group_id).filter(Boolean);
-        setEnrolledGroupIds([...new Set(ids)]);
-      }
+      const ids = await fetchStudentEnrolledGroupIds(profile.linked_student_id);
+      setEnrolledGroupIds(ids);
     } catch (e) {
       console.warn('Student enrollments query error:', e);
     }
@@ -415,84 +429,56 @@ export default function VirtualRooms() {
     if (!isTeacher || !profile) return;
     let targetTeacherId = profile.linked_teacher_id;
     if (!targetTeacherId && profile.email) {
-      const { data: tData } = await portalClient.database
-        .from('academy_teachers')
-        .select('id')
-        .eq('email', profile.email)
-        .maybeSingle();
-      targetTeacherId = tData?.id;
+      targetTeacherId = await fetchTeacherIdByEmailForRooms(profile.email);
     }
     if (!targetTeacherId) {
       setTeacherGroupIds([]);
       return;
     }
-    const { data: groups } = await portalClient.database
-      .from('course_groups')
-      .select('id')
-      .eq('teacher_id', targetTeacherId);
-    setTeacherGroupIds(groups ? groups.map(g => g.id) : []);
+    const groupIds = await fetchTeacherAssignedGroupIds(targetTeacherId);
+    setTeacherGroupIds(groupIds);
   }, [isTeacher, profile]);
 
   // ── 3. Fetch all groups for Admin room creation ──
   const loadFormData = useCallback(async () => {
     if (!isAdmin) return;
-    const { data: groups } = await portalClient.database
-      .from('course_groups')
-      .select('id, group_name, course_id, teacher_id, location, courses(title_ar, title_en, title_fr, level, teaching_language, subject_id, course_subjects(name_ar, name_en, name_fr), course_categories(name_ar, name_en, name_fr, slug))')
-      .order('group_name');
-    setAllGroups(groups || []);
+    try {
+      const groups = await fetchAllGroupsForVirtualRooms();
+      setAllGroups(groups);
+    } catch (e) {
+      console.warn('Load form groups error:', e);
+    }
   }, [isAdmin]);
 
   // ── 4. Load Rooms based on strict role scoping ──
   const loadRooms = useCallback(async () => {
     setLoading(true);
     try {
-      let query = portalClient.database
-        .from('virtual_rooms')
-        .select('*, academy_teachers(full_name, specialization), course_groups(id, group_name, course_id, teacher_id, location, academy_teachers(full_name, specialization)), courses(title_ar, title_en, title_fr, level, teaching_language, category_id, subject_id, course_categories(name_ar, name_en, name_fr, slug), course_subjects(name_ar, name_en, name_fr)), course_subjects(name_ar, name_en, name_fr)')
-        .order('created_at', { ascending: false });
+      const data = await fetchVirtualRooms({
+        isTeacher,
+        teacherGroupIds,
+        isStudent,
+        enrolledGroupIds,
+      });
 
-      if (isTeacher) {
-        if (teacherGroupIds.length > 0) {
-          query = query.in('group_id', teacherGroupIds);
-        } else {
-          setRooms([]);
-          setSelectedRoom(null);
-          setLoading(false);
-          return;
-        }
-      } else if (isStudent) {
-        if (enrolledGroupIds.length > 0) {
-          query = query.in('group_id', enrolledGroupIds);
-        } else {
-          setRooms([]);
-          setSelectedRoom(null);
-          setLoading(false);
-          return;
-        }
-      }
-
-      const { data, error } = await query;
-      if (!error && data) {
-        setRooms(data);
-        if (data.length > 0) {
-          setSelectedRoom(prev => {
-            if (paramGroupId) {
-              const matchGroup = data.find(r => r.group_id === paramGroupId);
-              if (matchGroup) return matchGroup;
-            }
-            if (paramRoomId) {
-              const matchRoom = data.find(r => r.id === paramRoomId);
-              if (matchRoom) return matchRoom;
-            }
-            if (prev && data.some(r => r.id === prev.id)) {
-              return data.find(r => r.id === prev.id);
-            }
-            return data[0];
-          });
-        } else {
-          setSelectedRoom(null);
-        }
+      setRooms(data);
+      if (data.length > 0) {
+        setSelectedRoom(prev => {
+          if (paramGroupId) {
+            const matchGroup = data.find(r => r.group_id === paramGroupId);
+            if (matchGroup) return matchGroup;
+          }
+          if (paramRoomId) {
+            const matchRoom = data.find(r => r.id === paramRoomId);
+            if (matchRoom) return matchRoom;
+          }
+          if (prev && data.some(r => r.id === prev.id)) {
+            return data.find(r => r.id === prev.id);
+          }
+          return data[0];
+        });
+      } else {
+        setSelectedRoom(null);
       }
     } catch (e) {
       console.warn('Rooms load error:', e);
@@ -506,28 +492,12 @@ export default function VirtualRooms() {
     if (!roomId) return;
     setLoadingPosts(true);
     try {
-      const { data: postsData } = await portalClient.database
-        .from('virtual_room_posts')
-        .select('*')
-        .eq('room_id', roomId)
-        .order('is_pinned', { ascending: false })
-        .order('created_at', { ascending: false });
-
-      setPosts(postsData || []);
+      const postsData = await fetchRoomPosts(roomId);
+      setPosts(postsData);
 
       if (postsData && postsData.length > 0) {
         const postIds = postsData.map(p => p.id);
-        const { data: commentsData } = await portalClient.database
-          .from('virtual_room_comments')
-          .select('*')
-          .in('post_id', postIds)
-          .order('created_at', { ascending: true });
-
-        const mapped = {};
-        (commentsData || []).forEach(c => {
-          if (!mapped[c.post_id]) mapped[c.post_id] = [];
-          mapped[c.post_id].push(c);
-        });
+        const mapped = await fetchRoomComments(postIds);
         setCommentsByPost(mapped);
       } else {
         setCommentsByPost({});
@@ -542,12 +512,12 @@ export default function VirtualRooms() {
   // ── 6. Load Materials & Books ──
   const loadResources = useCallback(async (roomId) => {
     if (!roomId) return;
-    const { data } = await portalClient.database
-      .from('room_resources')
-      .select('*')
-      .eq('room_id', roomId)
-      .order('created_at', { ascending: false });
-    setResources(data || []);
+    try {
+      const data = await fetchRoomResources(roomId);
+      setResources(data);
+    } catch (e) {
+      console.warn('Resources load error:', e);
+    }
   }, []);
 
   // ── 7. Load Class Roster (Student names ONLY, NO private contacts) ──
@@ -558,14 +528,8 @@ export default function VirtualRooms() {
     }
     setLoadingRoster(true);
     try {
-      // Query course_enrollments selecting strictly student_name and status
-      const { data } = await portalClient.database
-        .from('course_enrollments')
-        .select('id, student_name, status, enrollment_date')
-        .eq('group_id', groupId)
-        .in('status', ['confirmed', 'active'])
-        .order('student_name', { ascending: true });
-      setRosterStudents(data || []);
+      const data = await fetchRoomRoster(groupId);
+      setRosterStudents(data);
     } catch (e) {
       console.warn('Roster load error:', e);
     } finally {
@@ -605,22 +569,10 @@ export default function VirtualRooms() {
   // ── Realtime listener for new posts / comments ──
   useEffect(() => {
     if (!selectedRoom?.id) return;
-    let channel;
-    try {
-      channel = portalClient.realtime.subscribe(`room:${selectedRoom.id}`);
-      portalClient.realtime.on('post_added', (payload) => {
-        if (payload?.room_id === selectedRoom.id) {
-          loadRoomPosts(selectedRoom.id);
-        }
-      });
-      portalClient.realtime.on('comment_added', (payload) => {
-        if (payload?.room_id === selectedRoom.id) {
-          loadRoomPosts(selectedRoom.id);
-        }
-      });
-    } catch (e) {
-      console.warn('Realtime subscription notice:', e);
-    }
+    const channel = subscribeRoomChannel(selectedRoom.id, {
+      onPostAdded: () => loadRoomPosts(selectedRoom.id),
+      onCommentAdded: () => loadRoomPosts(selectedRoom.id),
+    });
     return () => {
       // Cleanup
     };
@@ -661,19 +613,8 @@ export default function VirtualRooms() {
         is_pinned: false
       };
 
-      const { data, error } = await portalClient.database
-        .from('virtual_room_posts')
-        .insert([payload])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      try {
-        portalClient.realtime.publish(`room:${selectedRoom.id}`, 'post_added', { room_id: selectedRoom.id });
-      } catch (pubErr) {
-        // Safe to ignore if offline
-      }
+      const data = await createRoomPost(payload);
+      publishRoomEvent(selectedRoom.id, 'post_added', { room_id: selectedRoom.id });
 
       setNewPostTitle('');
       setNewPostContent('');
@@ -707,15 +648,8 @@ export default function VirtualRooms() {
         content: text
       };
 
-      const { error } = await portalClient.database
-        .from('virtual_room_comments')
-        .insert([payload]);
-
-      if (error) throw error;
-
-      try {
-        portalClient.realtime.publish(`room:${selectedRoom.id}`, 'comment_added', { room_id: selectedRoom.id, post_id: postId });
-      } catch (pubErr) {}
+      await createRoomComment(payload);
+      publishRoomEvent(selectedRoom.id, 'comment_added', { room_id: selectedRoom.id, post_id: postId });
 
       setCommentInputs(prev => ({ ...prev, [postId]: '' }));
       showToast(tr.toastCommentAdded);
@@ -731,12 +665,7 @@ export default function VirtualRooms() {
   async function handleTogglePin(post) {
     if (!canManage) return;
     try {
-      const { error } = await portalClient.database
-        .from('virtual_room_posts')
-        .update({ is_pinned: !post.is_pinned })
-        .eq('id', post.id);
-
-      if (error) throw error;
+      await togglePinPost(post.id, !post.is_pinned);
       loadRoomPosts(selectedRoom.id);
     } catch (err) {
       showToast(err.message, 'error');
@@ -747,11 +676,7 @@ export default function VirtualRooms() {
   async function handleDeletePost(postId) {
     if (!window.confirm(language === 'ar' ? 'هل تريد حذف هذا المنشور وجميع الردود التابعة له؟' : 'Delete this post and replies?')) return;
     try {
-      const { error } = await portalClient.database
-        .from('virtual_room_posts')
-        .delete()
-        .eq('id', postId);
-      if (error) throw error;
+      await deleteRoomPost(postId);
       showToast(tr.toastDeleteSuccess);
       loadRoomPosts(selectedRoom.id);
     } catch (err) {
@@ -780,11 +705,7 @@ export default function VirtualRooms() {
         uploaded_by: profile?.full_name || tr.teacherPrefix
       };
 
-      const { error } = await portalClient.database
-        .from('room_resources')
-        .insert([payload]);
-
-      if (error) throw error;
+      await createRoomResource(payload);
 
       setShowAddResource(false);
       setResourceTitle('');
@@ -802,10 +723,13 @@ export default function VirtualRooms() {
   // ── Delete Resource ──
   async function handleDeleteResource(id) {
     if (!window.confirm(tr.confirmDeleteMaterial || 'Delete material?')) return;
-    const { error } = await portalClient.database.from('room_resources').delete().eq('id', id);
-    if (error) { showToast(error.message, 'error'); return; }
-    showToast(tr.toastMaterialDeleted || 'Deleted');
-    loadResources(selectedRoom.id);
+    try {
+      await deleteRoomResource(id);
+      showToast(tr.toastMaterialDeleted || 'Deleted');
+      loadResources(selectedRoom.id);
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
   }
 
   // ── Create Room (Admin only) ──
@@ -830,11 +754,8 @@ export default function VirtualRooms() {
         subject_id: roomForm.subject_id || selectedGroup?.courses?.subject_id || null
       };
 
-      const { data, error } = await portalClient.database
-        .from('virtual_rooms')
-        .insert([payload]).select().single();
+      const data = await createVirtualRoom(payload);
 
-      if (error) throw error;
       setShowAddRoom(false);
       setRoomForm({ room_title: '', language: 'general', level: 'All Levels', meeting_link: '', description: '', group_id: '', course_id: '', subject_id: '', detectedSubject: '' });
       showToast(tr.toastRoomCreated);
@@ -856,12 +777,8 @@ export default function VirtualRooms() {
         level: editingRoom.level
       };
 
-      const { error } = await portalClient.database
-        .from('virtual_rooms')
-        .update(updates)
-        .eq('id', editingRoom.id);
+      await updateVirtualRoom(editingRoom.id, updates);
 
-      if (error) throw error;
       showToast(tr.toastRoomUpdated);
       setShowEditRoom(false);
       setEditingRoom(null);
@@ -876,12 +793,15 @@ export default function VirtualRooms() {
   async function handleDeleteRoom(room) {
     const title = getRoomTitle(room, language);
     if (!window.confirm(tr.confirmDeleteRoom(title))) return;
-    const { error } = await portalClient.database.from('virtual_rooms').delete().eq('id', room.id);
-    if (error) { showToast(error.message, 'error'); return; }
-    showToast(tr.toastRoomDeleted);
-    const updated = rooms.filter(r => r.id !== room.id);
-    setRooms(updated);
-    setSelectedRoom(updated[0] || null);
+    try {
+      await deleteVirtualRoom(room.id);
+      showToast(tr.toastRoomDeleted);
+      const updated = rooms.filter(r => r.id !== room.id);
+      setRooms(updated);
+      setSelectedRoom(updated[0] || null);
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
   }
 
   if (loading) {

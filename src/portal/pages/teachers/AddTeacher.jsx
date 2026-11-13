@@ -1,9 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { portalClient } from '../../../lib/portalClient';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
+import {
+  createTeacher,
+  findTeacherByPhone,
+  adminSetTeacherAccount,
+} from '../../repositories/teacherRepository';
+import { findUserProfileByEmail } from '../../repositories/userRepository';
 import {
   ArrowRight, ArrowLeft, Save, User, Loader2, CheckCircle2,
   Upload, Image, FileText, Trash2, Eye, EyeOff, Award, FileCheck, X,
@@ -188,11 +193,7 @@ export default function AddTeacher() {
     setSaving(true);
     try {
       // 2. Uniqueness check: phone in academy_teachers
-      const { data: existingPhoneTeacher } = await portalClient.database
-        .from('academy_teachers')
-        .select('id, full_name, phone')
-        .eq('phone', cleanPhone)
-        .maybeSingle();
+      const existingPhoneTeacher = await findTeacherByPhone(cleanPhone);
 
       if (existingPhoneTeacher) {
         const msg = `${t('duplicatePhoneError')} (${existingPhoneTeacher.full_name}: ${existingPhoneTeacher.phone})`;
@@ -204,11 +205,7 @@ export default function AddTeacher() {
       }
 
       // 3. Uniqueness check: user_profiles login email
-      const { data: existingProfile } = await portalClient.database
-        .from('user_profiles')
-        .select('id, full_name, email')
-        .ilike('email', cleanLoginEmail)
-        .maybeSingle();
+      const existingProfile = await findUserProfileByEmail(cleanLoginEmail);
 
       if (existingProfile) {
         const msg = isRtl
@@ -245,23 +242,17 @@ export default function AddTeacher() {
         certificate_key: certUpload?.key || null,
       };
 
-      const { data: createdT, error: insertErr } = await portalClient.database
-        .from('academy_teachers')
-        .insert([payload])
-        .select()
-        .single();
-
-      if (insertErr) throw insertErr;
+      const createdT = await createTeacher(payload);
 
       // 6. Direct 1-Step Provisioning via RPC: creates auth.users + user_profiles + links teacher!
-      const { data: rpcRes, error: rpcErr } = await portalClient.database.rpc('admin_set_teacher_account', {
-        p_teacher_id: createdT.id,
-        p_login_email: cleanLoginEmail,
-        p_password: cleanPassword
+      const rpcRes = await adminSetTeacherAccount({
+        teacherId: createdT.id,
+        loginEmail: cleanLoginEmail,
+        password: cleanPassword
       });
 
-      if (rpcErr || (rpcRes && rpcRes.success === false)) {
-        throw new Error(rpcErr?.message || rpcRes?.error || 'Failed to activate teacher portal login');
+      if (rpcRes && rpcRes.success === false) {
+        throw new Error(rpcRes?.error || 'Failed to activate teacher portal login');
       }
 
       const accInfo = {

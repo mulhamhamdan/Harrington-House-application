@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import { portalClient } from '../../../lib/portalClient';
+import React, { useState, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import EmptyState from '../../components/EmptyState';
@@ -11,6 +10,7 @@ import {
   getSpecializationColor,
 } from '../../constants/teacherSpecializations';
 import TeacherContractModal from '../../components/teachers/TeacherContractModal';
+import { useTeachers } from '../../hooks/useTeachers';
 
 export default function TeacherList() {
   const navigate = useNavigate();
@@ -18,49 +18,29 @@ export default function TeacherList() {
   const { language, isRtl } = useLanguage();
   const isAdmin = profile?.role === 'admin';
 
-  const [teachers, setTeachers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { teachers: allTeachers, loading } = useTeachers();
   const [search, setSearch] = useState('');
   const [filterLang, setFilterLang] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [contractTeacher, setContractTeacher] = useState(null);
 
-  async function loadTeachers() {
-    setLoading(true);
-    try {
-      let query = portalClient.database
-        .from('academy_teachers')
-        .select('*')
-        .order('created_at', { ascending: false });
+  async function loadTeachers() { /* handled by useTeachers hook */ }
 
-      if (filterStatus) query = query.eq('status', filterStatus);
-
-      const { data, error } = await query;
-      if (!error) {
-        let rows = data || [];
-        if (filterLang) {
-          rows = rows.filter(t => t.specialization?.toLowerCase() === filterLang.toLowerCase());
-        }
-        if (search.trim()) {
-          const s = search.toLowerCase();
-          rows = rows.filter(t =>
-            t.full_name?.toLowerCase().includes(s) ||
-            t.phone?.includes(s) ||
-            t.email?.toLowerCase().includes(s)
-          );
-        }
-        setTeachers(rows);
-      }
-    } catch (e) {
-      console.warn('Load teachers error:', e);
-    } finally {
-      setLoading(false);
+  // Client-side filtered view — hook fetches all; we filter here
+  const teachers = useMemo(() => {
+    let rows = allTeachers;
+    if (filterStatus) rows = rows.filter(t => t.status === filterStatus);
+    if (filterLang) rows = rows.filter(t => t.specialization?.toLowerCase() === filterLang.toLowerCase());
+    if (search.trim()) {
+      const s = search.toLowerCase();
+      rows = rows.filter(t =>
+        t.full_name?.toLowerCase().includes(s) ||
+        t.phone?.includes(s) ||
+        t.email?.toLowerCase().includes(s)
+      );
     }
-  }
-
-  useEffect(() => {
-    loadTeachers();
-  }, [filterLang, filterStatus, search]);
+    return rows;
+  }, [allTeachers, filterStatus, filterLang, search]);
 
   function exportCSV() {
     const headers = [

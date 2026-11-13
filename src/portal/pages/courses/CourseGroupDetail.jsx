@@ -1,8 +1,38 @@
 import React, { useEffect, useState } from 'react';
-import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useParams, useNavigate } from 'react-router-dom';
+import {
+  fetchCourseGroupDetail,
+  fetchGroupEnrollmentsFull,
+  fetchOtherGroupsForCourse,
+  updateCourseGroupEnrolledCount,
+  updateCourseGroup,
+} from '../../repositories/courseRepository';
+import {
+  searchStudents,
+  findStudentByPhone,
+  createStudent,
+  updateStudent,
+  createEnrollment,
+  updateEnrollmentStatus,
+  updateEnrollmentRefund,
+  updateEnrollmentExamScore,
+  updateEnrollment,
+} from '../../repositories/studentRepository';
+import {
+  fetchAttendanceForDate,
+  fetchGroupAttendanceHistory,
+  deleteAttendanceForDate,
+  insertAttendanceRecords,
+  fetchEnrollmentAttendance,
+  updateEnrollmentStats,
+  fetchStudentGroupAttendance,
+} from '../../repositories/attendanceRepository';
+import {
+  createAcademyPayment,
+  createAcademyExpense,
+} from '../../repositories/financeRepository';
 import {
   ChevronLeft, ChevronRight, Plus, Users, Calendar, DollarSign, Check, X, Search,
   UserCheck, Edit2, Receipt, Printer, Bell, AlertTriangle, Clock,
@@ -1088,26 +1118,18 @@ export default function CourseGroupDetail() {
   async function load() {
     setLoading(true);
     try {
-      const [{ data: g }, { data: c }, { data: t }, { data: cls }] = await Promise.all([
-        portalClient.database.from('course_groups')
-          .select('*, academy_teachers(full_name), courses(title_ar, extra_fields, course_categories(slug))')
-          .eq('id', gid).single(),
-        portalClient.database.from('courses').select('title_ar, extra_fields, course_categories(slug)').eq('id', courseId).single(),
-        portalClient.database.from('academy_teachers').select('id, full_name').eq('status', 'active').order('full_name'),
-        portalClient.database.from('academy_classrooms').select('*').order('room_name'),
-      ]);
+      const { group: g, course: c, teachers: t, classrooms: cls } = await fetchCourseGroupDetail(gid, courseId);
       setGroup(g);
       setCourse(c);
-      setTeachers(t || []);
-      setClassrooms(cls || []);
+      setTeachers(t);
+      setClassrooms(cls);
 
       // check if guardian is required
       const extra = (g?.courses?.extra_fields || c?.extra_fields || {});
       setGuardianRequired(!!extra.guardian_required);
 
-      const { data: enr } = await portalClient.database
-        .from('course_enrollments').select('*').eq('group_id', gid).order('created_at', { ascending: false });
-      setEnrollments(enr || []);
+      const enr = await fetchGroupEnrollmentsFull(gid);
+      setEnrollments(enr);
     } catch (e) { console.warn(e); }
     finally { setLoading(false); }
   }
@@ -1120,17 +1142,9 @@ export default function CourseGroupDetail() {
     setLoadingAttendance(true);
     setAttendanceSaveNotice(false);
     try {
-      const [{ data: attRecords }, { data: histRecords }] = await Promise.all([
-        portalClient.database
-          .from('student_attendance')
-          .select('*')
-          .eq('group_id', gid)
-          .eq('attendance_date', dateStr),
-        portalClient.database
-          .from('student_attendance')
-          .select('attendance_date, session_number, status, late_minutes')
-          .eq('group_id', gid)
-          .order('attendance_date', { ascending: false })
+      const [attRecords, histRecords] = await Promise.all([
+        fetchAttendanceForDate(gid, dateStr),
+        fetchGroupAttendanceHistory(gid),
       ]);
 
       const currentAtt = attRecords || [];
@@ -1222,11 +1236,7 @@ export default function CourseGroupDetail() {
     setSavingAttendance(true);
     setAttendanceSaveNotice(false);
     try {
-      await portalClient.database
-        .from('student_attendance')
-        .delete()
-        .eq('group_id', gid)
-        .eq('attendance_date', sessionDate);
+      await deleteAttendanceForDate(gid, sessionDate);
 
       const recordsToInsert = enrollments.map(e => ({
         group_id: gid,
@@ -1244,18 +1254,11 @@ export default function CourseGroupDetail() {
         recorded_by: profile?.full_name || 'موظف الاستقبال',
       }));
 
-      const { error: insErr } = await portalClient.database
-        .from('student_attendance')
-        .insert(recordsToInsert);
-
-      if (insErr) throw insErr;
+      await insertAttendanceRecords(recordsToInsert);
 
       // Recompute total absences, late count, and total late minutes for all enrolled students
       for (const e of enrollments) {
-        const { data: stAtts } = await portalClient.database
-          .from('student_attendance')
-          .select('status, late_minutes')
-          .eq('enrollment_id', e.id);
+        const stAtts = await fetchEnrollmentAttendance(e.id);
 
         let totalAbsences = 0;
         let totalLates = 0;
@@ -1271,15 +1274,12 @@ export default function CourseGroupDetail() {
 
         const isDisqualified = totalAbsences >= ABSENCE_LIMIT;
 
-        await portalClient.database
-          .from('course_enrollments')
-          .update({
-            absence_count: totalAbsences,
-            late_count: totalLates,
-            total_late_minutes: totalLateMinutes,
-            certificate_status: isDisqualified ? 'ineligible_absence' : (e.certificate_status === 'ineligible_absence' ? 'pending' : e.certificate_status)
-          })
-          .eq('id', e.id);
+        await updateEnrollmentStats(e.id, {
+          absence_count: totalAbsences,
+          late_count: totalLates,
+          total_late_minutes: totalLateMinutes,
+          certificate_status: isDisqualified ? 'ineligible_absence' : (e.certificate_status === 'ineligible_absence' ? 'pending' : e.certificate_status)
+        });
       }
 
       setAttendanceSaveNotice(true);
@@ -1328,19 +1328,14 @@ export default function CourseGroupDetail() {
         certStatus = 'failed_exam';
       }
 
-      const { error: updErr } = await portalClient.database
-        .from('course_enrollments')
-        .update({
-          exam_score: scoreNum,
-          exam_status: scoreNum >= PASSING_GRADE ? 'passed' : 'failed',
-          exam_notes: examFormNotes || '',
-          certificate_status: certStatus,
-          certificate_number: certNum,
-          certificate_date: certDate
-        })
-        .eq('id', examModalStudent.id);
-
-      if (updErr) throw updErr;
+      await updateEnrollmentExamScore(examModalStudent.id, {
+        exam_score: scoreNum,
+        exam_status: scoreNum >= PASSING_GRADE ? 'passed' : 'failed',
+        exam_notes: examFormNotes || '',
+        certificate_status: certStatus,
+        certificate_number: certNum,
+        certificate_date: certDate
+      });
 
       setExamModalStudent(null);
       await load();
@@ -1442,11 +1437,7 @@ export default function CourseGroupDetail() {
         currency: editGroupForm.currency,
         status: editGroupForm.status,
       };
-      const { error } = await portalClient.database
-        .from('course_groups')
-        .update(payload)
-        .eq('id', gid);
-      if (error) throw error;
+      await updateCourseGroup(gid, payload);
       setShowEditGroup(false);
       load();
     } catch (err) {
@@ -1456,14 +1447,10 @@ export default function CourseGroupDetail() {
     }
   }
 
-  // Student search autocomplete
-  async function searchStudents(q) {
+  async function searchStudentsHandler(q) {
     if (!q || q.length < 2) { setStudentSuggestions([]); return; }
-    const { data } = await portalClient.database.from('academy_students')
-      .select('id, full_name, phone, email, address, guardian_name, guardian_phone, date_of_birth, id_card_url, id_card_key')
-      .or(`full_name.ilike.%${q}%,phone.ilike.%${q}%`)
-      .limit(6);
-    setStudentSuggestions(data || []);
+    const data = await searchStudents(q);
+    setStudentSuggestions(data);
   }
 
   function pickStudent(s) {
@@ -1546,8 +1533,7 @@ export default function CourseGroupDetail() {
         notes: `دفعة لاحقة - المجموعة: ${group?.group_name || ''}. ${quickPayForm.notes || ''}`.trim(),
         received_by: profile?.full_name || 'موظف الاستقبال',
       };
-      const { error: pErr } = await portalClient.database.from('academy_payments').insert([payRecord]);
-      if (pErr) console.warn('Could not insert payment record:', pErr);
+      try { await createAcademyPayment(payRecord); } catch(pErr) { console.warn('Could not insert payment record:', pErr); }
 
       // 2. Update course_enrollments
       // AUTOMATIC CONFIRMATION RULE:
@@ -1566,8 +1552,7 @@ export default function CourseGroupDetail() {
         updatePayload.status = 'confirmed';
       }
 
-      const { error: eErr } = await portalClient.database.from('course_enrollments').update(updatePayload).eq('id', quickPayStudent.id);
-      if (eErr) throw eErr;
+      await updateEnrollment(quickPayStudent.id, updatePayload);
 
       // 3. Open receipt modal for printing
       setSelectedReceipt({
@@ -1636,32 +1621,24 @@ export default function CourseGroupDetail() {
       let assignedStudentId = eForm.studentId || null;
       if (!assignedStudentId && eForm.student_phone) {
         try {
-          const { data: existingStudent } = await portalClient.database
-            .from('academy_students')
-            .select('id, date_of_birth')
-            .eq('phone', eForm.student_phone)
-            .maybeSingle();
+          const existingStudent = await findStudentByPhone(eForm.student_phone);
           if (existingStudent?.id) {
             assignedStudentId = existingStudent.id;
           } else {
-            const { data: newStudent } = await portalClient.database
-              .from('academy_students')
-              .insert([{
-                student_name: eForm.student_name,
-                phone: eForm.student_phone,
-                email: eForm.email || null,
-                address: eForm.address || null,
-                date_of_birth: eForm.date_of_birth || null,
-                guardian_name: eForm.guardian_name || null,
-                guardian_phone: eForm.guardian_phone || null,
-                id_card_url: finalIdCardUrl || null,
-                id_card_key: finalIdCardKey || null,
-                target_language: course?.teaching_language || 'english',
-                level: course?.level || 'A1',
-                status: 'active',
-              }])
-              .select('id')
-              .single();
+            const newStudent = await createStudent({
+              student_name: eForm.student_name,
+              phone: eForm.student_phone,
+              email: eForm.email || null,
+              address: eForm.address || null,
+              date_of_birth: eForm.date_of_birth || null,
+              guardian_name: eForm.guardian_name || null,
+              guardian_phone: eForm.guardian_phone || null,
+              id_card_url: finalIdCardUrl || null,
+              id_card_key: finalIdCardKey || null,
+              target_language: course?.teaching_language || 'english',
+              level: course?.level || 'A1',
+              status: 'active',
+            });
             if (newStudent?.id) assignedStudentId = newStudent.id;
           }
         } catch (syncErr) {
@@ -1676,10 +1653,7 @@ export default function CourseGroupDetail() {
           if (eForm.email) updateFields.email = eForm.email;
           if (eForm.address) updateFields.address = eForm.address;
           if (finalIdCardUrl) { updateFields.id_card_url = finalIdCardUrl; updateFields.id_card_key = finalIdCardKey; }
-          await portalClient.database
-            .from('academy_students')
-            .update(updateFields)
-            .eq('id', assignedStudentId);
+          await updateStudent(assignedStudentId, updateFields);
         } catch (uErr) {
           console.warn('Update student error:', uErr);
         }
@@ -1704,13 +1678,12 @@ export default function CourseGroupDetail() {
         notes: combinedNotes,
         enrolled_by: profile?.full_name || 'موظف',
       };
-      const { error } = await portalClient.database.from('course_enrollments').insert([payload]);
-      if (error) throw error;
+      await createEnrollment(payload);
 
       // If payment was made, also record in academy_payments
       if (paidAmount > 0) {
         try {
-          await portalClient.database.from('academy_payments').insert([{
+          await createAcademyPayment({
             receipt_number: receiptNo,
             student_id: assignedStudentId,
             student_name: eForm.student_name,
@@ -1722,16 +1695,14 @@ export default function CourseGroupDetail() {
             payment_method: eForm.payment_method || 'cash',
             notes: `تسجيل في المجموعة: ${group?.group_name || ''} (${studentPriceInfo.tierLabel}). ${eForm.notes || ''}`.trim(),
             received_by: profile?.full_name || 'موظف الاستقبال',
-          }]);
+          });
         } catch (payErr) {
           console.warn('academy_payments insert error:', payErr);
         }
       }
 
       // increment enrolled_count
-      await portalClient.database.from('course_groups')
-        .update({ enrolled_count: (group?.enrolled_count || 0) + 1 })
-        .eq('id', gid);
+      await updateCourseGroupEnrolledCount(gid, (group?.enrolled_count || 0) + 1);
 
       setShowEnrollModal(false);
       setEForm({
@@ -1770,7 +1741,7 @@ export default function CourseGroupDetail() {
   }
 
   async function changeEnrollStatus(enrollId, status) {
-    await portalClient.database.from('course_enrollments').update({ status }).eq('id', enrollId);
+    await updateEnrollmentStatus(enrollId, status);
     load();
   }
 
@@ -1785,20 +1756,7 @@ export default function CourseGroupDetail() {
     setAttendedDates([]);
 
     try {
-      let query = portalClient.database
-        .from('student_attendance')
-        .select('attendance_date, session_number, status, late_minutes')
-        .eq('group_id', gid);
-
-      if (student.id && student.student_id) {
-        query = query.or(`enrollment_id.eq.${student.id},student_id.eq.${student.student_id}`);
-      } else if (student.id) {
-        query = query.eq('enrollment_id', student.id);
-      } else if (student.student_id) {
-        query = query.eq('student_id', student.student_id);
-      }
-
-      const { data: attData } = await query;
+      const attData = await fetchStudentGroupAttendance(gid, student.id, student.student_id);
 
       const attended = (attData || []).filter(a =>
         a.status === 'present' || a.status === 'late' || (parseInt(a.late_minutes, 10) || 0) > 0
@@ -1807,14 +1765,8 @@ export default function CourseGroupDetail() {
       setAttendedSessionsCount(attended.length);
       setAttendedDates(attended.map(a => a.attendance_date));
 
-      const { data: grpData } = await portalClient.database
-        .from('course_groups')
-        .select('id, group_name, start_date, end_date, price, currency, enrolled_count, max_students, min_students, status, academy_teachers(full_name)')
-        .eq('course_id', courseId)
-        .neq('id', gid)
-        .order('start_date');
-
-      setOtherGroups(grpData || []);
+      const grpData = await fetchOtherGroupsForCourse(courseId, gid);
+      setOtherGroups(grpData);
     } catch (err) {
       console.warn('Error loading attendance for refund:', err);
     } finally {
@@ -1831,37 +1783,27 @@ export default function CourseGroupDetail() {
       const refNumber = `REF-${Date.now().toString().slice(-6)}`;
       const courseTitle = `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`;
 
-      const { error: enrErr } = await portalClient.database
-        .from('course_enrollments')
-        .update({
-          status: 'refunded',
-          payment_status: paidAmt > 0 ? 'refunded' : 'unpaid',
-          remaining_balance: 0,
-          payment_due_date: null,
-          notes: `${student.notes || ''} [استرداد مالي كامل: ${paidAmt.toLocaleString()} د.ج بموجب سند إرجاع رقم ${refNumber}. سبب الاسترداد: ${refundReason}]`.trim()
-        })
-        .eq('id', student.id);
+      await updateEnrollmentRefund(student.id, {
+        status: 'refunded',
+        payment_status: paidAmt > 0 ? 'refunded' : 'unpaid',
+        remaining_balance: 0,
+        payment_due_date: null,
+        notes: `${student.notes || ''} [استرداد مالي كامل: ${paidAmt.toLocaleString()} د.ج بموجب سند إرجاع رقم ${refNumber}. سبب الاسترداد: ${refundReason}]`.trim()
+      });
 
-      if (enrErr) throw enrErr;
-
-      await portalClient.database
-        .from('course_groups')
-        .update({ enrolled_count: Math.max(0, (group?.enrolled_count || 1) - 1) })
-        .eq('id', gid);
+      await updateCourseGroupEnrolledCount(gid, Math.max(0, (group?.enrolled_count || 1) - 1));
 
       if (paidAmt > 0) {
         try {
-          await portalClient.database
-            .from('academy_expenses')
-            .insert([{
-              category: 'استرداد رسوم',
-              title: `استرداد رسوم دورة: ${courseTitle} - للطالب: ${student.student_name}`,
-              amount: paidAmt,
-              paid_to: student.student_name,
-              payment_method: refundPaymentMethod,
-              notes: `سند استرجاع مالي رسمي رقم ${refNumber} بموجب الوصل الأصلي: ${student.receipt_number || 'مسجل بالنظام'}. سبب الاسترداد: ${refundReason}`,
-              recorded_by: profile?.full_name || 'موظف الاستقبال'
-            }]);
+          await createAcademyExpense({
+            category: 'استرداد رسوم',
+            title: `استرداد رسوم دورة: ${courseTitle} - للطالب: ${student.student_name}`,
+            amount: paidAmt,
+            paid_to: student.student_name,
+            payment_method: refundPaymentMethod,
+            notes: `سند استرجاع مالي رسمي رقم ${refNumber} بموجب الوصل الأصلي: ${student.receipt_number || 'مسجل بالنظام'}. سبب الاسترداد: ${refundReason}`,
+            recorded_by: profile?.full_name || 'موظف الاستقبال'
+          });
         } catch (expErr) {
           console.warn('Could not insert expense for refund:', expErr);
         }
@@ -1905,28 +1847,16 @@ export default function CourseGroupDetail() {
       const newRem = Math.max(0, targetPrice - paidAmt);
       const newPayStatus = newRem === 0 ? 'paid' : (paidAmt > 0 ? 'partial' : 'unpaid');
 
-      const { error: enrErr } = await portalClient.database
-        .from('course_enrollments')
-        .update({
-          group_id: targetGroup.id,
-          status: 'confirmed',
-          remaining_balance: newRem,
-          payment_status: newPayStatus,
-          notes: `${student.notes || ''} [تم التحويل من فوج "${group?.group_name}" إلى "${targetGroup.group_name}" لعدم اكتمال نصاب الفوج السابق]`.trim()
-        })
-        .eq('id', student.id);
+      await updateEnrollmentRefund(student.id, {
+        group_id: targetGroup.id,
+        status: 'confirmed',
+        remaining_balance: newRem,
+        payment_status: newPayStatus,
+        notes: `${student.notes || ''} [تم التحويل من فوج "${group?.group_name}" إلى "${targetGroup.group_name}" لعدم اكتمال نصاب الفوج السابق]`.trim()
+      });
 
-      if (enrErr) throw enrErr;
-
-      await portalClient.database
-        .from('course_groups')
-        .update({ enrolled_count: Math.max(0, (group?.enrolled_count || 1) - 1) })
-        .eq('id', gid);
-
-      await portalClient.database
-        .from('course_groups')
-        .update({ enrolled_count: (targetGroup.enrolled_count || 0) + 1 })
-        .eq('id', targetGroup.id);
+      await updateCourseGroupEnrolledCount(gid, Math.max(0, (group?.enrolled_count || 1) - 1));
+      await updateCourseGroupEnrolledCount(targetGroup.id, (targetGroup.enrolled_count || 0) + 1);
 
       setRefundModalStudent(null);
       alert(`تم تحويل الطالب "${student.student_name}" بنجاح إلى فوج "${targetGroup.group_name}"! تم ترحيل كامل الرصيد المدفوع (${paidAmt.toLocaleString()} د.ج).`);
@@ -3048,7 +2978,7 @@ export default function CourseGroupDetail() {
                     style={{ ...IS, paddingRight: '2.2rem' }}
                     placeholder={tr.searchExistingPlaceholder}
                     value={eForm.search}
-                    onChange={e => { setEForm(p => ({ ...p, search: e.target.value, studentId: null })); searchStudents(e.target.value); }}
+                    onChange={e => { setEForm(p => ({ ...p, search: e.target.value, studentId: null })); searchStudentsHandler(e.target.value); }}
                   />
                 </div>
                 {studentSuggestions.length > 0 && (

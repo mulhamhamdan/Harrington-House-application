@@ -1,8 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { portalClient } from '../../../lib/portalClient';
+import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { DollarSign, TrendingUp, TrendingDown, CreditCard, Plus, Receipt, Download, Search, CheckCircle, FileText, X, Printer, Filter } from 'lucide-react';
+import {
+  fetchAcademyPayments,
+  fetchAcademyExpenses,
+  createAcademyPayment,
+  createAcademyExpense,
+} from '../../repositories/financeRepository';
 
 const FINANCE_I18N = {
   ar: {
@@ -305,21 +310,12 @@ export default function FinanceOverview() {
   async function loadFinancials() {
     setLoading(true);
     try {
-      const { data: pData } = await portalClient.database
-        .from('academy_payments')
-        .select('*')
-        .order('created_at', { ascending: false });
-
+      const pData = await fetchAcademyPayments();
       let eData = [];
       if (canViewInstitutionalFinances) {
-        const { data } = await portalClient.database
-          .from('academy_expenses')
-          .select('*')
-          .order('created_at', { ascending: false });
-        eData = data || [];
+        eData = await fetchAcademyExpenses();
       }
-
-      setPayments(pData || []);
+      setPayments(pData);
       setExpenses(eData);
     } catch (err) {
       console.warn('Finance load error:', err);
@@ -328,7 +324,8 @@ export default function FinanceOverview() {
     }
   }
 
-  useEffect(() => {
+  // Load on mount and when role changes
+  React.useEffect(() => {
     loadFinancials();
   }, [canViewInstitutionalFinances]);
 
@@ -359,14 +356,7 @@ export default function FinanceOverview() {
         received_by: profile?.full_name || tr.receptionistFallback
       };
 
-      const { data, error } = await portalClient.database
-        .from('academy_payments')
-        .insert([payload])
-        .select()
-        .single();
-
-      if (error) throw error;
-
+      const data = await createAcademyPayment(payload);
       setShowAddPayment(false);
       loadFinancials();
       setSelectedReceipt(data || payload);
@@ -387,12 +377,7 @@ export default function FinanceOverview() {
         recorded_by: profile?.full_name || tr.managerFallback
       };
 
-      const { error } = await portalClient.database
-        .from('academy_expenses')
-        .insert([payload]);
-
-      if (error) throw error;
-
+      await createAcademyExpense(payload);
       setShowAddExpense(false);
       loadFinancials();
     } catch (err) {

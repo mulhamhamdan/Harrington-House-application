@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -8,6 +7,15 @@ import {
   Edit2, BookMarked, X, Check, AlertCircle, Layers
 } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
+import {
+  fetchCourseWithDetails,
+  fetchCourseGroupsByCourse,
+  fetchActiveTeachersForDropdown,
+  fetchAcademyClassroomsForDropdown,
+  fetchEnrollmentsForGroups,
+  updateCourse,
+  createCourseGroup,
+} from '../../repositories/courseRepository';
 import { DAYS_KEY_MAP } from '../../utils/scheduleConflictEngine';
 import { serializeGroupPricing, parseGroupPricing } from '../../utils/groupPricingEngine';
 
@@ -351,31 +359,21 @@ export default function CourseProfile() {
   async function load() {
     setLoading(true);
     try {
-      const [{ data: c }, { data: g }, { data: t }, { data: cls }] = await Promise.all([
-        portalClient.database.from('courses')
-          .select('*, course_categories(name_ar,slug), course_subjects(name_ar)')
-          .eq('id', id).single(),
-        portalClient.database.from('course_groups')
-          .select('*, academy_teachers(full_name, specialization)')
-          .eq('course_id', id).order('start_date'),
-        portalClient.database.from('academy_teachers').select('id,full_name').eq('status','active').order('full_name'),
-        portalClient.database.from('academy_classrooms').select('*').order('room_name'),
+      const [c, g, t, cls] = await Promise.all([
+        fetchCourseWithDetails(id),
+        fetchCourseGroupsByCourse(id),
+        fetchActiveTeachersForDropdown(),
+        fetchAcademyClassroomsForDropdown(),
       ]);
       setCourse(c);
-      setGroups(g || []);
-      setTeachers(t || []);
-      setClassrooms(cls || []);
+      setGroups(g);
+      setTeachers(t);
+      setClassrooms(cls);
 
       // load all enrollments for this course's groups
-      const gIds = (g || []).map(x => x.id);
-      if (gIds.length > 0) {
-        const { data: enr } = await portalClient.database
-          .from('course_enrollments')
-          .select('*, course_groups(group_name)')
-          .in('group_id', gIds)
-          .order('created_at', { ascending: false });
-        setAllEnrollments(enr || []);
-      }
+      const gIds = g.map(x => x.id);
+      const enr = await fetchEnrollmentsForGroups(gIds);
+      setAllEnrollments(enr);
     } catch (e) { console.warn(e); }
     finally { setLoading(false); }
   }
@@ -428,23 +426,18 @@ export default function CourseProfile() {
       const trimmedTitleEn = (editCourseForm.title_en || '').trim();
       const trimmedTitleFr = (editCourseForm.title_fr || '').trim();
 
-      const { error } = await portalClient.database
-        .from('courses')
-        .update({
-          title_ar: trimmedTitleAr,
-          title_en: trimmedTitleEn || trimmedTitleAr,
-          title_fr: trimmedTitleFr || trimmedTitleAr,
-          description_short: (editCourseForm.description_short || '').trim(),
-          description_long: (editCourseForm.description_long || '').trim(),
-          level: (editCourseForm.level || '').trim(),
-          status: editCourseForm.status || 'draft',
-          teaching_mode: editCourseForm.teaching_mode || 'in_person',
-          target_audience: targetAudienceVal,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', id);
-
-      if (error) throw error;
+      await updateCourse(id, {
+        title_ar: trimmedTitleAr,
+        title_en: trimmedTitleEn || trimmedTitleAr,
+        title_fr: trimmedTitleFr || trimmedTitleAr,
+        description_short: (editCourseForm.description_short || '').trim(),
+        description_long: (editCourseForm.description_long || '').trim(),
+        level: (editCourseForm.level || '').trim(),
+        status: editCourseForm.status || 'draft',
+        teaching_mode: editCourseForm.teaching_mode || 'in_person',
+        target_audience: targetAudienceVal,
+        updated_at: new Date().toISOString(),
+      });
       setShowEditCourse(false);
       await load();
     } catch (err) {
@@ -531,8 +524,7 @@ export default function CourseProfile() {
         discount_info: pricingMeta,
         status: groupForm.status,
       };
-      const { error } = await portalClient.database.from('course_groups').insert([payload]);
-      if (error) throw error;
+      await createCourseGroup(payload);
       setShowAddGroup(false);
       setGroupForm({ group_name:'',teacher_id:'',start_date:'',end_date:'',days_of_week:[],session_time:'',session_duration_hours:1.5,schedule_slots:[],total_sessions:'',location:'',min_students:3,max_students:15,enrollment_deadline:'',pricing_mode:'age_tiered',adult_price:'',child_price:'',age_threshold:14,price:'',currency:'DZD',installment_available:false,registration_fee:'',status:'open' });
       load();

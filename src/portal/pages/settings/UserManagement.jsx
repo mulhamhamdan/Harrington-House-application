@@ -1,9 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../../context/ToastContext';
+import {
+  fetchAllUserProfiles,
+  fetchTeachersForUserMgmt,
+  findUserProfileByEmail,
+  getAuthUserIdByEmail,
+  createUserProfile,
+  updateUserProfile,
+  toggleUserActive,
+  adminSetUserPassword,
+} from '../../repositories/userRepository';
 import {
   Users, UserPlus, Shield, ShieldCheck, Mail, Phone, Lock,
   Search, Filter, CheckCircle2, XCircle, Edit2, Loader2,
@@ -339,19 +348,12 @@ export default function UserManagement() {
   async function loadData() {
     setLoading(true);
     try {
-      const [uRes, tRes] = await Promise.all([
-        portalClient.database
-          .from('user_profiles')
-          .select('*')
-          .order('created_at', { ascending: false }),
-        portalClient.database
-          .from('academy_teachers')
-          .select('id, full_name, specialization, phone, email')
-          .order('full_name', { ascending: true })
+      const [users, teachers] = await Promise.all([
+        fetchAllUserProfiles(),
+        fetchTeachersForUserMgmt(),
       ]);
-
-      if (uRes.data) setUsers(uRes.data);
-      if (tRes.data) setTeachersList(tRes.data);
+      setUsers(users);
+      setTeachersList(teachers);
     } catch (e) {
       console.warn('Load users error:', e);
       showToast(tr.toastLoadError, 'error');
@@ -404,8 +406,7 @@ export default function UserManagement() {
           authUserId = authData.data?.user?.id || authData.user?.id || authData.id;
         } else if (authData.message?.includes('already exists') || authData.error?.includes('already')) {
           // If auth user already exists in auth.users, query their actual UUID
-          const { data: rpcId } = await portalClient.database.rpc('get_auth_user_id', { p_email: cleanEmail });
-          authUserId = rpcId || null;
+          authUserId = await getAuthUserIdByEmail(cleanEmail);
         } else {
           throw new Error(authData.message || authData.error || 'فشل إنشاء حساب المصادقة');
         }
@@ -413,17 +414,13 @@ export default function UserManagement() {
         console.warn('Auth creation note:', authErr.message);
         // Fallback: try querying actual auth user UUID
         try {
-          const { data: rpcId } = await portalClient.database.rpc('get_auth_user_id', { p_email: cleanEmail });
+          const rpcId = await getAuthUserIdByEmail(cleanEmail);
           if (rpcId) authUserId = rpcId;
         } catch (_) {}
       }
 
       // Check if a profile record with this email already exists
-      const { data: existingProfile } = await portalClient.database
-        .from('user_profiles')
-        .select('id')
-        .ilike('email', cleanEmail)
-        .maybeSingle();
+      const existingProfile = await findUserProfileByEmail(cleanEmail);
 
       // 2. Insert or update record in user_profiles table
       const profilePayload = {
@@ -437,16 +434,9 @@ export default function UserManagement() {
       };
 
       if (existingProfile) {
-        const { error } = await portalClient.database
-          .from('user_profiles')
-          .update(profilePayload)
-          .eq('id', existingProfile.id);
-        if (error) throw error;
+        await updateUserProfile(existingProfile.id, profilePayload);
       } else {
-        const { error } = await portalClient.database
-          .from('user_profiles')
-          .insert([profilePayload]);
-        if (error) throw error;
+        await createUserProfile(profilePayload);
       }
 
       showToast(tr.toastCreated(form.full_name, getRoleLabel(form.role, language)), 'success');
@@ -486,22 +476,13 @@ export default function UserManagement() {
         is_active: editForm.is_active
       };
 
-      const { error } = await portalClient.database
-        .from('user_profiles')
-        .update(updatePayload)
-        .eq('id', editingUser.id);
-
-      if (error) throw error;
+      await updateUserProfile(editingUser.id, updatePayload);
 
       // If admin entered a new password, update via admin_set_user_password RPC
       if (editForm.new_password && editForm.new_password.trim().length >= 6) {
-        const { data: rpcRes, error: rpcErr } = await portalClient.database.rpc('admin_set_user_password', {
-          p_email: editingUser.email,
-          p_new_password: editForm.new_password.trim()
-        });
-
-        if (rpcErr || (rpcRes && rpcRes.success === false)) {
-          throw new Error(rpcErr?.message || rpcRes?.error || 'Failed to update user password');
+        const rpcRes = await adminSetUserPassword(editingUser.email, editForm.new_password.trim());
+        if (rpcRes && rpcRes.success === false) {
+          throw new Error(rpcRes?.error || 'Failed to update user password');
         }
       }
 
@@ -525,13 +506,9 @@ export default function UserManagement() {
 
     setSubmitting(true);
     try {
-      const { data: rpcRes, error: rpcErr } = await portalClient.database.rpc('admin_set_user_password', {
-        p_email: resetPassUser.email,
-        p_new_password: quickPassword.trim()
-      });
-
-      if (rpcErr || (rpcRes && rpcRes.success === false)) {
-        throw new Error(rpcErr?.message || rpcRes?.error || 'Failed to update user password');
+      const rpcRes = await adminSetUserPassword(resetPassUser.email, quickPassword.trim());
+      if (rpcRes && rpcRes.success === false) {
+        throw new Error(rpcRes?.error || 'Failed to update user password');
       }
 
       showToast(tr.toastPasswordUpdated, 'success');
@@ -547,12 +524,7 @@ export default function UserManagement() {
   async function handleToggleActive(user) {
     try {
       const newStatus = !user.is_active;
-      const { error } = await portalClient.database
-        .from('user_profiles')
-        .update({ is_active: newStatus })
-        .eq('id', user.id);
-
-      if (error) throw error;
+      await toggleUserActive(user.id, newStatus);
 
       showToast(newStatus ? tr.toastAccountActive : tr.toastAccountDisabled, newStatus ? 'success' : 'warning');
       setUsers(users.map(u => u.id === user.id ? { ...u, is_active: newStatus } : u));

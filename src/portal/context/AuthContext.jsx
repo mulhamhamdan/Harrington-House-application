@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { portalClient } from '../../lib/portalClient';
+import { resolveLoginEmail, isProfileActive, buildFallbackProfile } from '../services/authService';
 
 const AuthContext = createContext(null);
 
@@ -64,49 +65,26 @@ export function AuthProvider({ children }) {
         return data;
       } else {
         // Fallback profile if user_profiles row hasn't been created yet
-        const fallback = {
-          full_name: userObj?.profile?.name || userObj?.email?.split('@')[0] || 'المستخدم',
-          email: userObj?.email || '',
-          role: 'receptionist',
-          is_active: true
-        };
-        setProfile(fallback);
-        return fallback;
+        const fallbackProfile = buildFallbackProfile(userObj);
+        setProfile(fallbackProfile);
+        return fallbackProfile;
       }
     } catch (e) {
       console.warn('loadProfile error:', e);
-      const fallback = {
-        full_name: userObj?.profile?.name || 'المستخدم',
-        email: userObj?.email || '',
-        role: 'receptionist',
-        is_active: true
-      };
-      setProfile(fallback);
-      return fallback;
+      const fallbackProfile = buildFallbackProfile(userObj);
+      setProfile(fallbackProfile);
+      return fallbackProfile;
     }
   }
 
   async function signIn(identifier, password) {
-    let cleanEmail = identifier ? identifier.trim() : '';
-    if (cleanEmail && !cleanEmail.includes('@')) {
-      let code = cleanEmail.toUpperCase();
-      if (code.startsWith('TCH-') || code.startsWith('TEA-')) {
-        cleanEmail = code.toLowerCase() + '@teacher.harrington.dz';
-      } else if (code.startsWith('STU-') || /^\d+$/.test(code)) {
-        if (!code.startsWith('STU-')) {
-          code = 'STU-' + code;
-        }
-        cleanEmail = code.toLowerCase() + '@student.harrington.dz';
-      } else {
-        // Teacher or staff username shorthand without domain (e.g. "nadir.kateb")
-        cleanEmail = cleanEmail.toLowerCase() + '@harrington.org';
-      }
-    }
+    // Business logic for email resolution lives in authService
+    const resolvedEmail = resolveLoginEmail(identifier);
 
-    const { data, error } = await portalClient.auth.signInWithPassword({ email: cleanEmail, password });
+    const { data, error } = await portalClient.auth.signInWithPassword({ email: resolvedEmail, password });
     if (error) return { error };
     const p = await loadProfile(data.user.id, data.user);
-    if (p && p.is_active === false) {
+    if (!isProfileActive(p)) {
       await portalClient.auth.signOut();
       setUser(null);
       setProfile(null);

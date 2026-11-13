@@ -1,10 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { Calendar, Clock, MapPin, Plus, User, AlertTriangle, CheckCircle2, X, Trash2, Filter, Layers, BookOpen, ExternalLink } from 'lucide-react';
 import { extractSlotsFromGroup, DAYS_KEY_MAP, ALL_DAYS, normalizeDay, timeToMinutes, doTimesOverlap } from '../../utils/scheduleConflictEngine';
+import {
+  fetchAcademySchedules,
+  fetchActiveTeachers,
+  fetchAcademyClassrooms,
+  fetchCourseGroupsForSchedule,
+  createAcademySchedule,
+  deleteAcademySchedule,
+} from '../../repositories/scheduleRepository';
 
 const LANG_MAP = {
   english: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
@@ -159,22 +166,11 @@ export default function ScheduleManager() {
   async function loadData() {
     setLoading(true);
     try {
-      const [{ data: sData }, { data: tData }, { data: cData }, { data: gData }] = await Promise.all([
-        portalClient.database
-          .from('academy_schedules')
-          .select('*, academy_teachers(full_name), academy_classrooms(room_name)')
-          .order('created_at', { ascending: false }),
-        portalClient.database
-          .from('academy_teachers')
-          .select('id, full_name, specialization')
-          .eq('status', 'active'),
-        portalClient.database
-          .from('academy_classrooms')
-          .select('*'),
-        portalClient.database
-          .from('course_groups')
-          .select('*, courses(id, title_ar, title_en), academy_teachers(full_name)')
-          .in('status', ['open', 'in_progress', 'full'])
+      const [sData, tData, cData, gData] = await Promise.all([
+        fetchAcademySchedules(),
+        fetchActiveTeachers(),
+        fetchAcademyClassrooms(),
+        fetchCourseGroupsForSchedule(),
       ]);
 
       setSchedules(sData || []);
@@ -306,12 +302,7 @@ export default function ScheduleManager() {
         status: 'active'
       };
 
-      const { error } = await portalClient.database
-        .from('academy_schedules')
-        .insert([payload]);
-
-      if (error) throw error;
-
+      await createAcademySchedule(payload);
       setShowAddModal(false);
       loadData();
     } catch (err) {
@@ -322,7 +313,7 @@ export default function ScheduleManager() {
   async function handleDelete(id) {
     if (!window.confirm(tr.confirmDelete)) return;
     try {
-      await portalClient.database.from('academy_schedules').delete().eq('id', id);
+      await deleteAcademySchedule(id);
       loadData();
     } catch (e) {
       alert(e.message || tr.errDelete);

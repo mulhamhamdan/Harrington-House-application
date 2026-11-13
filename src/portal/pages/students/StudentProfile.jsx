@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import {
@@ -11,6 +10,16 @@ import {
 } from 'lucide-react';
 import { resolveStudentPrice, parseGroupPricing } from '../../utils/groupPricingEngine';
 import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/studentStorageEngine';
+import {
+  fetchStudentById,
+  updateStudent,
+  createEnrollment,
+  updateGroupEnrolledCount,
+  fetchOpenGroupsForEnrollment,
+  fetchStudentExamsByPhone,
+  updateStudentStatus,
+  adminSetStudentAccount,
+} from '../../repositories/studentRepository';
 
 /* ── Translations ── */
 const T = {
@@ -256,14 +265,14 @@ export default function StudentProfile() {
     }
     setResettingPassword(true);
     try {
-      const { data, error } = await portalClient.database.rpc('admin_set_student_account', {
-        p_student_id: id,
-        p_password: newPassword.trim(),
-        p_custom_code: student?.student_code || null
+      const data = await adminSetStudentAccount({
+        studentId: id,
+        password: newPassword.trim(),
+        customCode: student?.student_code || null
       });
 
-      if (error || (data && data.success === false)) {
-        throw new Error(error?.message || data?.error || 'Failed to update student account');
+      if (data && data.success === false) {
+        throw new Error(data?.error || 'Failed to update student account');
       }
 
       setStudent(prev => ({
@@ -507,12 +516,8 @@ export default function StudentProfile() {
   };
 
   async function loadOpenGroups() {
-    const { data } = await portalClient.database
-      .from('course_groups')
-      .select('*, courses(title_ar, title_en, extra_fields, course_categories(slug)), academy_teachers(full_name)')
-      .eq('status', 'open')
-      .order('start_date');
-    setOpenGroups(data || []);
+    const data = await fetchOpenGroupsForEnrollment();
+    setOpenGroups(data);
   }
 
   async function handleEnrollInGroup(group) {
@@ -529,7 +534,6 @@ export default function StudentProfile() {
         student_id: student.id,
         student_name: student.student_name || student.full_name,
         student_phone: student.phone || '',
-        // Auto-fill guardian from emergency contact
         guardian_name: guardianRequired ? (student.guardian_name || '') : '',
         guardian_phone: guardianRequired ? (student.guardian_phone || '') : '',
         status: 'confirmed',
@@ -539,12 +543,8 @@ export default function StudentProfile() {
         notes: tierNote,
         enrolled_by: profile?.full_name || (lang === 'ar' ? 'موظف' : lang === 'fr' ? 'Personnel' : 'Staff'),
       };
-      const { error } = await portalClient.database.from('course_enrollments').insert([payload]);
-      if (error) throw error;
-      await portalClient.database
-        .from('course_groups')
-        .update({ enrolled_count: (group.enrolled_count || 0) + 1 })
-        .eq('id', group.id);
+      await createEnrollment(payload);
+      await updateGroupEnrolledCount(group.id, (group.enrolled_count || 0) + 1);
       setEnrollSuccess(group.id);
       await loadOpenGroups();
     } catch (err) {
@@ -557,24 +557,14 @@ export default function StudentProfile() {
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const sRes = await portalClient.database
-        .from('academy_students')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (!sRes.error && sRes.data) {
-        setStudent(sRes.data);
-        setEditForm(sRes.data);
-        // Load placement exams by matching phone number
-        const phone = sRes.data.phone?.trim();
+      const sData = await fetchStudentById(id).catch(() => null);
+      if (sData) {
+        setStudent(sData);
+        setEditForm(sData);
+        const phone = sData.phone?.trim();
         if (phone && phone.length >= 6) {
-          const { data: examData } = await portalClient.database
-            .from('placement_exams')
-            .select('*')
-            .eq('student_phone', phone)
-            .order('created_at', { ascending: false });
-          setExams(examData || []);
+          const exams = await fetchStudentExamsByPhone(phone);
+          setExams(exams);
         } else {
           setExams([]);
         }
@@ -595,33 +585,30 @@ export default function StudentProfile() {
         finalIdCardKey = uploadResult.key;
       }
 
-      const { error } = await portalClient.database
-        .from('academy_students')
-        .update({
-          student_name: editForm.student_name,
-          phone: editForm.phone,
-          email: editForm.email,
-          date_of_birth: editForm.date_of_birth || null,
-          nationality: editForm.nationality || null,
-          address: editForm.address || null,
-          guardian_name: editForm.guardian_name || null,
-          guardian_phone: editForm.guardian_phone || null,
-          target_language: editForm.target_language,
-          level: editForm.level,
-          status: editForm.status,
-          notes: editForm.notes || null,
-          id_card_url: finalIdCardUrl,
-          id_card_key: finalIdCardKey,
-        })
-        .eq('id', id);
-      if (!error) {
-        const updated = { ...student, ...editForm, id_card_url: finalIdCardUrl, id_card_key: finalIdCardKey };
-        setStudent(updated);
-        setEditForm(updated);
-        setIdCardFile(null);
-        setIdCardPreview('');
-        setEditing(false);
-      }
+      const updates = {
+        student_name: editForm.student_name,
+        phone: editForm.phone,
+        email: editForm.email,
+        date_of_birth: editForm.date_of_birth || null,
+        nationality: editForm.nationality || null,
+        address: editForm.address || null,
+        guardian_name: editForm.guardian_name || null,
+        guardian_phone: editForm.guardian_phone || null,
+        target_language: editForm.target_language,
+        level: editForm.level,
+        status: editForm.status,
+        notes: editForm.notes || null,
+        id_card_url: finalIdCardUrl,
+        id_card_key: finalIdCardKey,
+      };
+
+      await updateStudent(id, updates);
+      const updated = { ...student, ...updates };
+      setStudent(updated);
+      setEditForm(updated);
+      setIdCardFile(null);
+      setIdCardPreview('');
+      setEditing(false);
     } finally {
       setSaving(false);
     }
@@ -630,14 +617,9 @@ export default function StudentProfile() {
   async function handleQuickStatusChange(newStatus) {
     if (!newStatus || newStatus === student?.status) return;
     try {
-      const { error } = await portalClient.database
-        .from('academy_students')
-        .update({ status: newStatus })
-        .eq('id', id);
-      if (!error) {
-        setStudent(prev => ({ ...prev, status: newStatus }));
-        setEditForm(prev => ({ ...prev, status: newStatus }));
-      }
+      await updateStudentStatus(id, newStatus);
+      setStudent(prev => ({ ...prev, status: newStatus }));
+      setEditForm(prev => ({ ...prev, status: newStatus }));
     } catch (e) {
       console.warn('Status update error:', e);
     }

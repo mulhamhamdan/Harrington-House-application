@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
@@ -9,6 +8,15 @@ import {
   Sparkles, Save, ShieldAlert, Award
 } from 'lucide-react';
 import { ABSENCE_LIMIT, getAbsenceStatus, getTardinessStatus, calculateCertificateEligibility } from '../../utils/attendanceEngine';
+import {
+  fetchGroupsForAttendance,
+  fetchGroupEnrollments,
+  fetchAttendanceForDate,
+  deleteAttendanceForDate,
+  insertAttendanceRecords,
+  fetchEnrollmentAttendance,
+  updateEnrollmentStats,
+} from '../../repositories/attendanceRepository';
 
 const DAYS_MAP = {
   ar: {
@@ -206,12 +214,7 @@ export default function AttendanceManager() {
   async function loadGroups() {
     setLoadingGroups(true);
     try {
-      const { data, error } = await portalClient.database
-        .from('course_groups')
-        .select('*, courses(title_ar, title_en, level), academy_teachers(full_name)')
-        .in('status', ['open', 'full', 'active'])
-        .order('session_time', { ascending: true });
-
+      const data = await fetchGroupsForAttendance();
       if (data) {
         if (isTeacher) {
           const teacherGroups = data.filter(g =>
@@ -249,22 +252,11 @@ export default function AttendanceManager() {
     setLoadingEnrollments(true);
     setSaveSuccessNotice(false);
     try {
-      const [{ data: enrs }, { data: atts }] = await Promise.all([
-        portalClient.database
-          .from('course_enrollments')
-          .select('*')
-          .eq('group_id', group.id)
-          .eq('status', 'confirmed')
-          .order('student_name', { ascending: true }),
-        portalClient.database
-          .from('student_attendance')
-          .select('*')
-          .eq('group_id', group.id)
-          .eq('attendance_date', selectedDate),
+      const [currentEnrs, currentAtts] = await Promise.all([
+        fetchGroupEnrollments(group.id),
+        fetchAttendanceForDate(group.id, selectedDate),
       ]);
 
-      const currentEnrs = enrs || [];
-      const currentAtts = atts || [];
       setEnrollments(currentEnrs);
       setExistingAttendance(currentAtts);
 
@@ -344,12 +336,8 @@ export default function AttendanceManager() {
     setSavingAttendance(true);
     setSaveSuccessNotice(false);
     try {
-      // 1. Delete existing attendance records for this group and date to allow clean overwrite/update
-      await portalClient.database
-        .from('student_attendance')
-        .delete()
-        .eq('group_id', selectedGroup.id)
-        .eq('attendance_date', selectedDate);
+      // 1. Delete existing attendance records for this group and date to allow clean overwrite
+      await deleteAttendanceForDate(selectedGroup.id, selectedDate);
 
       // 2. Prepare new records
       const recordsToInsert = enrollments.map(e => ({
@@ -367,24 +355,17 @@ export default function AttendanceManager() {
         recorded_by: profile?.full_name || tr.recordedByReceptionist,
       }));
 
-      const { error: insError } = await portalClient.database
-        .from('student_attendance')
-        .insert(recordsToInsert);
-
-      if (insError) throw insError;
+      await insertAttendanceRecords(recordsToInsert);
 
       // 3. Update absence_count, late_count, and total_late_minutes for each student
       for (const e of enrollments) {
-        const { data: stAtts } = await portalClient.database
-          .from('student_attendance')
-          .select('status, late_minutes')
-          .eq('enrollment_id', e.id);
+        const stAtts = await fetchEnrollmentAttendance(e.id);
 
         let totalAbsences = 0;
         let totalLates = 0;
         let totalLateMinutes = 0;
 
-        (stAtts || []).forEach(att => {
+        stAtts.forEach(att => {
           if (att.status === 'absent') totalAbsences++;
           if (att.status === 'late') {
             totalLates++;
@@ -394,27 +375,18 @@ export default function AttendanceManager() {
 
         const isDisqualified = totalAbsences >= ABSENCE_LIMIT;
 
-        await portalClient.database
-          .from('course_enrollments')
-          .update({
-            absence_count: totalAbsences,
-            late_count: totalLates,
-            total_late_minutes: totalLateMinutes,
-            certificate_status: isDisqualified ? 'ineligible_absence' : (e.certificate_status === 'ineligible_absence' ? 'pending' : e.certificate_status)
-          })
-          .eq('id', e.id);
+        await updateEnrollmentStats(e.id, {
+          absence_count: totalAbsences,
+          late_count: totalLates,
+          total_late_minutes: totalLateMinutes,
+          certificate_status: isDisqualified ? 'ineligible_absence' : (e.certificate_status === 'ineligible_absence' ? 'pending' : e.certificate_status)
+        });
       }
 
       setSaveSuccessNotice(true);
       // Refresh enrollments to reflect updated absence count & late stats
-      const { data: updatedEnrs } = await portalClient.database
-        .from('course_enrollments')
-        .select('*')
-        .eq('group_id', selectedGroup.id)
-        .eq('status', 'confirmed')
-        .order('student_name', { ascending: true });
-
-      setEnrollments(updatedEnrs || []);
+      const updatedEnrs = await fetchGroupEnrollments(selectedGroup.id);
+      setEnrollments(updatedEnrs);
       setTimeout(() => setSaveSuccessNotice(false), 4000);
 
     } catch (err) {

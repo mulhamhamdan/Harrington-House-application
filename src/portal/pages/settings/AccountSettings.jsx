@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../../context/ToastContext';
 import { portalClient } from '../../../lib/portalClient';
+import { updateOwnProfile } from '../../repositories/userRepository';
 import {
   User, Mail, Phone, Lock, Shield, CheckCircle2,
   Save, Eye, EyeOff, Loader2, KeyRound, Edit3, AlertTriangle
@@ -168,15 +169,10 @@ export default function AccountSettings() {
     }
     setSavingProfile(true);
     try {
-      const { error } = await portalClient.database
-        .from('user_profiles')
-        .update({
-          full_name: profileForm.full_name.trim(),
-          phone: profileForm.phone.trim() || null,
-        })
-        .eq('id', profile.id);
-
-      if (error) throw error;
+      await updateOwnProfile(profile.id, {
+        full_name: profileForm.full_name.trim(),
+        phone: profileForm.phone.trim() || null,
+      });
       await loadProfile(user.id, user);
       showToast(tr.toastProfileSaved, 'success');
       setProfileEditing(false);

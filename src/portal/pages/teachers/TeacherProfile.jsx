@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { portalClient } from '../../../lib/portalClient';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../../context/ToastContext';
@@ -26,6 +25,18 @@ import {
   printTeacherAccessSlip,
   getTeacherWhatsAppMessage
 } from '../../utils/teacherAccessSlip';
+import {
+  fetchTeacherById,
+  updateTeacher,
+  fetchTeacherSchedules,
+  fetchTeacherCertificates,
+  fetchTeacherContracts,
+  fetchTeacherLinkedAccount,
+  syncTeacherProfile,
+  checkDuplicateTeacherEmail,
+  checkDuplicateTeacherPhone,
+  adminSetTeacherAccount,
+} from '../../repositories/teacherRepository';
 
 export default function TeacherProfile() {
   const { id } = useParams();
@@ -76,50 +87,21 @@ export default function TeacherProfile() {
   async function loadData() {
     setLoading(true);
     try {
-      const { data: tData, error: tErr } = await portalClient.database
-        .from('academy_teachers')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (tErr) throw tErr;
+      const tData = await fetchTeacherById(id);
       setTeacher(tData);
       initEditState(tData);
 
-      // Load assigned schedules
-      const { data: sData } = await portalClient.database
-        .from('academy_schedules')
-        .select('*, academy_classrooms(room_name)')
-        .eq('teacher_id', id);
+      const [sData, certData, contractData, profileRow] = await Promise.all([
+        fetchTeacherSchedules(id),
+        fetchTeacherCertificates(id),
+        fetchTeacherContracts(id),
+        fetchTeacherLinkedAccount(id),
+      ]);
 
-      setSchedules(sData || []);
-
-      // Load issued teacher certificates
-      const { data: certData } = await portalClient.database
-        .from('teacher_certificates')
-        .select('*')
-        .eq('teacher_id', id)
-        .order('created_at', { ascending: false });
-
-      setCertificates(certData || []);
-
-      // Load issued teacher contracts
-      const { data: contractData } = await portalClient.database
-        .from('teacher_contracts')
-        .select('*')
-        .eq('teacher_id', id)
-        .order('created_at', { ascending: false });
-
-      setContracts(contractData || []);
-
-      // Load linked portal login account
-      const { data: profileRow } = await portalClient.database
-        .from('user_profiles')
-        .select('*')
-        .eq('linked_teacher_id', id)
-        .maybeSingle();
-
-      setLinkedAccount(profileRow || null);
+      setSchedules(sData);
+      setCertificates(certData);
+      setContracts(contractData);
+      setLinkedAccount(profileRow);
     } catch (e) {
       console.warn('Teacher load error:', e);
     } finally {
@@ -166,12 +148,7 @@ export default function TeacherProfile() {
     setSaving(true);
     try {
       // 1. Check duplicate email against other teachers
-      const { data: dupEmail } = await portalClient.database
-        .from('academy_teachers')
-        .select('id, full_name')
-        .ilike('email', cleanEmail)
-        .neq('id', id)
-        .maybeSingle();
+      const dupEmail = await checkDuplicateTeacherEmail(cleanEmail, id);
 
       if (dupEmail) {
         showToast(
@@ -187,12 +164,7 @@ export default function TeacherProfile() {
       }
 
       // 2. Check duplicate phone against other teachers
-      const { data: dupPhone } = await portalClient.database
-        .from('academy_teachers')
-        .select('id, full_name')
-        .eq('phone', cleanPhone)
-        .neq('id', id)
-        .maybeSingle();
+      const dupPhone = await checkDuplicateTeacherPhone(cleanPhone, id);
 
       if (dupPhone) {
         showToast(
@@ -243,19 +215,11 @@ export default function TeacherProfile() {
         certificate_key: finalCertKey
       };
 
-      const { error } = await portalClient.database
-        .from('academy_teachers')
-        .update(payload)
-        .eq('id', id);
-
-      if (error) throw error;
+      await updateTeacher(id, payload);
 
       // Keep user_profiles name and phone in sync, but do NOT overwrite portal login email!
       try {
-        await portalClient.database
-          .from('user_profiles')
-          .update({ full_name: cleanFullName, phone: cleanPhone })
-          .eq('linked_teacher_id', id);
+        await syncTeacherProfile(id, { full_name: cleanFullName, phone: cleanPhone });
       } catch (profileErr) {
         console.warn('Could not sync user profile:', profileErr);
       }
@@ -286,14 +250,14 @@ export default function TeacherProfile() {
 
     setResettingPassword(true);
     try {
-      const { data: rpcRes, error: rpcErr } = await portalClient.database.rpc('admin_set_teacher_account', {
-        p_teacher_id: id,
-        p_login_email: targetEmail,
-        p_password: newPassword.trim()
+      const rpcRes = await adminSetTeacherAccount({
+        teacherId: id,
+        loginEmail: targetEmail,
+        password: newPassword.trim()
       });
 
-      if (rpcErr || (rpcRes && rpcRes.success === false)) {
-        throw new Error(rpcErr?.message || rpcRes?.error || 'Failed to update password');
+      if (rpcRes && rpcRes.success === false) {
+        throw new Error(rpcRes?.error || 'Failed to update password');
       }
 
       setLastGeneratedPassword(newPassword.trim());
@@ -328,14 +292,14 @@ export default function TeacherProfile() {
 
     setActivating(true);
     try {
-      const { data: rpcRes, error: rpcErr } = await portalClient.database.rpc('admin_set_teacher_account', {
-        p_teacher_id: id,
-        p_login_email: cleanEmail,
-        p_password: activatePassword.trim()
+      const rpcRes = await adminSetTeacherAccount({
+        teacherId: id,
+        loginEmail: cleanEmail,
+        password: activatePassword.trim()
       });
 
-      if (rpcErr || (rpcRes && rpcRes.success === false)) {
-        throw new Error(rpcErr?.message || rpcRes?.error || 'Failed to activate teacher account');
+      if (rpcRes && rpcRes.success === false) {
+        throw new Error(rpcRes?.error || 'Failed to activate teacher account');
       }
 
       setLastGeneratedPassword(activatePassword.trim());

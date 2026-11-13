@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { portalClient } from '../../../lib/portalClient';
+import { verifyTeacherCertificate } from '../../repositories/userRepository';
 import {
   ShieldCheck, AlertTriangle, CheckCircle2, Award, Calendar,
   User, Building, FileText, ArrowRight, Printer, ExternalLink, Globe
@@ -23,18 +23,9 @@ export default function VerifyTeacherCertificate() {
       }
       setLoading(true);
       try {
-        const { data, error: queryErr } = await portalClient.database
-          .from('teacher_certificates')
-          .select('*, academy_teachers(full_name, phone, email)')
-          .eq('certificate_number', certNumber.trim())
-          .single();
-
-        if (queryErr || !data) {
-          setError(true);
-        } else {
-          setCert(data);
-          setError(false);
-        }
+        const data = await verifyTeacherCertificate(certNumber);
+        setCert(data);
+        setError(false);
       } catch (e) {
         console.warn('Verification error:', e);
         setError(true);
