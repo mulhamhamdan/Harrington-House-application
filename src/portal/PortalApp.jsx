@@ -17,6 +17,7 @@ import PlacementHistory from './pages/placement/PlacementHistory';
 import TeacherList from './pages/teachers/TeacherList';
 import AddTeacher from './pages/teachers/AddTeacher';
 import TeacherProfile from './pages/teachers/TeacherProfile';
+import TeacherEvaluationsManager from './pages/teachers/TeacherEvaluationsManager';
 import FinanceOverview from './pages/finance/FinanceOverview';
 import ScheduleManager from './pages/scheduling/ScheduleManager';
 import VirtualRooms from './pages/virtual-rooms/VirtualRooms';
@@ -134,6 +135,13 @@ export default function PortalApp() {
             <Route path="scheduling" element={
               <RequireAuth roles={['admin', 'academic_director', 'teacher', 'receptionist']}>
                 <ScheduleManager />
+              </RequireAuth>
+            } />
+
+            {/* Student Academic Evaluations Management */}
+            <Route path="evaluations" element={
+              <RequireAuth roles={['admin', 'academic_director', 'teacher']}>
+                <TeacherEvaluationsManager />
               </RequireAuth>
             } />
 

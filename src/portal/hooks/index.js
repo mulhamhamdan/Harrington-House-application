@@ -8,4 +8,6 @@ export * from './useCourses';
 export * from './useAttendance';
 export * from './useFinance';
 export * from './useSchedule';
+export * from './useTeacherReviews';
+export * from './useStudentEvaluations';
 

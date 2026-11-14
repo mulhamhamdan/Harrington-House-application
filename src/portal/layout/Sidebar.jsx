@@ -5,7 +5,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import {
   LayoutDashboard, Users, GraduationCap, DollarSign,
   Calendar, BookOpen, LogOut, Menu, X, ChevronRight,
-  Shield, ClipboardList, BookMarked, ClipboardCheck
+  Shield, ClipboardList, BookMarked, ClipboardCheck, Award
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { to: '/portal/students', icon: Users, key: 'students', label: 'إدارة الطلاب', labelEn: 'Students', labelFr: 'Gestion des étudiants', roles: ['admin', 'academic_director', 'receptionist'] },
   { to: '/portal/placement', icon: ClipboardList, key: 'placement', label: 'اختبارات القبول', labelEn: 'Placement Exams', labelFr: 'Tests de niveau', roles: ['admin', 'academic_director', 'receptionist'] },
   { to: '/portal/courses', icon: BookMarked, key: 'courses', label: 'كورساتي ومجموعاتي', labelEn: 'My Courses & Groups', labelFr: 'Mes Cours & Groupes', roles: ['admin', 'academic_director', 'receptionist', 'teacher'] },
+  { to: '/portal/evaluations', icon: Award, key: 'evaluations', label: 'متابعة وتقييمات الطلاب', labelEn: 'Student Evaluations', labelFr: 'Évaluations des étudiants', roles: ['admin', 'academic_director', 'teacher'] },
   { to: '/portal/teachers', icon: GraduationCap, key: 'teachers', label: 'إدارة المعلمين', labelEn: 'Teachers', labelFr: 'Enseignants', roles: ['admin', 'academic_director'] },
   { to: '/portal/finance', icon: DollarSign, key: 'finance', label: 'إدارة الماليات', labelEn: 'Finance', labelFr: 'Finances', roles: ['admin', 'accountant'] },
   { to: '/portal/scheduling', icon: Calendar, key: 'scheduling', label: 'الجدول والحصص', labelEn: 'Scheduling', labelFr: 'Planning', roles: ['admin', 'academic_director', 'teacher', 'receptionist'] },

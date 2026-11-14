@@ -7,8 +7,9 @@ import {
   ArrowRight, User, Phone, Mail, Award, DollarSign, Calendar,
   Clock, Edit2, Save, X, Loader2, MapPin, Upload, Image, FileText,
   Trash2, Eye, Download, CheckCircle2, AlertTriangle, FileCheck,
-  ExternalLink, Printer, ShieldCheck, Plus, Key, EyeOff, MessageCircle, Check, Copy, Sparkles
+  ExternalLink, Printer, ShieldCheck, Plus, Key, EyeOff, MessageCircle, Check, Copy, Sparkles, Star
 } from 'lucide-react';
+import { useTeacherReviews } from '../../hooks/useTeacherReviews';
 
 import {
   TEACHER_SPECIALIZATION_GROUPS,
@@ -50,6 +51,12 @@ export default function TeacherProfile() {
   const [certificates, setCertificates] = useState([]);
   const [contracts, setContracts] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Reviews Controller Hook (Strict role-based privacy)
+  const { reviews: teacherReviews, metrics: reviewMetrics, loading: loadingReviews } = useTeacherReviews({
+    teacherId: id,
+    viewerRole: profile?.role || role
+  });
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editForm, setEditForm] = useState({});
@@ -1369,6 +1376,141 @@ export default function TeacherProfile() {
                     </span>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+
+          {/* Card 3: Student Reviews & Evaluations Archive */}
+          <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: 10 }}>
+              <div>
+                <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '1.05rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Star size={18} color="var(--gold)" fill="var(--gold)" />
+                  <span>
+                    {language === 'en' ? `Student Reviews & Evaluations (${reviewMetrics.count})` : language === 'fr' ? `Avis et Évaluations des Étudiants (${reviewMetrics.count})` : `سجل تقييمات وآراء الطلاب (${reviewMetrics.count})`}
+                  </span>
+                </h3>
+                <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                  {language === 'en' ? 'Direct feedback submitted by enrolled students across classes' : 'تقييمات وملاحظات الطلاب المسجلين في الأفواج الدراسية'}
+                </p>
+              </div>
+
+              {reviewMetrics.count > 0 && (
+                <div style={{
+                  display: 'flex', alignItems: 'center', gap: 6,
+                  background: 'rgba(196,149,42,0.1)', border: '1px solid rgba(196,149,42,0.3)',
+                  padding: '4px 12px', borderRadius: 100, fontSize: '0.85rem', fontWeight: 800, color: 'var(--gold)'
+                }}>
+                  <Star size={15} fill="var(--gold)" color="var(--gold)" />
+                  <span>{reviewMetrics.overallAverage} / 5.0</span>
+                </div>
+              )}
+            </div>
+
+            {loadingReviews ? (
+              <div style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--ink-light)' }}>
+                <Loader2 size={24} className="spin" style={{ display: 'inline-block', marginBottom: 6 }} />
+                <p style={{ margin: 0, fontSize: '0.85rem' }}>{language === 'en' ? 'Loading reviews...' : 'جارٍ تحميل التقييمات...'}</p>
+              </div>
+            ) : reviewMetrics.count === 0 ? (
+              <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--ink-light)', background: 'var(--cream)', borderRadius: 12, border: '1px solid var(--border)' }}>
+                <Star size={36} style={{ marginBottom: 8, opacity: 0.3, color: 'var(--gold)' }} />
+                <p style={{ margin: 0, fontWeight: 600, fontSize: '0.9rem' }}>
+                  {language === 'en' ? 'No student reviews recorded for this instructor yet' : 'لم تُسجل تقييمات من الطلاب لهذا الأستاذ بعد'}
+                </p>
+                <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                  {language === 'en' ? 'Reviews submitted in virtual rooms will automatically appear here.' : 'التقييمات المقدمة من الطلاب في الغرف الافتراضية ستظهر هنا تلقائياً.'}
+                </p>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {/* Metrics Breakdown Card */}
+                <div style={{
+                  background: 'var(--cream)', border: '1px solid var(--border)',
+                  borderRadius: 12, padding: '1rem 1.25rem'
+                }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
+                    <div>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', display: 'block' }}>{language === 'en' ? 'Clarity of Explanation' : 'وضوح الشرح والأسلوب'}</span>
+                      <strong style={{ fontSize: '1rem', color: 'var(--navy)' }}>{reviewMetrics.clarityAverage > 0 ? `${reviewMetrics.clarityAverage} ★` : '—'}</strong>
+                    </div>
+                    <div>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', display: 'block' }}>{language === 'en' ? 'Punctuality & Commitment' : 'الالتزام بالمواعيد والحصص'}</span>
+                      <strong style={{ fontSize: '1rem', color: 'var(--navy)' }}>{reviewMetrics.punctualityAverage > 0 ? `${reviewMetrics.punctualityAverage} ★` : '—'}</strong>
+                    </div>
+                    <div>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', display: 'block' }}>{language === 'en' ? 'Interaction & Support' : 'التفاعل والدعم والتحفيز'}</span>
+                      <strong style={{ fontSize: '1rem', color: 'var(--navy)' }}>{reviewMetrics.engagementAverage > 0 ? `${reviewMetrics.engagementAverage} ★` : '—'}</strong>
+                    </div>
+                    <div>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', display: 'block' }}>{language === 'en' ? 'Materials Quality' : 'جودة المذكرات والتمارين'}</span>
+                      <strong style={{ fontSize: '1rem', color: 'var(--navy)' }}>{reviewMetrics.materialsAverage > 0 ? `${reviewMetrics.materialsAverage} ★` : '—'}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Reviews List */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                  {teacherReviews.map(rev => (
+                    <div
+                      key={rev.id}
+                      style={{
+                        background: '#fff', border: '1px solid var(--border)',
+                        borderRadius: 10, padding: '0.9rem 1.1rem'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{
+                            fontSize: '0.84rem', fontWeight: 800,
+                            color: rev.is_deanonymized ? 'var(--navy)' : 'var(--ink-muted)'
+                          }}>
+                            {rev.student_display_name}
+                          </span>
+                          {rev.is_deanonymized && rev.student_code && (
+                            <span style={{
+                              background: 'rgba(34,197,94,0.1)', color: '#15803d',
+                              padding: '1px 6px', borderRadius: 4, fontSize: '0.7rem',
+                              fontFamily: 'monospace', fontWeight: 700
+                            }}>
+                              🛡️ خاص بالأدمن: {rev.student_code}
+                            </span>
+                          )}
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ display: 'flex', gap: 2, direction: 'ltr' }}>
+                            {[1, 2, 3, 4, 5].map(s => (
+                              <Star
+                                key={s}
+                                size={14}
+                                color={s <= rev.rating ? '#eab308' : '#cbd5e1'}
+                                fill={s <= rev.rating ? '#eab308' : 'none'}
+                              />
+                            ))}
+                          </div>
+                          <span style={{ fontSize: '0.72rem', color: 'var(--ink-light)' }}>
+                            {new Date(rev.created_at).toLocaleDateString(language === 'en' ? 'en-US' : 'ar-DZ')}
+                          </span>
+                        </div>
+                      </div>
+
+                      {rev.comment && (
+                        <p style={{ margin: '6px 0 0', fontSize: '0.84rem', color: 'var(--ink)', lineHeight: 1.5, background: 'var(--cream)', padding: '0.55rem 0.75rem', borderRadius: 6 }}>
+                          "{rev.comment}"
+                        </p>
+                      )}
+
+                      {rev.course_groups?.group_name && (
+                        <div style={{ marginTop: 6, fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                          {language === 'en' ? 'Group: ' : 'الفوج: '}
+                          <strong>{rev.course_groups.group_name}</strong>
+                          {rev.course_groups.courses?.title_ar && ` • ${rev.course_groups.courses.title_ar}`}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>

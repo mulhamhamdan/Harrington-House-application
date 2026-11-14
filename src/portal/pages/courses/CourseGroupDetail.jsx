@@ -33,6 +33,8 @@ import {
   createAcademyPayment,
   createAcademyExpense,
 } from '../../repositories/financeRepository';
+import { useStudentEvaluations } from '../../hooks/useStudentEvaluations';
+import StudentEvaluationModal from '../../components/evaluations/StudentEvaluationModal';
 import {
   ChevronLeft, ChevronRight, Plus, Users, Calendar, DollarSign, Check, X, Search,
   UserCheck, Edit2, Receipt, Printer, Bell, AlertTriangle, Clock,
@@ -1075,6 +1077,15 @@ export default function CourseGroupDetail() {
 
   const [saving, setSaving] = useState(false);
   const [savingGroupEdit, setSavingGroupEdit] = useState(false);
+
+  // Student Evaluations Controller Hook
+  const {
+    groupEvalsMap,
+    saveEvaluation: saveGroupEvaluation,
+    reloadGroupEvaluations
+  } = useStudentEvaluations({ groupId: gid });
+  const [activeEvalStudent, setActiveEvalStudent] = useState(null);
+  const [evalModalOpen, setEvalModalOpen] = useState(false);
 
   // Conflicts
   const [editHasConflict, setEditHasConflict] = useState(false);
@@ -2124,6 +2135,34 @@ export default function CourseGroupDetail() {
           <Award size={17} color={activeTab === 'exams' ? 'var(--gold)' : 'var(--navy)'} />
           <span>{tr.tabExams}</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('evaluations')}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 8,
+            padding: '0.75rem 1.4rem', borderRadius: '10px 10px 0 0',
+            border: 'none', borderBottom: activeTab === 'evaluations' ? '3px solid var(--gold)' : '3px solid transparent',
+            background: activeTab === 'evaluations' ? 'var(--navy)' : 'var(--white)',
+            color: activeTab === 'evaluations' ? '#fff' : 'var(--navy)',
+            fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer', fontFamily: 'inherit',
+            boxShadow: activeTab === 'evaluations' ? '0 4px 12px rgba(0,19,38,0.15)' : 'none',
+            transition: 'all 0.2s ease'
+          }}
+        >
+          <Sparkles size={17} color={activeTab === 'evaluations' ? 'var(--gold)' : 'var(--navy)'} />
+          <span>{isRtl ? 'تقييمات وملاحظات الطلاب' : 'Student Evaluations'}</span>
+          {Object.keys(groupEvalsMap).length > 0 && (
+            <span style={{
+              fontSize: '0.72rem', padding: '2px 7px', borderRadius: 100,
+              background: activeTab === 'evaluations' ? 'rgba(196,149,42,0.25)' : 'var(--cream)',
+              color: activeTab === 'evaluations' ? 'var(--gold)' : 'var(--ink-muted)',
+              fontWeight: 700
+            }}>
+              {Object.keys(groupEvalsMap).length}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* ── TAB 1: STUDENTS & PAYMENTS ── */}
@@ -2957,6 +2996,150 @@ export default function CourseGroupDetail() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── TAB 4: STUDENT EVALUATIONS ── */}
+      {activeTab === 'evaluations' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          {/* Header Banner */}
+          <div style={{
+            background: 'linear-gradient(135deg, rgba(0,19,38,0.95), rgba(10,31,56,0.98))',
+            color: '#fff', borderRadius: 16, padding: '1.5rem 1.75rem',
+            border: '1px solid rgba(196,149,42,0.3)', boxShadow: 'var(--shadow-md)',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12
+          }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+                <Sparkles size={22} color="var(--gold)" />
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#fff' }}>
+                  {isRtl ? 'تقييمات وملاحظات الطلاب الأكاديمية للفوج' : 'Classroom Student Evaluations'}
+                </h3>
+              </div>
+              <p style={{ margin: 0, fontSize: '0.85rem', color: 'rgba(255,255,255,0.75)', maxWidth: 640 }}>
+                {isRtl
+                  ? 'تسجيل الملاحظات النوعية، نقاط القوة، ونقاط التطوير لكل طالب لرفع مستواه الأكاديمي.'
+                  : 'Record qualitative feedback, strengths, and recommendations for each enrolled student.'}
+              </p>
+            </div>
+            <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: '0.65rem 1rem', border: '1px solid rgba(255,255,255,0.15)', textAlign: 'center' }}>
+              <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--gold)' }}>
+                {Object.keys(groupEvalsMap).length} / {enrollments.length}
+              </div>
+              <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.7)' }}>
+                {isRtl ? 'تم تقييمهم' : 'Evaluated'}
+              </div>
+            </div>
+          </div>
+
+          {/* Evaluations Table */}
+          <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden' }}>
+            <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid var(--border)' }}>
+              <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1rem', color: 'var(--navy)' }}>
+                {isRtl ? `قائمة طلاب الفوج والتقييمات (${enrollments.length})` : `Enrolled Students & Evaluations (${enrollments.length})`}
+              </h3>
+            </div>
+
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                <thead>
+                  <tr style={{ background: 'var(--cream)', borderBottom: '1px solid var(--border)' }}>
+                    {[
+                      isRtl ? 'اسم الطالب' : 'Student Name',
+                      isRtl ? 'التقييم العام' : 'Overall Rating',
+                      isRtl ? 'نقاط القوة' : 'Strengths',
+                      isRtl ? 'التوصية الأكاديمية' : 'Recommendation',
+                      isRtl ? 'الإجراء' : 'Action'
+                    ].map(h => (
+                      <th key={h} style={{ padding: '0.85rem 1rem', textAlign: isRtl ? 'right' : 'left', color: 'var(--ink-muted)', fontWeight: 700, fontSize: '0.78rem' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {enrollments.map(e => {
+                    const ev = groupEvalsMap[e.student_id];
+                    return (
+                      <tr key={e.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                        <td style={{ padding: '0.85rem 1rem', fontWeight: 800, color: 'var(--navy)' }}>
+                          <div>{e.student_name}</div>
+                          {e.student_phone && canViewPhoneNumbers && (
+                            <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', direction: 'ltr', textAlign: isRtl ? 'right' : 'left', fontWeight: 400 }}>
+                              {e.student_phone}
+                            </div>
+                          )}
+                        </td>
+
+                        <td style={{ padding: '0.85rem 1rem' }}>
+                          {ev ? (
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(34,197,94,0.1)', color: '#15803d', padding: '3px 9px', borderRadius: 100, fontSize: '0.78rem', fontWeight: 800 }}>
+                              <Star size={13} fill="#eab308" color="#eab308" />
+                              <span>{ev.overall_rating} / 5</span>
+                            </div>
+                          ) : (
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(245,158,11,0.1)', color: '#b45309', padding: '3px 9px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700 }}>
+                              <Clock size={12} color="#f59e0b" />
+                              <span>{isRtl ? 'بانتظار التقييم' : 'Pending'}</span>
+                            </div>
+                          )}
+                        </td>
+
+                        <td style={{ padding: '0.85rem 1rem', fontSize: '0.82rem', color: 'var(--ink)', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {ev?.strengths || '—'}
+                        </td>
+
+                        <td style={{ padding: '0.85rem 1rem', fontSize: '0.82rem', color: 'var(--ink)', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {ev?.recommendation || '—'}
+                        </td>
+
+                        <td style={{ padding: '0.85rem 1rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveEvalStudent({
+                                studentId: e.student_id,
+                                studentName: e.student_name,
+                                studentCode: null,
+                                groupId: gid,
+                                courseId: courseId,
+                                groupName: group?.group_name
+                              });
+                              setEvalModalOpen(true);
+                            }}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 6,
+                              padding: '0.4rem 0.85rem', borderRadius: 7,
+                              background: ev ? 'var(--cream)' : 'var(--navy)',
+                              color: ev ? 'var(--navy)' : '#fff',
+                              border: `1px solid ${ev ? 'var(--border)' : 'var(--navy)'}`,
+                              fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer', fontFamily: 'inherit'
+                            }}
+                          >
+                            <Award size={13} color={ev ? 'var(--gold)' : '#fff'} />
+                            <span>{ev ? (isRtl ? 'تعديل التقييم' : 'Edit Evaluation') : (isRtl ? 'تقييم الطالب' : 'Evaluate')}</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Student Evaluation Modal in Group Detail */}
+      {evalModalOpen && activeEvalStudent && (
+        <StudentEvaluationModal
+          isOpen={evalModalOpen}
+          onClose={() => {
+            setActiveEvalStudent(null);
+            setEvalModalOpen(false);
+          }}
+          student={activeEvalStudent}
+          teacherId={group?.teacher_id || profile?.linked_teacher_id}
+          existingEvaluation={groupEvalsMap[activeEvalStudent.studentId]}
+          onSave={saveGroupEvaluation}
+        />
       )}
 
       {/* ── ENROLLMENT MODAL ── */}

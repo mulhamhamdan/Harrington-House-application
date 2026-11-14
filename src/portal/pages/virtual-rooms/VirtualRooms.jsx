@@ -29,9 +29,13 @@ import {
   UploadCloud, Folder, Lock, Users, Layers, Pencil, Trash2,
   GraduationCap, AlertCircle, CheckCircle2, Link2, MessageSquare,
   Send, Pin, Paperclip, Music, File, CornerDownLeft, Eye, Clock,
-  Sparkles, Check, ChevronDown, ChevronUp, ShieldCheck
+  Sparkles, Check, ChevronDown, ChevronUp, ShieldCheck, Star, Award
 } from 'lucide-react';
 import { uploadRoomMaterial, isPdfUrl, isAudioUrl, isImageUrl } from '../../utils/roomStorageEngine';
+import { useTeacherReviews } from '../../hooks/useTeacherReviews';
+import TeacherReviewModal from '../../components/reviews/TeacherReviewModal';
+import StudentEvaluationReportModal from '../../components/evaluations/StudentEvaluationReportModal';
+import { fetchEvaluationForStudentInGroup } from '../../repositories/evaluationRepository';
 
 const LANG_MAP = {
   english: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
@@ -407,6 +411,38 @@ export default function VirtualRooms() {
     meeting_link: '', description: '', group_id: '', course_id: '',
     subject_id: '', detectedSubject: ''
   });
+
+  // Student Reviews & Academic Evaluations
+  const roomTeacher = selectedRoom ? getRoomTeacher(selectedRoom) : null;
+  const { submitReview, fetchMyReview } = useTeacherReviews({ teacherId: roomTeacher?.id, viewerRole: role });
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [myReview, setMyReview] = useState(null);
+  const [myEvaluation, setMyEvaluation] = useState(null);
+  const [evalReportModalOpen, setEvalReportModalOpen] = useState(false);
+
+  useEffect(() => {
+    async function loadStudentReviewAndEvaluation() {
+      if (!isStudent || !profile?.linked_student_id || !selectedRoom) {
+        setMyReview(null);
+        setMyEvaluation(null);
+        return;
+      }
+      try {
+        const rev = await fetchMyReview(profile.linked_student_id, selectedRoom.group_id);
+        setMyReview(rev);
+
+        const ev = await fetchEvaluationForStudentInGroup(profile.linked_student_id, selectedRoom.group_id);
+        if (ev && ev.is_visible_to_student !== false) {
+          setMyEvaluation(ev);
+        } else {
+          setMyEvaluation(null);
+        }
+      } catch (err) {
+        console.warn('loadStudentReviewAndEvaluation error:', err);
+      }
+    }
+    loadStudentReviewAndEvaluation();
+  }, [isStudent, profile, selectedRoom]);
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
@@ -1687,6 +1723,27 @@ export default function VirtualRooms() {
                                 {spec}
                               </span>
                             </div>
+
+                            {/* Student Review Action */}
+                            {isStudent && teacher && (
+                              <button
+                                onClick={() => setReviewModalOpen(true)}
+                                style={{
+                                  display: 'inline-flex', alignItems: 'center', gap: 6,
+                                  padding: '0.45rem 0.95rem', borderRadius: 8,
+                                  background: myReview ? 'var(--white)' : 'var(--gold)',
+                                  color: myReview ? 'var(--gold)' : '#fff',
+                                  border: `1.5px solid ${myReview ? 'var(--gold)' : 'transparent'}`,
+                                  fontWeight: 800, fontSize: '0.8rem',
+                                  cursor: 'pointer', fontFamily: 'inherit',
+                                  boxShadow: '0 2px 8px rgba(196,149,42,0.25)',
+                                  [isRtl ? 'marginRight' : 'marginLeft']: 'auto'
+                                }}
+                              >
+                                <Star size={14} fill={myReview ? 'var(--gold)' : '#fff'} />
+                                <span>{myReview ? (isRtl ? 'تعديل تقييمي للأستاذ' : 'Edit My Review') : (isRtl ? '★ تقييم الأستاذ' : '★ Review Teacher')}</span>
+                              </button>
+                            )}
                           </div>
                         ) : (
                           <div style={{
@@ -1700,6 +1757,43 @@ export default function VirtualRooms() {
                       </div>
                     );
                   })()}
+
+                  {/* Student Academic Evaluation Report Banner */}
+                  {isStudent && myEvaluation && (
+                    <div style={{
+                      marginBottom: '1.5rem', padding: '1rem 1.25rem',
+                      background: 'linear-gradient(135deg, rgba(196,149,42,0.1), rgba(0,33,71,0.05))',
+                      border: '1.5px solid rgba(196,149,42,0.4)', borderRadius: 12,
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      flexWrap: 'wrap', gap: 10
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <Award size={24} color="var(--gold)" />
+                        <div>
+                          <strong style={{ fontSize: '0.92rem', color: 'var(--navy)', display: 'block' }}>
+                            {isRtl ? 'بطاقة تقريرك الأكاديمي من الأستاذ جاهزة للمعاينة' : 'Your Academic Report Card is Available'}
+                          </strong>
+                          <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                            {isRtl ? `التقييم العام: ${myEvaluation.overall_rating} من 5 نجوم ★` : `Overall Rating: ${myEvaluation.overall_rating} / 5 stars ★`}
+                          </span>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => setEvalReportModalOpen(true)}
+                        style={{
+                          padding: '0.5rem 1.1rem', borderRadius: 8,
+                          background: 'var(--navy)', color: '#fff', border: 'none',
+                          fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer',
+                          display: 'inline-flex', alignItems: 'center', gap: 6,
+                          fontFamily: 'inherit', boxShadow: '0 2px 6px rgba(0,33,71,0.2)'
+                        }}
+                      >
+                        <Award size={14} color="var(--gold)" />
+                        <span>{isRtl ? 'عرض بطاقة التقييم' : 'View Report Card'}</span>
+                      </button>
+                    </div>
+                  )}
 
                   {/* Students Section */}
                   <div>
@@ -2087,6 +2181,35 @@ export default function VirtualRooms() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Teacher Review Modal (Student reviews Teacher anonymously) */}
+      {reviewModalOpen && roomTeacher && selectedRoom && (
+        <TeacherReviewModal
+          isOpen={reviewModalOpen}
+          onClose={() => setReviewModalOpen(false)}
+          teacher={roomTeacher}
+          group={selectedRoom.course_groups}
+          studentId={profile?.linked_student_id}
+          existingReview={myReview}
+          onSubmitReview={async (payload) => {
+            await submitReview(payload);
+            setMyReview(payload);
+            showToast(isRtl ? 'تم إرسال تقييمك للأستاذ بنجاح ✓' : 'Review submitted successfully ✓');
+          }}
+        />
+      )}
+
+      {/* Student Evaluation Report Modal (Student views their evaluation from teacher) */}
+      {evalReportModalOpen && myEvaluation && (
+        <StudentEvaluationReportModal
+          isOpen={evalReportModalOpen}
+          onClose={() => setEvalReportModalOpen(false)}
+          evaluation={myEvaluation}
+          teacherName={roomTeacher?.full_name}
+          groupName={selectedRoom?.course_groups?.group_name}
+          courseTitle={selectedRoom?.courses?.title_ar}
+        />
       )}
     </div>
   );

@@ -6,7 +6,7 @@ import {
   ArrowRight, ArrowLeft, Edit2, Save, X, User, Phone, Mail, Globe,
   Calendar, Award, ClipboardList, FileText, CheckCircle, Clock,
   Loader2, Trash2, AlertTriangle, BookMarked, Search, ChevronLeft,
-  MapPin, Upload, Image, Eye, EyeOff, Download, Key, Printer, Copy, Check
+  MapPin, Upload, Image, Eye, EyeOff, Download, Key, Printer, Copy, Check, Star
 } from 'lucide-react';
 import { resolveStudentPrice, parseGroupPricing } from '../../utils/groupPricingEngine';
 import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/studentStorageEngine';
@@ -20,6 +20,8 @@ import {
   updateStudentStatus,
   adminSetStudentAccount,
 } from '../../repositories/studentRepository';
+import { getStudentEvaluationsHistory, saveStudentEvaluationPayload } from '../../services/evaluationService';
+import StudentEvaluationModal from '../../components/evaluations/StudentEvaluationModal';
 
 /* ── Translations ── */
 const T = {
@@ -38,7 +40,19 @@ const T = {
     lastUpdate: 'آخر تحديث:',
     tabProfile: 'البيانات الشخصية',
     tabExams: (n) => `اختبارات القبول (${n})`,
+    tabEvaluations: (n) => `التقييمات الأكاديمية (${n})`,
     tabNotes: 'الملاحظات',
+    evaluationsTitle: (n) => `سجل تقييمات وملاحظات الأساتذة للطالب (${n})`,
+    noEvaluations: 'لا توجد تقييمات أكاديمية مسجلة لهذا الطالب من قِبل الأساتذة بعد',
+    editEvalBtn: 'تعديل التقييم',
+    evalStrengths: '🌟 نقاط القوة والتميز:',
+    evalGrowth: '🎯 نقاط بحاجة لتطوير:',
+    evalRecommendation: '📜 التوصية البيداغوجية:',
+    evalInternalNotes: '🔒 ملاحظات سرية داخلية للإدارة:',
+    evalComprehension: 'الاستيعاب',
+    evalParticipation: 'المشاركة',
+    evalDiscipline: 'الانضباط',
+    evalHomework: 'الواجبات',
     labelPhone: 'رقم الهاتف',
     labelEmail: 'البريد الإلكتروني',
     labelDob: 'تاريخ الميلاد',
@@ -95,7 +109,19 @@ const T = {
     lastUpdate: 'Last Update:',
     tabProfile: 'Personal Info',
     tabExams: (n) => `Placement Tests (${n})`,
+    tabEvaluations: (n) => `Academic Evaluations (${n})`,
     tabNotes: 'Notes',
+    evaluationsTitle: (n) => `Teacher Academic Evaluations (${n})`,
+    noEvaluations: 'No teacher evaluations recorded for this student yet',
+    editEvalBtn: 'Edit Evaluation',
+    evalStrengths: '🌟 Strengths & Highlights:',
+    evalGrowth: '🎯 Areas for Growth:',
+    evalRecommendation: '📜 Recommendation:',
+    evalInternalNotes: '🔒 Internal Staff Notes:',
+    evalComprehension: 'Comprehension',
+    evalParticipation: 'Participation',
+    evalDiscipline: 'Discipline',
+    evalHomework: 'Homework',
     labelPhone: 'Phone Number',
     labelEmail: 'Email Address',
     labelDob: 'Date of Birth',
@@ -152,7 +178,19 @@ const T = {
     lastUpdate: 'Dernière mise à jour :',
     tabProfile: 'Données personnelles',
     tabExams: (n) => `Tests de placement (${n})`,
+    tabEvaluations: (n) => `Évaluations académiques (${n})`,
     tabNotes: 'Remarques',
+    evaluationsTitle: (n) => `Évaluations et remarques des enseignants (${n})`,
+    noEvaluations: 'Aucune évaluation académique enregistrée pour cet étudiant pour le moment',
+    editEvalBtn: "Modifier l'évaluation",
+    evalStrengths: '🌟 Points forts :',
+    evalGrowth: '🎯 Axes de progression :',
+    evalRecommendation: '📜 Recommandation pédagogique :',
+    evalInternalNotes: '🔒 Remarques internes confidentielles :',
+    evalComprehension: 'Compréhension',
+    evalParticipation: 'Participation',
+    evalDiscipline: 'Discipline',
+    evalHomework: 'Devoirs',
     labelPhone: 'Numéro de téléphone',
     labelEmail: 'Adresse e-mail',
     labelDob: 'Date de naissance',
@@ -218,7 +256,7 @@ function InfoRow({ icon: Icon, label, value, ltr = false, isRtl = true }) {
 export default function StudentProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isAdmin, isReceptionist, profile, isTeacher, role } = useAuth();
+  const { isAdmin, isReceptionist, profile, isTeacher, role, isStudent } = useAuth();
   const userIsTeacher = isTeacher || role === 'teacher' || profile?.role === 'teacher';
   const canViewPhoneNumbers = !userIsTeacher;
   const { language } = useLanguage();
@@ -229,11 +267,14 @@ export default function StudentProfile() {
 
   const [student, setStudent] = useState(null);
   const [exams, setExams] = useState([]);
+  const [evaluations, setEvaluations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('profile');
+  const [selectedEvalForModal, setSelectedEvalForModal] = useState(null);
+  const [showEvalModal, setShowEvalModal] = useState(false);
 
   // ID card upload state
   const [idCardFile, setIdCardFile] = useState(null);
@@ -568,6 +609,10 @@ export default function StudentProfile() {
         } else {
           setExams([]);
         }
+
+        // Load teacher evaluations for this student
+        const evals = await getStudentEvaluationsHistory(id, false).catch(() => []);
+        setEvaluations(evals || []);
       }
       setLoading(false);
     }
@@ -818,6 +863,7 @@ export default function StudentProfile() {
             {[
               { id: 'profile', label: tr.tabProfile, icon: User },
               { id: 'exams', label: tr.tabExams(exams.length), icon: ClipboardList },
+              { id: 'evaluations', label: tr.tabEvaluations(evaluations.length), icon: Award },
               { id: 'notes', label: tr.tabNotes, icon: FileText },
             ].map(tab => (
               <button
@@ -1042,6 +1088,149 @@ export default function StudentProfile() {
                     ))}
                   </tbody>
                 </table>
+              )}
+            </div>
+          )}
+
+          {/* TAB: Teacher Academic Evaluations */}
+          {activeTab === 'evaluations' && (
+            <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--navy)' }}>
+                  {tr.evaluationsTitle(evaluations.length)}
+                </h3>
+              </div>
+
+              {evaluations.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--ink-light)', background: 'var(--cream)', borderRadius: 12 }}>
+                  <Award size={36} style={{ marginBottom: 8, opacity: 0.3, color: 'var(--gold)' }} />
+                  <p style={{ margin: 0, fontWeight: 700 }}>
+                    {tr.noEvaluations}
+                  </p>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  {evaluations.map(ev => {
+                    const canEdit = isAdmin || (userIsTeacher && (ev.teacher_id === profile?.id || !ev.teacher_id));
+                    return (
+                      <div
+                        key={ev.id}
+                        style={{
+                          background: 'var(--cream)', border: '1px solid var(--border)',
+                          borderRadius: 12, padding: '1.25rem'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
+                          <div>
+                            <strong style={{ fontSize: '0.95rem', color: 'var(--navy)' }}>
+                              {ev.academy_teachers?.full_name || (isRtl ? 'الأستاذ المحاضر' : 'Teacher')}
+                            </strong>
+                            {ev.course_groups?.group_name && (
+                              <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginRight: 8, marginLeft: 8 }}>
+                                • {ev.course_groups.group_name} {ev.course_groups.courses?.title_ar ? `(${ev.course_groups.courses.title_ar})` : ''}
+                              </span>
+                            )}
+                            {ev.is_visible_to_student === false && !isStudent && (
+                              <span style={{ fontSize: '0.72rem', background: 'rgba(239,68,68,0.1)', color: '#dc2626', padding: '2px 6px', borderRadius: 4, fontWeight: 700, marginInlineStart: 6 }}>
+                                {isRtl ? '🔒 مخفي عن الطالب' : '🔒 Hidden from student'}
+                              </span>
+                            )}
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <div style={{ display: 'flex', gap: 2, direction: 'ltr' }}>
+                              {[1, 2, 3, 4, 5].map(s => (
+                                <Star
+                                  key={s}
+                                  size={14}
+                                  color={s <= ev.overall_rating ? '#eab308' : '#cbd5e1'}
+                                  fill={s <= ev.overall_rating ? '#eab308' : 'none'}
+                                />
+                              ))}
+                            </div>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)' }}>
+                              {new Date(ev.created_at).toLocaleDateString(tr.dateLocale)}
+                            </span>
+                            {canEdit && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedEvalForModal(ev);
+                                  setShowEvalModal(true);
+                                }}
+                                style={{
+                                  display: 'inline-flex', alignItems: 'center', gap: 4,
+                                  padding: '4px 8px', background: 'var(--white)',
+                                  border: '1px solid var(--border)', borderRadius: 6,
+                                  fontSize: '0.75rem', fontWeight: 600, color: 'var(--navy)',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                <Edit2 size={12} /> {tr.editEvalBtn}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Competency badges */}
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+                          {[
+                            { label: tr.evalComprehension, score: ev.rating_comprehension },
+                            { label: tr.evalParticipation, score: ev.rating_participation },
+                            { label: tr.evalDiscipline, score: ev.rating_discipline },
+                            { label: tr.evalHomework, score: ev.rating_homework },
+                          ].filter(c => c.score).map((c, idx) => (
+                            <span key={idx} style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 6, padding: '2px 8px', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <span style={{ color: 'var(--ink-muted)' }}>{c.label}:</span>
+                              <span style={{ fontWeight: 800, color: 'var(--gold)' }}>{c.score}/5 ★</span>
+                            </span>
+                          ))}
+                        </div>
+
+                        {/* Strengths & Improvement */}
+                        {(ev.strengths || ev.areas_for_improvement) && (
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginTop: 10 }}>
+                            {ev.strengths && (
+                              <div style={{ background: '#fff', border: '1px solid #bbf7d0', borderRadius: 8, padding: '0.65rem 0.85rem', fontSize: '0.82rem' }}>
+                                <strong style={{ color: '#16a34a', display: 'block', marginBottom: 2 }}>
+                                  {tr.evalStrengths}
+                                </strong>
+                                <span style={{ color: 'var(--ink)' }}>{ev.strengths}</span>
+                              </div>
+                            )}
+                            {ev.areas_for_improvement && (
+                              <div style={{ background: '#fff', border: '1px solid #fef08a', borderRadius: 8, padding: '0.65rem 0.85rem', fontSize: '0.82rem' }}>
+                                <strong style={{ color: '#ca8a04', display: 'block', marginBottom: 2 }}>
+                                  {tr.evalGrowth}
+                                </strong>
+                                <span style={{ color: 'var(--ink)' }}>{ev.areas_for_improvement}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {ev.recommendation && (
+                          <div style={{ marginTop: 10, background: '#fff', border: '1px solid var(--border)', borderRadius: 8, padding: '0.65rem 0.85rem', fontSize: '0.82rem' }}>
+                            <strong style={{ color: 'var(--navy)', display: 'block', marginBottom: 2 }}>
+                              {tr.evalRecommendation}
+                            </strong>
+                            <span style={{ color: 'var(--navy)' }}>{ev.recommendation}</span>
+                          </div>
+                        )}
+
+                        {/* Internal notes (only visible if user is not student) */}
+                        {ev.internal_notes && !isStudent && (
+                          <div style={{ marginTop: 8, background: 'rgba(239,68,68,0.05)', border: '1px dashed #fca5a5', borderRadius: 6, padding: '0.5rem 0.75rem', fontSize: '0.78rem' }}>
+                            <strong style={{ color: '#dc2626', display: 'block' }}>
+                              {tr.evalInternalNotes}
+                            </strong>
+                            <span style={{ color: 'var(--ink-muted)' }}>{ev.internal_notes}</span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
           )}
@@ -1457,6 +1646,33 @@ export default function StudentProfile() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── TEACHER EVALUATION MODAL (EDIT INLINE) ── */}
+      {showEvalModal && selectedEvalForModal && (
+        <StudentEvaluationModal
+          isOpen={showEvalModal}
+          onClose={() => {
+            setShowEvalModal(false);
+            setSelectedEvalForModal(null);
+          }}
+          student={{
+            id: student.id,
+            studentId: student.id,
+            student_name: student.student_name,
+            groupId: selectedEvalForModal.group_id,
+            group_id: selectedEvalForModal.group_id,
+            courseId: selectedEvalForModal.course_id,
+            course_id: selectedEvalForModal.course_id
+          }}
+          teacherId={selectedEvalForModal.teacher_id || profile?.id}
+          existingEvaluation={selectedEvalForModal}
+          onSave={async (payload) => {
+            await saveStudentEvaluationPayload(payload);
+            const evals = await getStudentEvaluationsHistory(id, false);
+            setEvaluations(evals || []);
+          }}
+        />
       )}
     </div>
   );

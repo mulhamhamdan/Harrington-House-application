@@ -10,4 +10,6 @@ export * from './teacherStorageService';
 export * from './teacherAccessService';
 export * from './courseDraftService';
 export * from './roomStorageService';
+export * from './reviewService';
+export * from './evaluationService';
 
