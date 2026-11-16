@@ -35,6 +35,7 @@ export async function fetchStudentById(id) {
       course_enrollments (
         id, group_id, status, payment_status, payment_due_date, amount_paid, remaining_balance,
         absence_count, late_count, total_late_minutes, exam_score, exam_status, certificate_status,
+        notes, receipt_number, created_at,
         course_groups (
           id, group_name, start_date, end_date, price, discount_info, currency,
           courses ( id, title_ar, title_en, teaching_language, extra_fields )

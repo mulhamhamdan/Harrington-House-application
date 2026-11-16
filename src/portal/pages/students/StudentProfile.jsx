@@ -6,7 +6,8 @@ import {
   ArrowRight, ArrowLeft, Edit2, Save, X, User, Phone, Mail, Globe,
   Calendar, Award, ClipboardList, FileText, CheckCircle, Clock,
   Loader2, Trash2, AlertTriangle, BookMarked, Search, ChevronLeft,
-  MapPin, Upload, Image, Eye, EyeOff, Download, Key, Printer, Copy, Check, Star
+  MapPin, Upload, Image, Eye, EyeOff, Download, Key, Printer, Copy, Check, Star,
+  BookOpen, RotateCcw, ExternalLink
 } from 'lucide-react';
 import { resolveStudentPrice, parseGroupPricing } from '../../utils/groupPricingEngine';
 import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/studentStorageEngine';
@@ -39,9 +40,40 @@ const T = {
     enrollDate: 'تاريخ الالتحاق:',
     lastUpdate: 'آخر تحديث:',
     tabProfile: 'البيانات الشخصية',
+    tabCourses: (n) => `الكورسات والاشتراكات (${n})`,
     tabExams: (n) => `اختبارات القبول (${n})`,
     tabEvaluations: (n) => `التقييمات الأكاديمية (${n})`,
     tabNotes: 'الملاحظات',
+    noCourses: 'لا توجد كورسات أو مجموعات مسجلة لهذا الطالب حالياً',
+    courseStatusConfirmed: 'نشط ومؤكد',
+    courseStatusRefunded: 'تم استرداد الرسوم بالكامل',
+    refundNoticeBadge: '↩️ تم استرداد الرسوم (لا يوجد فوج نشط)',
+    syncInactiveNotice: 'ملاحظة: ملف الطالب لا يزال مسجلاً كـ "نشط" رغم استرجاع رسوم الفوج وعدم وجود أفواج نشطة.',
+    syncInactiveBtn: 'تحديث الحالة إلى "غير نشط ⚪"',
+    viewRefundVoucher: '📄 عرض وطباعة سند الإرجاع الرسمي',
+    goToGroup: 'فتح الفوج الدراسي',
+    courseFee: 'سعر الدورة:',
+    amountPaid: 'المبلغ المدفوع:',
+    remainingBalance: 'المتبقي:',
+    paymentStatusLabel: 'حالة الدفع:',
+    attendanceLabel: 'الغياب والحضور:',
+    refundVoucherTitle: 'سند إرجاع مالي رسمي:',
+    instituteOfficialName: 'معهد هارينغتون هاوس للغات',
+    voucherRefundTo: 'أرجعنا للسيد(ة):',
+    voucherPhone: 'رقم الهاتف:',
+    voucherForCourse: 'مقابل دورة / فوج:',
+    voucherPreviouslyPaid: 'المبلغ المدفوع سابقاً:',
+    voucherRefundAmount: 'المبلغ المسترجع للطالب:',
+    voucherFullAmountNote: '(كامل المبلغ)',
+    voucherMethod: 'طريقة الإرجاع:',
+    voucherReason: 'سبب الاسترداد:',
+    voucherStaff: 'الموظف المسؤول:',
+    voucherStudentAck: 'إقرار الطالب باستلام المبلغ',
+    voucherInstituteSeal: 'ختم المعهد الرسمي',
+    voucherPrintBtn: 'طباعة سند الإرجاع الرسمي',
+    voucherCloseBtn: 'إغلاق',
+    voucherDateLabel: 'التاريخ:',
+    voucherOrigReceipt: 'الوصل الأصلي:',
     evaluationsTitle: (n) => `سجل تقييمات وملاحظات الأساتذة للطالب (${n})`,
     noEvaluations: 'لا توجد تقييمات أكاديمية مسجلة لهذا الطالب من قِبل الأساتذة بعد',
     editEvalBtn: 'تعديل التقييم',
@@ -108,9 +140,40 @@ const T = {
     enrollDate: 'Enrollment Date:',
     lastUpdate: 'Last Update:',
     tabProfile: 'Personal Info',
+    tabCourses: (n) => `Courses & Enrollments (${n})`,
     tabExams: (n) => `Placement Tests (${n})`,
     tabEvaluations: (n) => `Academic Evaluations (${n})`,
     tabNotes: 'Notes',
+    noCourses: 'No courses or groups enrolled for this student currently',
+    courseStatusConfirmed: 'Active & Confirmed',
+    courseStatusRefunded: 'Fees Fully Refunded',
+    refundNoticeBadge: '↩️ Fees Refunded (No active course)',
+    syncInactiveNotice: 'Notice: Student status is still "Active" despite fees being refunded and having no active courses.',
+    syncInactiveBtn: 'Update Status to "Inactive ⚪"',
+    viewRefundVoucher: '📄 View & Print Official Refund Voucher',
+    goToGroup: 'Open Course Group',
+    courseFee: 'Course Fee:',
+    amountPaid: 'Amount Paid:',
+    remainingBalance: 'Remaining:',
+    paymentStatusLabel: 'Payment Status:',
+    attendanceLabel: 'Attendance & Absences:',
+    refundVoucherTitle: 'Official Refund Voucher:',
+    instituteOfficialName: 'Harrington House Language Institute',
+    voucherRefundTo: 'Refunded to:',
+    voucherPhone: 'Phone Number:',
+    voucherForCourse: 'For Course / Group:',
+    voucherPreviouslyPaid: 'Previously Paid Amount:',
+    voucherRefundAmount: 'Refund Amount to Student:',
+    voucherFullAmountNote: '(Full Amount)',
+    voucherMethod: 'Refund Method:',
+    voucherReason: 'Refund Reason:',
+    voucherStaff: 'Authorized Staff:',
+    voucherStudentAck: 'Student Acknowledgment of Receipt',
+    voucherInstituteSeal: 'Official Institute Seal',
+    voucherPrintBtn: 'Print Official Refund Voucher',
+    voucherCloseBtn: 'Close',
+    voucherDateLabel: 'Date:',
+    voucherOrigReceipt: 'Original Receipt:',
     evaluationsTitle: (n) => `Teacher Academic Evaluations (${n})`,
     noEvaluations: 'No teacher evaluations recorded for this student yet',
     editEvalBtn: 'Edit Evaluation',
@@ -177,9 +240,40 @@ const T = {
     enrollDate: "Date d'adhésion :",
     lastUpdate: 'Dernière mise à jour :',
     tabProfile: 'Données personnelles',
+    tabCourses: (n) => `Cours et inscriptions (${n})`,
     tabExams: (n) => `Tests de placement (${n})`,
     tabEvaluations: (n) => `Évaluations académiques (${n})`,
     tabNotes: 'Remarques',
+    noCourses: 'Aucun cours ou groupe enregistré pour cet étudiant actuellement',
+    courseStatusConfirmed: 'Actif et confirmé',
+    courseStatusRefunded: 'Frais intégralement remboursés',
+    refundNoticeBadge: '↩️ Frais remboursés (Aucun cours actif)',
+    syncInactiveNotice: 'Remarque : Le statut de l\'étudiant est toujours "Actif" malgré le remboursement des frais.',
+    syncInactiveBtn: 'Changer le statut en "Inactif ⚪"',
+    viewRefundVoucher: '📄 Afficher et imprimer le reçu officiel',
+    goToGroup: 'Ouvrir le groupe',
+    courseFee: 'Tarif du cours :',
+    amountPaid: 'Montant payé :',
+    remainingBalance: 'Reste :',
+    paymentStatusLabel: 'Statut du paiement :',
+    attendanceLabel: 'Présences et absences :',
+    refundVoucherTitle: 'Reçu officiel de remboursement :',
+    instituteOfficialName: 'Institut de langues Harrington House',
+    voucherRefundTo: 'Remboursé à :',
+    voucherPhone: 'Numéro de téléphone :',
+    voucherForCourse: 'Pour le cours / groupe :',
+    voucherPreviouslyPaid: 'Montant payé précédemment :',
+    voucherRefundAmount: 'Montant remboursé à l\'étudiant :',
+    voucherFullAmountNote: '(Montant total)',
+    voucherMethod: 'Mode de remboursement :',
+    voucherReason: 'Motif du remboursement :',
+    voucherStaff: 'Personnel autorisé :',
+    voucherStudentAck: 'Accusé de réception de l\'étudiant',
+    voucherInstituteSeal: 'Cachet officiel de l\'institut',
+    voucherPrintBtn: 'Imprimer le reçu officiel',
+    voucherCloseBtn: 'Fermer',
+    voucherDateLabel: 'Date :',
+    voucherOrigReceipt: 'Reçu original :',
     evaluationsTitle: (n) => `Évaluations et remarques des enseignants (${n})`,
     noEvaluations: 'Aucune évaluation académique enregistrée pour cet étudiant pour le moment',
     editEvalBtn: "Modifier l'évaluation",
@@ -297,6 +391,49 @@ export default function StudentProfile() {
   const [accountSuccessMsg, setAccountSuccessMsg] = useState('');
   const [copied, setCopied] = useState(false);
   const [lastPassword, setLastPassword] = useState('');
+  const [selectedRefundVoucher, setSelectedRefundVoucher] = useState(null);
+
+  const enrollments = student?.course_enrollments || [];
+  const activeEnrollments = enrollments.filter(e => e.status === 'confirmed');
+  const refundedEnrollments = enrollments.filter(e => e.status === 'refunded');
+  const isFullyRefunded = activeEnrollments.length === 0 && refundedEnrollments.length > 0;
+
+  function getRefundVoucherFromEnrollment(enr) {
+    const notes = enr.notes || '';
+    const refMatch = notes.match(/REF-\d+/);
+    const refNumber = refMatch ? refMatch[0] : (enr.receipt_number ? `REF-${enr.receipt_number.replace(/\D/g, '').slice(-6)}` : `REF-${(enr.id || '').replace(/\D/g, '').slice(-6) || '129397'}`);
+
+    let reason = '';
+    const reasonMatch = notes.match(/(?:سبب الاسترداد|Reason|Motif)[\s:]+([^\]]+)/i);
+    if (reasonMatch) {
+      reason = reasonMatch[1].trim();
+    } else {
+      reason = lang === 'ar' ? 'تأخر انطلاق الفوج أو ظروف طارئة قبل بدء الكورس' : 'Delayed group launch or personal emergency prior to course start';
+    }
+
+    const grp = enr.course_groups;
+    const course = grp?.courses;
+    const courseTitle = `${(lang === 'en' ? (course?.title_en || course?.title_ar) : lang === 'fr' ? (course?.title_fr || course?.title_en || course?.title_ar) : course?.title_ar) || 'الكورس'} - ${grp?.group_name || ''}`;
+
+    const paidAmt = parseFloat(enr.amount_paid) || 0;
+    const price = parseFloat(grp?.price) || paidAmt || 0;
+
+    return {
+      refund_number: refNumber,
+      original_receipt: enr.receipt_number || (lang === 'ar' ? 'مسجل بالنظام' : 'System Record'),
+      student_name: student?.student_name || '',
+      student_phone: student?.phone || '',
+      course_name: courseTitle,
+      total_fee: price,
+      amount_previously_paid: paidAmt,
+      refund_amount: paidAmt,
+      payment_method: lang === 'ar' ? 'نقداً من صندوق الاستقبال (Cash)' : 'Cash from Reception Register',
+      reason: reason,
+      refunded_by: profile?.full_name || (lang === 'ar' ? 'إدارة معهد هارينغتون هاوس' : 'Harrington House Administration'),
+      created_at: enr.created_at || new Date().toISOString(),
+      currency: grp?.currency || (lang === 'ar' ? 'د.ج' : 'DZD')
+    };
+  }
 
   async function handleResetStudentPassword(e) {
     if (e && e.preventDefault) e.preventDefault();
@@ -587,6 +724,11 @@ export default function StudentProfile() {
       await createEnrollment(payload);
       await updateGroupEnrolledCount(group.id, (group.enrolled_count || 0) + 1);
       setEnrollSuccess(group.id);
+      const refreshed = await fetchStudentById(id).catch(() => null);
+      if (refreshed) {
+        setStudent(refreshed);
+        setEditForm(refreshed);
+      }
       await loadOpenGroups();
     } catch (err) {
       alert(err.message);
@@ -726,7 +868,7 @@ export default function StudentProfile() {
               {student.student_name?.[0]?.toUpperCase() || '?'}
             </div>
             <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.1rem', fontWeight: 700, color: 'var(--navy)' }}>{student.student_name}</h2>
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginBottom: '1.25rem' }}>
               <select
                 id="student-status-select"
                 value={student.status || 'active'}
@@ -743,6 +885,38 @@ export default function StudentProfile() {
                   <option key={val} value={val}>{label}</option>
                 ))}
               </select>
+
+              {/* Refund Notice Badge if fully refunded */}
+              {isFullyRefunded && (
+                <div style={{
+                  display: 'flex', alignItems: 'center', gap: 5,
+                  padding: '4px 10px', borderRadius: 100,
+                  background: 'rgba(139,92,246,0.12)', border: '1px solid rgba(139,92,246,0.3)',
+                  color: '#7c3aed', fontSize: '0.74rem', fontWeight: 700, marginTop: 4,
+                  textAlign: 'center'
+                }}>
+                  <RotateCcw size={12} />
+                  <span>{tr.refundNoticeBadge}</span>
+                </div>
+              )}
+
+              {/* If student status is still 'active' but they are fully refunded, show quick sync button */}
+              {isFullyRefunded && student.status === 'active' && (
+                <button
+                  type="button"
+                  onClick={() => handleQuickStatusChange('inactive')}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 4, marginTop: 4,
+                    padding: '3px 8px', borderRadius: 6, background: '#fffbeb',
+                    border: '1px dashed #f59e0b', color: '#b45309', fontSize: '0.7rem',
+                    fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit'
+                  }}
+                  title={tr.syncInactiveNotice}
+                >
+                  <AlertTriangle size={11} color="#f59e0b" />
+                  <span>{tr.syncInactiveBtn}</span>
+                </button>
+              )}
             </div>
 
             {(isAdmin || isReceptionist) && !editing && (
@@ -862,6 +1036,7 @@ export default function StudentProfile() {
           <div style={{ display: 'flex', gap: 6, marginBottom: '1.25rem', background: 'var(--white)', borderRadius: 10, padding: 6, border: '1px solid var(--border)', boxShadow: 'var(--shadow-sm)' }}>
             {[
               { id: 'profile', label: tr.tabProfile, icon: User },
+              { id: 'courses', label: tr.tabCourses(enrollments.length), icon: BookOpen },
               { id: 'exams', label: tr.tabExams(exams.length), icon: ClipboardList },
               { id: 'evaluations', label: tr.tabEvaluations(evaluations.length), icon: Award },
               { id: 'notes', label: tr.tabNotes, icon: FileText },
@@ -1035,6 +1210,176 @@ export default function StudentProfile() {
                     </div>
                   )}
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB: Courses & Enrollments */}
+          {activeTab === 'courses' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {enrollments.length === 0 ? (
+                <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, padding: '3rem', textAlign: 'center', color: 'var(--ink-light)', boxShadow: 'var(--shadow-sm)' }}>
+                  <BookOpen size={38} style={{ marginBottom: 12, opacity: 0.3 }} />
+                  <p style={{ margin: '0 0 1rem', fontSize: '0.9rem' }}>{tr.noCourses}</p>
+                  {(isAdmin || isReceptionist) && (
+                    <button
+                      onClick={() => { setShowEnrollPicker(true); loadOpenGroups(); setEnrollSuccess(null); }}
+                      style={{ padding: '0.6rem 1.25rem', background: 'var(--navy)', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem', fontFamily: 'inherit' }}
+                    >
+                      {tr.enrollBtn}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                enrollments.map((enr, idx) => {
+                  const grp = enr.course_groups;
+                  const crs = grp?.courses;
+                  const isRefunded = enr.status === 'refunded';
+                  const isConfirmed = enr.status === 'confirmed';
+                  const courseTitle = (lang === 'en' ? (crs?.title_en || crs?.title_ar) : lang === 'fr' ? (crs?.title_fr || crs?.title_en || crs?.title_ar) : crs?.title_ar) || 'الكورس';
+                  const currencyLabel = grp?.currency || (lang === 'ar' ? 'د.ج' : 'DZD');
+                  const refundInfo = isRefunded ? getRefundVoucherFromEnrollment(enr) : null;
+
+                  return (
+                    <div
+                      key={enr.id || idx}
+                      style={{
+                        background: 'var(--white)', border: `1.5px solid ${isRefunded ? 'rgba(139,92,246,0.35)' : 'var(--border)'}`,
+                        borderRadius: 14, padding: '1.25rem 1.5rem', boxShadow: 'var(--shadow-sm)',
+                        position: 'relative'
+                      }}
+                    >
+                      {/* Top Bar: Title, Group, and Status Badge */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10, marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.85rem' }}>
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--navy)', textDecoration: isRefunded ? 'line-through' : 'none' }}>
+                              {courseTitle}
+                            </h3>
+                            {crs?.teaching_language && (
+                              <span style={{ fontSize: '0.72rem', padding: '2px 8px', borderRadius: 100, background: 'var(--cream)', border: '1px solid var(--border)', color: 'var(--gold)', fontWeight: 700 }}>
+                                {tr.langMap[crs.teaching_language] || crs.teaching_language}
+                              </span>
+                            )}
+                          </div>
+                          <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+                            {grp?.group_name ? `${lang === 'ar' ? 'الفوج:' : 'Group:'} ${grp.group_name}` : ''}
+                            {grp?.start_date ? ` • ${tr.startDate} ${new Date(grp.start_date).toLocaleDateString(tr.dateLocale)}` : ''}
+                          </p>
+                        </div>
+
+                        {/* Status Badge */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          {isRefunded ? (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 12px', borderRadius: 100, background: 'rgba(139,92,246,0.12)', border: '1px solid rgba(139,92,246,0.3)', color: '#7c3aed', fontWeight: 800, fontSize: '0.8rem' }}>
+                              <RotateCcw size={13} />
+                              {tr.courseStatusRefunded}
+                            </span>
+                          ) : isConfirmed ? (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 12px', borderRadius: 100, background: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.3)', color: '#16a34a', fontWeight: 800, fontSize: '0.8rem' }}>
+                              <CheckCircle size={13} />
+                              {tr.courseStatusConfirmed}
+                            </span>
+                          ) : (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 12px', borderRadius: 100, background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)', color: '#b45309', fontWeight: 800, fontSize: '0.8rem' }}>
+                              <Clock size={13} />
+                              {enr.status}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Financial & Attendance Metrics */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
+                        <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.65rem 0.85rem' }}>
+                          <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.courseFee}</span>
+                          <strong style={{ fontSize: '0.95rem', color: 'var(--navy)' }}>
+                            {(parseFloat(grp?.price) || 0).toLocaleString()} {currencyLabel}
+                          </strong>
+                        </div>
+
+                        <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.65rem 0.85rem' }}>
+                          <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.amountPaid}</span>
+                          <strong style={{ fontSize: '0.95rem', color: isRefunded ? '#7c3aed' : '#16a34a' }}>
+                            {(parseFloat(enr.amount_paid) || 0).toLocaleString()} {currencyLabel}
+                          </strong>
+                        </div>
+
+                        <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.65rem 0.85rem' }}>
+                          <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.remainingBalance}</span>
+                          <strong style={{ fontSize: '0.95rem', color: (parseFloat(enr.remaining_balance) || 0) > 0 ? '#dc2626' : 'var(--navy)' }}>
+                            {(parseFloat(enr.remaining_balance) || 0).toLocaleString()} {currencyLabel}
+                          </strong>
+                        </div>
+
+                        {!isRefunded && (
+                          <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.65rem 0.85rem' }}>
+                            <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.attendanceLabel}</span>
+                            <strong style={{ fontSize: '0.95rem', color: (enr.absence_count || 0) >= 3 ? '#dc2626' : 'var(--navy)' }}>
+                              {enr.absence_count || 0} غياب • {enr.late_count || 0} تأخير
+                            </strong>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Refund Callout Card if refunded */}
+                      {isRefunded && refundInfo && (
+                        <div style={{
+                          background: 'rgba(139,92,246,0.06)', border: '1px solid rgba(139,92,246,0.25)',
+                          borderRadius: 12, padding: '0.85rem 1.15rem', marginBottom: '0.5rem',
+                          display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12
+                        }}>
+                          <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                              <span style={{ background: '#7c3aed', color: '#fff', fontSize: '0.72rem', fontWeight: 800, padding: '2px 8px', borderRadius: 6, fontFamily: 'monospace' }}>
+                                {refundInfo.refund_number}
+                              </span>
+                              <strong style={{ color: '#6d28d9', fontSize: '0.85rem' }}>
+                                {tr.voucherRefundAmount} {refundInfo.refund_amount.toLocaleString()} {currencyLabel} {tr.voucherFullAmountNote}
+                              </strong>
+                            </div>
+                            <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                              {refundInfo.reason}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRefundVoucher(refundInfo)}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 6,
+                              padding: '0.55rem 1rem', background: '#7c3aed', color: '#fff',
+                              border: 'none', borderRadius: 8, fontSize: '0.8rem', fontWeight: 700,
+                              cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 2px 6px rgba(124,58,237,0.2)'
+                            }}
+                          >
+                            <Printer size={14} />
+                            {tr.viewRefundVoucher}
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Action buttons */}
+                      {isConfirmed && grp?.id && (
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: '0.5rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/portal/courses/${grp.course_id || crs?.id}/groups/${grp.id}`)}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 6,
+                              padding: '0.5rem 1rem', background: 'var(--cream)', border: '1px solid var(--border)',
+                              borderRadius: 8, fontSize: '0.8rem', fontWeight: 700, color: 'var(--navy)',
+                              cursor: 'pointer', fontFamily: 'inherit'
+                            }}
+                          >
+                            <ExternalLink size={13} />
+                            {tr.goToGroup}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
               )}
             </div>
           )}
@@ -1642,6 +1987,152 @@ export default function StudentProfile() {
                 style={{ padding: '0.65rem 1rem', borderRadius: 8, background: '#fff', border: '1px solid #cbd5e1', cursor: 'pointer', fontWeight: 600 }}
               >
                 إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── OFFICIAL REFUND VOUCHER MODAL (سند إرجاع مالي رسمي) ── */}
+      {selectedRefundVoucher && (
+        <div className="no-print-bg" style={{
+          position: 'fixed', inset: 0, zIndex: 1200,
+          background: 'rgba(0,19,38,0.65)', backdropFilter: 'blur(5px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
+          direction: isRtl ? 'rtl' : 'ltr', fontFamily: "'Cairo','Segoe UI',sans-serif",
+          overflowY: 'auto'
+        }}>
+          <style>{`
+            @media print {
+              body * { visibility: hidden !important; }
+              .printable-refund-container, .printable-refund-container * { visibility: visible !important; }
+              .printable-refund-container {
+                position: fixed !important;
+                left: 50% !important;
+                top: 50% !important;
+                transform: translate(-50%, -50%) !important;
+                width: 100% !important;
+                max-width: 500px !important;
+                box-shadow: none !important;
+                border: 2px solid #002147 !important;
+                margin: 0 !important;
+                padding: 20px !important;
+              }
+              .no-print { display: none !important; }
+            }
+          `}</style>
+          <div className="printable-receipt-container printable-refund-container" style={{
+            background: '#ffffff', borderRadius: 16, width: '100%', maxWidth: 510,
+            maxHeight: '92vh', overflowY: 'auto',
+            padding: '1.25rem 1.5rem', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.35)', border: '2px solid var(--navy)',
+            fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)',
+            position: 'relative'
+          }}>
+            {/* Quick Close Button */}
+            <button
+              type="button"
+              className="no-print"
+              onClick={() => setSelectedRefundVoucher(null)}
+              style={{
+                position: 'absolute', top: 12, [isRtl ? 'left' : 'right']: 12,
+                background: 'var(--cream)', border: '1px solid var(--border)',
+                borderRadius: '50%', width: 28, height: 28,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: 'pointer', color: 'var(--ink-muted)'
+              }}
+              title={tr.voucherCloseBtn}
+            >
+              <X size={15} />
+            </button>
+
+            {/* Header */}
+            <div style={{ textAlign: 'center', borderBottom: '2px solid var(--gold)', paddingBottom: '0.65rem', marginBottom: '0.75rem' }}>
+              <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--gold)', letterSpacing: 1.2, textTransform: 'uppercase' }}>
+                HARRINGTON HOUSE LANGUAGE INSTITUTE
+              </div>
+              <h2 style={{ margin: '3px 0 0', color: 'var(--navy)', fontSize: '1.15rem', fontWeight: 800 }}>
+                {tr.instituteOfficialName}
+              </h2>
+              <div style={{ display: 'inline-block', marginTop: 6, padding: '3px 12px', borderRadius: 100, background: 'rgba(139,92,246,0.1)', color: '#7c3aed', fontWeight: 800, fontSize: '0.8rem', border: '1px solid rgba(139,92,246,0.25)' }}>
+                {tr.refundVoucherTitle} {selectedRefundVoucher.refund_number}
+              </div>
+            </div>
+
+            {/* Receipt Info */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--ink-muted)', marginBottom: '0.65rem' }}>
+              <span>{tr.voucherDateLabel} <strong>{new Date(selectedRefundVoucher.created_at).toLocaleDateString(tr.dateLocale)}</strong></span>
+              <span>{tr.voucherOrigReceipt} <strong>{selectedRefundVoucher.original_receipt}</strong></span>
+            </div>
+
+            {/* Details Box */}
+            <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.75rem 0.95rem', marginBottom: '0.75rem', fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--ink-muted)' }}>{tr.voucherRefundTo}</span>
+                <strong style={{ color: 'var(--navy)' }}>{selectedRefundVoucher.student_name}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--ink-muted)' }}>{tr.voucherPhone}</span>
+                <span style={{ direction: 'ltr', fontWeight: 600 }}>{selectedRefundVoucher.student_phone || '—'}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--ink-muted)' }}>{tr.voucherForCourse}</span>
+                <strong style={{ color: 'var(--navy)' }}>{selectedRefundVoucher.course_name}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed var(--border)', paddingTop: 5 }}>
+                <span style={{ color: 'var(--ink-muted)' }}>{tr.voucherPreviouslyPaid}</span>
+                <span>{selectedRefundVoucher.amount_previously_paid.toLocaleString()} {selectedRefundVoucher.currency}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(139,92,246,0.1)', padding: '5px 8px', borderRadius: 6 }}>
+                <span style={{ color: '#6d28d9', fontWeight: 700 }}>{tr.voucherRefundAmount}</span>
+                <strong style={{ color: '#7c3aed', fontSize: '1.05rem' }}>
+                  {selectedRefundVoucher.refund_amount.toLocaleString()} {selectedRefundVoucher.currency} {tr.voucherFullAmountNote}
+                </strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 1 }}>
+                <span>{tr.voucherMethod} <strong>{selectedRefundVoucher.payment_method}</strong></span>
+                <span>{tr.voucherStaff} <strong>{selectedRefundVoucher.refunded_by}</strong></span>
+              </div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 1 }}>
+                {tr.voucherReason} <strong>{selectedRefundVoucher.reason}</strong>
+              </div>
+            </div>
+
+            {/* Official Stamps & Signatures */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', borderTop: '1px solid var(--border)', paddingTop: '0.75rem', marginTop: '0.75rem', textAlign: 'center', fontSize: '0.75rem' }}>
+              <div>
+                <span style={{ display: 'block', color: 'var(--ink-muted)', fontWeight: 700, marginBottom: '1.25rem' }}>
+                  {tr.voucherStudentAck}
+                </span>
+                <span style={{ borderTop: '1px dotted var(--ink-light)', paddingTop: 3, width: '85%', margin: '0 auto', display: 'block' }}>
+                  {selectedRefundVoucher.student_name}
+                </span>
+              </div>
+
+              <div>
+                <span style={{ display: 'block', color: 'var(--ink-muted)', fontWeight: 700, marginBottom: '0.35rem' }}>
+                  {tr.voucherInstituteSeal}
+                </span>
+                <div style={{ width: 56, height: 56, border: '2px dashed var(--gold)', borderRadius: '50%', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold)', fontWeight: 800, fontSize: '0.58rem', transform: 'rotate(-10deg)' }}>
+                  HARRINGTON<br />SEAL
+                </div>
+              </div>
+            </div>
+
+            {/* Buttons (Hidden when printing) */}
+            <div className="no-print" style={{ display: 'flex', gap: 8, justifyContent: 'center', borderTop: '1px solid var(--border)', paddingTop: '0.85rem', marginTop: '0.85rem' }}>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.6rem 1.4rem', background: '#7c3aed', color: '#fff', border: 'none', borderRadius: 9, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem', boxShadow: '0 2px 8px rgba(124,58,237,0.25)' }}
+              >
+                <Printer size={15} /> {tr.voucherPrintBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedRefundVoucher(null)}
+                style={{ padding: '0.6rem 1.1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--ink)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem' }}
+              >
+                {tr.voucherCloseBtn}
               </button>
             </div>
           </div>

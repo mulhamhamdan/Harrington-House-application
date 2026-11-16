@@ -55,7 +55,7 @@ export async function fetchAllGroupsForVirtualRooms() {
 export async function fetchVirtualRooms({ isTeacher, teacherGroupIds, isStudent, enrolledGroupIds } = {}) {
   let query = portalClient.database
     .from('virtual_rooms')
-    .select('*, academy_teachers(full_name, specialization), course_groups(id, group_name, course_id, teacher_id, location, academy_teachers(full_name, specialization)), courses(title_ar, title_en, title_fr, level, teaching_language, category_id, subject_id, course_categories(name_ar, name_en, name_fr, slug), course_subjects(name_ar, name_en, name_fr)), course_subjects(name_ar, name_en, name_fr)')
+    .select('*, academy_teachers(id, full_name, specialization), course_groups(id, group_name, course_id, teacher_id, location, academy_teachers(id, full_name, specialization)), courses(title_ar, title_en, title_fr, level, teaching_language, category_id, subject_id, course_categories(name_ar, name_en, name_fr, slug), course_subjects(name_ar, name_en, name_fr)), course_subjects(name_ar, name_en, name_fr)')
     .order('created_at', { ascending: false });
 
   if (isTeacher) {

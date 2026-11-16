@@ -9,7 +9,7 @@ export async function fetchGroupsForAttendance({ teacherId } = {}) {
   let query = portalClient.database
     .from('course_groups')
     .select(`
-      id, group_name, status, schedule_slots, classroom_id,
+      id, group_name, status, schedule_slots, days_of_week, session_time, location, teacher_id, start_date, end_date, enrolled_count,
       courses ( id, title_ar, title_en, teaching_language ),
       academy_teachers ( id, full_name ),
       course_enrollments (

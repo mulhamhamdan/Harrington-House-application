@@ -2,13 +2,13 @@
  * TeacherEvaluationsManager.jsx — UI Layer
  * Consolidated screen for teachers to view, filter, and evaluate ALL their students across all assigned groups.
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useStudentEvaluations } from '../../hooks/useStudentEvaluations';
 import {
   Users, Award, Star, Search, Filter, CheckCircle2, Clock,
-  Calendar, BookOpen, AlertCircle, Sparkles, RefreshCw, ChevronLeft, ChevronRight
+  Calendar, BookOpen, AlertCircle, Sparkles, RefreshCw, ChevronLeft, ChevronRight, GraduationCap
 } from 'lucide-react';
 import StudentEvaluationModal from '../../components/evaluations/StudentEvaluationModal';
 
@@ -16,8 +16,9 @@ export default function TeacherEvaluationsManager() {
   const { profile, role, isTeacher, isAdmin, isAcademicDirector } = useAuth();
   const { language, isRtl } = useLanguage();
 
-  // Resolve target teacher ID
-  const effectiveTeacherId = profile?.linked_teacher_id || (role === 'teacher' ? profile?.id : null);
+  // If admin or academic director, allow institute-wide supervision (effectiveTeacherId = null loads all groups)
+  const userIsAdmin = isAdmin || isAcademicDirector || role === 'admin' || profile?.role === 'admin';
+  const effectiveTeacherId = userIsAdmin ? null : (profile?.linked_teacher_id || (role === 'teacher' ? profile?.id : null));
 
   const {
     groups,
@@ -25,6 +26,8 @@ export default function TeacherEvaluationsManager() {
     stats,
     loading,
     error,
+    selectedTeacherId,
+    setSelectedTeacherId,
     selectedGroupId,
     setSelectedGroupId,
     statusFilter,
@@ -34,6 +37,23 @@ export default function TeacherEvaluationsManager() {
     reloadWorkspace,
     saveEvaluation
   } = useStudentEvaluations({ teacherId: effectiveTeacherId });
+
+  // Unique list of teachers from groups for admin filter
+  const teacherOptions = useMemo(() => {
+    const map = new Map();
+    groups.forEach(g => {
+      if (g.teacher_id && g.academy_teachers?.full_name) {
+        map.set(g.teacher_id, g.academy_teachers.full_name);
+      }
+    });
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [groups]);
+
+  // Filter groups according to selected teacher (for admin)
+  const availableGroups = useMemo(() => {
+    if (!userIsAdmin || selectedTeacherId === 'all') return groups;
+    return groups.filter(g => g.teacher_id === selectedTeacherId);
+  }, [groups, userIsAdmin, selectedTeacherId]);
 
   // Selected student for evaluation modal
   const [activeStudent, setActiveStudent] = useState(null);
@@ -77,7 +97,9 @@ export default function TeacherEvaluationsManager() {
                 {isRtl ? 'متابعة وتقييمات الطلاب الأكاديمية' : 'Student Academic Evaluations'}
               </h1>
               <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-                {isRtl ? 'منصة مراجعة وتقييم أداء جميع طلابك عبر كل الأفواج الدراسية المسندة إليك' : 'Review and evaluate the performance of all students across your teaching groups'}
+                {userIsAdmin
+                  ? (isRtl ? 'منصة الإشراف والمتابعة الأكاديمية لتقييمات وأداء الطلاب عبر جميع الأفواج الدراسية بالمعهد' : 'Academic supervision platform for student evaluations across all institute course groups')
+                  : (isRtl ? 'منصة مراجعة وتقييم أداء جميع طلابك عبر كل الأفواج الدراسية المسندة إليك' : 'Review and evaluate the performance of all students across your teaching groups')}
               </p>
             </div>
           </div>
@@ -118,7 +140,7 @@ export default function TeacherEvaluationsManager() {
             {stats.total}
           </div>
           <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)' }}>
-            {isRtl ? `في ${groups.length} أفواج دراسية` : `across ${groups.length} groups`}
+            {isRtl ? `في ${availableGroups.length} أفواج دراسية` : `across ${availableGroups.length} groups`}
           </span>
         </div>
 
@@ -187,8 +209,32 @@ export default function TeacherEvaluationsManager() {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         flexWrap: 'wrap', gap: 12
       }}>
-        {/* Left side: Group selector + Search */}
+        {/* Left side: Teacher & Group selector + Search */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flex: 1, minWidth: 280 }}>
+          {/* Teacher Dropdown (Admin / Academic Director Only) */}
+          {userIsAdmin && teacherOptions.length > 0 && (
+            <select
+              value={selectedTeacherId}
+              onChange={e => {
+                setSelectedTeacherId(e.target.value);
+                setSelectedGroupId('all');
+              }}
+              style={{
+                padding: '0.55rem 0.85rem', borderRadius: 8,
+                border: '1.5px solid var(--border)', background: 'var(--cream)',
+                color: 'var(--navy)', fontWeight: 700, fontSize: '0.85rem',
+                fontFamily: 'inherit', outline: 'none', cursor: 'pointer'
+              }}
+            >
+              <option value="all">{isRtl ? 'جميع الأساتذة المعلمين' : 'All Faculty Teachers'}</option>
+              {teacherOptions.map(t => (
+                <option key={t.id} value={t.id}>
+                  {isRtl ? `أ. ${t.name}` : `Prof. ${t.name}`}
+                </option>
+              ))}
+            </select>
+          )}
+
           {/* Group Dropdown */}
           <select
             value={selectedGroupId}
@@ -201,9 +247,9 @@ export default function TeacherEvaluationsManager() {
             }}
           >
             <option value="all">{isRtl ? 'جميع الأفواج الدراسية' : 'All Teaching Groups'}</option>
-            {groups.map(g => (
+            {availableGroups.map(g => (
               <option key={g.id} value={g.id}>
-                {g.group_name} {g.courses?.title_ar ? `(${g.courses.title_ar})` : ''}
+                {g.group_name} {g.courses?.title_ar ? `(${g.courses.title_ar})` : ''} {userIsAdmin && g.academy_teachers?.full_name ? `— أ. ${g.academy_teachers.full_name}` : ''}
               </option>
             ))}
           </select>
@@ -215,7 +261,7 @@ export default function TeacherEvaluationsManager() {
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder={isRtl ? 'بحث باسم الطالب أو رمزه...' : 'Search student by name or code...'}
+              placeholder={isRtl ? 'بحث باسم الطالب أو رمزه أو الفوج...' : 'Search student by name, code or group...'}
               style={{
                 width: '100%', boxSizing: 'border-box',
                 padding: '0.55rem 0.85rem',
@@ -350,6 +396,11 @@ export default function TeacherEvaluationsManager() {
                             {st.courseTitleAr}
                           </div>
                         )}
+                        {userIsAdmin && st.teacherName && (
+                          <div style={{ fontSize: '0.72rem', color: 'var(--gold)', fontWeight: 600, marginTop: 2 }}>
+                            {isRtl ? `المعلم: أ. ${st.teacherName}` : `Teacher: Prof. ${st.teacherName}`}
+                          </div>
+                        )}
                       </td>
 
                       {/* Status */}
@@ -427,7 +478,7 @@ export default function TeacherEvaluationsManager() {
           isOpen={evalModalOpen}
           onClose={handleCloseEvalModal}
           student={activeStudent}
-          teacherId={effectiveTeacherId}
+          teacherId={effectiveTeacherId || activeStudent.teacherId}
           existingEvaluation={activeStudent.evaluation}
           onSave={saveEvaluation}
         />

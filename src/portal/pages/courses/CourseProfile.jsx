@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -52,23 +52,23 @@ const AUDIENCE_COLORS = {
 };
 
 const STATUS_CFG = {
-  draft:  { label: { ar: 'مسودة', en: 'Draft', fr: 'Brouillon' }, bg: '#f1f5f9', color: '#64748b', border: '#cbd5e1' },
-  open:   { label: { ar: 'مفتوح', en: 'Open', fr: 'Ouvert' }, bg: '#f0fdf4', color: '#16a34a', border: '#bbf7d0' },
-  full:   { label: { ar: 'مكتمِـل', en: 'Full', fr: 'Complet' }, bg: '#fff7ed', color: '#ea580c', border: '#fed7aa' },
+  draft: { label: { ar: 'مسودة', en: 'Draft', fr: 'Brouillon' }, bg: '#f1f5f9', color: '#64748b', border: '#cbd5e1' },
+  open: { label: { ar: 'مفتوح', en: 'Open', fr: 'Ouvert' }, bg: '#f0fdf4', color: '#16a34a', border: '#bbf7d0' },
+  full: { label: { ar: 'مكتمِـل', en: 'Full', fr: 'Complet' }, bg: '#fff7ed', color: '#ea580c', border: '#fed7aa' },
   closed: { label: { ar: 'مغلق', en: 'Closed', fr: 'Fermé' }, bg: '#fef2f2', color: '#dc2626', border: '#fecaca' },
 };
 
 const ENROLL_STATUS = {
-  pending:   { label: { ar: 'بانتظار التأكيد', en: 'Pending Confirmation', fr: 'En attente' }, color: '#f59e0b' },
+  pending: { label: { ar: 'بانتظار التأكيد', en: 'Pending Confirmation', fr: 'En attente' }, color: '#f59e0b' },
   confirmed: { label: { ar: 'مؤكد', en: 'Confirmed', fr: 'Confirmé' }, color: '#16a34a' },
-  refunded:  { label: { ar: 'مسترد بالكامل', en: 'Fully Refunded', fr: 'Remboursé' }, color: '#8b5cf6' },
+  refunded: { label: { ar: 'مسترد بالكامل', en: 'Fully Refunded', fr: 'Remboursé' }, color: '#8b5cf6' },
   cancelled: { label: { ar: 'ملغى', en: 'Cancelled', fr: 'Annulé' }, color: '#8b5cf6' },
 };
 
 const PAY_STATUS = {
-  unpaid:   { label: { ar: 'لم يُدفع', en: 'Unpaid', fr: 'Non payé' }, color: '#ef4444' },
-  partial:  { label: { ar: 'دفع جزئي', en: 'Partial Payment', fr: 'Paiement partiel' }, color: '#f59e0b' },
-  paid:     { label: { ar: 'مدفوع بالكامل', en: 'Paid in Full', fr: 'Payé intégralement' }, color: '#16a34a' },
+  unpaid: { label: { ar: 'لم يُدفع', en: 'Unpaid', fr: 'Non payé' }, color: '#ef4444' },
+  partial: { label: { ar: 'دفع جزئي', en: 'Partial Payment', fr: 'Paiement partiel' }, color: '#f59e0b' },
+  paid: { label: { ar: 'مدفوع بالكامل', en: 'Paid in Full', fr: 'Payé intégralement' }, color: '#16a34a' },
   refunded: { label: { ar: 'مسترد بالكامل', en: 'Fully Refunded', fr: 'Remboursé' }, color: '#8b5cf6' },
 };
 
@@ -307,7 +307,7 @@ const IS = {
   fontSize: '0.875rem', fontFamily: "'Cairo','Segoe UI',sans-serif", outline: 'none',
 };
 
-const DAYS_ALL = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const DAYS_ALL = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 export default function CourseProfile() {
   const { id } = useParams();
@@ -328,6 +328,14 @@ export default function CourseProfile() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('groups'); // 'groups' | 'enrollments'
   const [allEnrollments, setAllEnrollments] = useState([]);
+
+  // For teachers, hide refunded and cancelled enrollments
+  const displayedEnrollments = useMemo(() => {
+    if (userIsTeacher) {
+      return (allEnrollments || []).filter(e => e.status !== 'refunded' && e.status !== 'cancelled');
+    }
+    return allEnrollments || [];
+  }, [allEnrollments, userIsTeacher]);
 
   // Modals
   const [showAddGroup, setShowAddGroup] = useState(false);
@@ -526,7 +534,7 @@ export default function CourseProfile() {
       };
       await createCourseGroup(payload);
       setShowAddGroup(false);
-      setGroupForm({ group_name:'',teacher_id:'',start_date:'',end_date:'',days_of_week:[],session_time:'',session_duration_hours:1.5,schedule_slots:[],total_sessions:'',location:'',min_students:3,max_students:15,enrollment_deadline:'',pricing_mode:'age_tiered',adult_price:'',child_price:'',age_threshold:14,price:'',currency:'DZD',installment_available:false,registration_fee:'',status:'open' });
+      setGroupForm({ group_name: '', teacher_id: '', start_date: '', end_date: '', days_of_week: [], session_time: '', session_duration_hours: 1.5, schedule_slots: [], total_sessions: '', location: '', min_students: 3, max_students: 15, enrollment_deadline: '', pricing_mode: 'age_tiered', adult_price: '', child_price: '', age_threshold: 14, price: '', currency: 'DZD', installment_available: false, registration_fee: '', status: 'open' });
       load();
     } catch (err) { alert(err.message); }
     finally { setSavingGroup(false); }
@@ -542,8 +550,8 @@ export default function CourseProfile() {
   const primaryTitle = (language === 'en' && course.title_en)
     ? course.title_en
     : (language === 'fr' && course.title_fr)
-    ? course.title_fr
-    : course.title_ar;
+      ? course.title_fr
+      : course.title_ar;
 
   return (
     <div style={{ padding: '2rem', direction: isRtl ? 'rtl' : 'ltr', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)' }}>
@@ -623,7 +631,7 @@ export default function CourseProfile() {
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 10, marginBottom: '1.25rem', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', gap: 8 }}>
-          {[['groups', tr.groupsCount(groups.length)], ['enrollments', tr.enrollmentsCount(allEnrollments.length)]].map(([key, lbl]) => (
+          {[['groups', tr.groupsCount(groups.length)], ['enrollments', tr.enrollmentsCount(displayedEnrollments.length)]].map(([key, lbl]) => (
             <button key={key} onClick={() => setActiveTab(key)}
               style={{ padding: '0.65rem 1.25rem', borderRadius: 9, border: '1px solid var(--border)', background: activeTab === key ? 'var(--navy)' : 'var(--white)', color: activeTab === key ? '#fff' : 'var(--navy)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem', transition: 'all 0.15s' }}>
               {lbl}
@@ -672,19 +680,20 @@ export default function CourseProfile() {
                         <Calendar size={13} style={{ color: 'var(--gold)', flexShrink: 0 }} />
                         {g.schedule_slots && g.schedule_slots.length > 0 ? (
                           <span>
-                            {g.schedule_slots.map(s => `${(DAYS_I18N[language] || DAYS_I18N.ar)[s.day] || s.day} (${s.start_time?.slice(0,5)})`).join(' • ')}
+                            {g.schedule_slots.map(s => `${(DAYS_I18N[language] || DAYS_I18N.ar)[s.day] || s.day} (${s.start_time?.slice(0, 5)})`).join(' • ')}
                           </span>
                         ) : (
                           <span>
                             {g.days_of_week.map(d => (DAYS_I18N[language] || DAYS_I18N.ar)[d] || d).join(' — ')}
-                            {g.session_time && ` ${g.session_time.slice(0,5)}`}
+                            {g.session_time && ` ${g.session_time.slice(0, 5)}`}
                           </span>
                         )}
                       </span>
                     )}
                     {g.start_date && <span><strong>{tr.startDate}</strong> {new Date(g.start_date).toLocaleDateString(dateLocale)}</span>}
                     {g.end_date && <span><strong>{tr.endDate}</strong> {new Date(g.end_date).toLocaleDateString(dateLocale)}</span>}
-                    {(() => {
+                    {/* Pricing info: only visible to management/finances, hidden from teachers */}
+                    {canViewFinances && (() => {
                       const grpPricing = parseGroupPricing(g, course);
                       return (
                         <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--navy)', fontWeight: 700, flexWrap: 'wrap' }}>
@@ -732,7 +741,7 @@ export default function CourseProfile() {
 
       {/* ── ENROLLMENTS TAB ── */}
       {activeTab === 'enrollments' && (
-        allEnrollments.length === 0 ? (
+        displayedEnrollments.length === 0 ? (
           <div style={{ background: 'var(--white)', border: '1px dashed var(--border)', borderRadius: 14, textAlign: 'center', padding: '3.5rem', color: 'var(--ink-light)' }}>
             <Users size={36} style={{ marginBottom: 10, opacity: 0.3 }} />
             <p style={{ margin: 0 }}>{tr.noEnrollmentsYet}</p>
@@ -757,7 +766,7 @@ export default function CourseProfile() {
                   </tr>
                 </thead>
                 <tbody>
-                  {allEnrollments.map(e => (
+                  {displayedEnrollments.map(e => (
                     <tr key={e.id} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={{ padding: '0.85rem 1rem', fontWeight: 700, color: 'var(--navy)' }}>{e.student_name}</td>
                       {canViewPhoneNumbers && (
@@ -997,8 +1006,8 @@ export default function CourseProfile() {
                     const curList = Array.isArray(editCourseForm.target_audience)
                       ? editCourseForm.target_audience
                       : (typeof editCourseForm.target_audience === 'string' && editCourseForm.target_audience.trim()
-                          ? editCourseForm.target_audience.split(',').map(s => s.trim())
-                          : ['adults']);
+                        ? editCourseForm.target_audience.split(',').map(s => s.trim())
+                        : ['adults']);
                     const isSel = curList.includes(aud.key);
                     return (
                       <button

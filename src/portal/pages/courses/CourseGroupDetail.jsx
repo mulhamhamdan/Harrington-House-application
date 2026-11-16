@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -14,6 +14,7 @@ import {
   findStudentByPhone,
   createStudent,
   updateStudent,
+  updateStudentStatus,
   createEnrollment,
   updateEnrollmentStatus,
   updateEnrollmentRefund,
@@ -42,7 +43,7 @@ import {
   ClipboardCheck, Award, FileText, CheckCircle, XCircle, AlertOctagon,
   Sparkles, Save, ShieldAlert, CheckSquare, RefreshCw,
   Upload, Image, Eye, Trash2, Mail, MapPin, Download,
-  RotateCcw, ArrowRightLeft, Lock, ShieldCheck, Video
+  RotateCcw, ArrowRightLeft, Lock, ShieldCheck, Video, Star
 } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
 import { DAYS_KEY_MAP } from '../../utils/scheduleConflictEngine';
@@ -128,6 +129,8 @@ const GROUP_DETAIL_I18N = {
     filterAlarmOnlyBtn: 'تصفية الطلاب المتأخرين والمستحقين',
     filterAlarmShowAllBtn: 'عرض كل الطلاب',
     enrollmentsTitle: (count) => `قائمة المسجّلين (${count})`,
+    refundedArchiveTitle: (count) => `الاشتراكات المستردة والمنسحبون (${count})`,
+    refundedArchiveDesc: 'سجل الاشتراكات التي تم استرداد رسومها بالكامل أو إلغاؤها، للتوثيق الإداري وإعادة طباعة السندات.',
     filteredOverdueBadge: '(مصفّى للمتأخرين فقط)',
     clearFilter: 'إلغاء التصفية',
     noEnrolledStudents: 'لا يوجد طلاب مسجّلون بعد',
@@ -353,6 +356,19 @@ const GROUP_DETAIL_I18N = {
     voucherStudentAck: 'إقرار الطالب باستلام المبلغ',
     voucherInstituteSeal: 'ختم المعهد الرسمي',
     voucherPrintBtn: 'طباعة سند الإرجاع الرسمي',
+    noPhoneLabel: 'بدون هاتف',
+    registeredInSystemLabel: 'مسجل بالنظام',
+    cancelActionBtn: 'إلغاء',
+    closeVoucherBtn: 'إغلاق',
+    instituteOfficialName: 'معهد هارينغتون هاوس للغات',
+    quorumAwaitingBadge: '⏳ بانتظار النصاب',
+    refundMethodCash: 'نقداً من صندوق الاستقبال (Cash)',
+    refundMethodBank: 'تحويل بنكي / CCP',
+    refundMethodBaridimob: 'بريدي موب (BaridiMob)',
+    refundReasonDelayedQuorum: 'تأخر انطلاق الفوج لعدم اكتمال النصاب الأدنى للطلاب',
+    refundReasonEmergency: 'ظروف شخصية طارئة للطالب قبل بدء الكورس',
+    refundReasonScheduleConflict: 'تعارض في أوقات دوام الطالب قبل الانطلاق',
+    refundReasonOther: 'أخرى (إلغاء بناءً على طلب الطالب قبل الانطلاق)',
   },
   en: {
     loading: 'Loading...',
@@ -396,6 +412,8 @@ const GROUP_DETAIL_I18N = {
     filterAlarmOnlyBtn: 'Filter Overdue & Due Students',
     filterAlarmShowAllBtn: 'Show All Students',
     enrollmentsTitle: (count) => `Enrolled Students (${count})`,
+    refundedArchiveTitle: (count) => `Refunded & Cancelled Enrollments (${count})`,
+    refundedArchiveDesc: 'Audit log of fully refunded or cancelled enrollments for administrative verification and reprinting.',
     filteredOverdueBadge: '(Filtered: Overdue only)',
     clearFilter: 'Clear Filter',
     noEnrolledStudents: 'No students enrolled yet',
@@ -621,6 +639,19 @@ const GROUP_DETAIL_I18N = {
     voucherStudentAck: 'Student Acknowledgment Signature',
     voucherInstituteSeal: 'Institute Official Seal',
     voucherPrintBtn: 'Print Official Refund Voucher',
+    noPhoneLabel: 'No phone',
+    registeredInSystemLabel: 'Registered in system',
+    cancelActionBtn: 'Cancel',
+    closeVoucherBtn: 'Close',
+    instituteOfficialName: 'Harrington House Language Institute',
+    quorumAwaitingBadge: '⏳ Awaiting Quorum',
+    refundMethodCash: 'Cash from Reception Register (Cash)',
+    refundMethodBank: 'Bank Transfer / CCP',
+    refundMethodBaridimob: 'BaridiMob',
+    refundReasonDelayedQuorum: 'Delayed group launch due to incomplete minimum quorum',
+    refundReasonEmergency: 'Student emergency personal circumstances prior to course start',
+    refundReasonScheduleConflict: 'Schedule conflict with student timetable before launch',
+    refundReasonOther: 'Other (Cancellation requested by student prior to launch)',
   },
   fr: {
     loading: 'Chargement en cours...',
@@ -664,6 +695,8 @@ const GROUP_DETAIL_I18N = {
     filterAlarmOnlyBtn: 'Filtrer les retards et échéances',
     filterAlarmShowAllBtn: 'Afficher tous les étudiants',
     enrollmentsTitle: (count) => `Liste des inscrits (${count})`,
+    refundedArchiveTitle: (count) => `Inscriptions remboursées et annulations (${count})`,
+    refundedArchiveDesc: 'Journal d\'audit des inscriptions remboursées ou annulées pour vérification administrative et réimpression.',
     filteredOverdueBadge: '(Filtré : retards uniquement)',
     clearFilter: 'Annuler le filtre',
     noEnrolledStudents: 'Aucun étudiant inscrit pour le moment',
@@ -889,6 +922,19 @@ const GROUP_DETAIL_I18N = {
     voucherStudentAck: 'Décharge de réception de l\'étudiant',
     voucherInstituteSeal: 'Sceau officiel de l\'institut',
     voucherPrintBtn: 'Imprimer le bon de remboursement',
+    noPhoneLabel: 'Sans téléphone',
+    registeredInSystemLabel: 'Enregistré au système',
+    cancelActionBtn: 'Annuler',
+    closeVoucherBtn: 'Fermer',
+    instituteOfficialName: 'Institut de langues Harrington House',
+    quorumAwaitingBadge: '⏳ En attente de quorum',
+    refundMethodCash: 'Espèces de la caisse d\'accueil (Cash)',
+    refundMethodBank: 'Virement bancaire / CCP',
+    refundMethodBaridimob: 'BaridiMob',
+    refundReasonDelayedQuorum: 'Retard du lancement du groupe faute de quorum minimal',
+    refundReasonEmergency: 'Circonstances personnelles urgentes avant le début de la formation',
+    refundReasonScheduleConflict: 'Conflit d\'horaire avec l\'emploi du temps de l\'étudiant avant le lancement',
+    refundReasonOther: 'Autre (Annulation à la demande de l\'étudiant avant le lancement)',
   }
 };
 
@@ -1011,8 +1057,9 @@ export default function CourseGroupDetail() {
   const navigate = useNavigate();
   const { profile, role, isTeacher } = useAuth();
   const { language, isRtl } = useLanguage();
-  const tr = GROUP_DETAIL_I18N[language] || GROUP_DETAIL_I18N.ar;
-  const dateLocale = language === 'en' ? 'en-US' : language === 'fr' ? 'fr-FR' : 'ar-DZ';
+  const lang = language || 'ar';
+  const tr = GROUP_DETAIL_I18N[lang] || GROUP_DETAIL_I18N.ar;
+  const dateLocale = lang === 'en' ? 'en-US' : lang === 'fr' ? 'fr-FR' : 'ar-DZ';
   const daysDict = DAYS_I18N[language] || DAYS_I18N.ar;
   const enrollStatusDict = ENROLL_STATUS_I18N[language] || ENROLL_STATUS_I18N.ar;
   const payStatusDict = PAY_STATUS_I18N[language] || PAY_STATUS_I18N.ar;
@@ -1028,6 +1075,16 @@ export default function CourseGroupDetail() {
   const [classrooms, setClassrooms] = useState([]);
   const [enrollments, setEnrollments] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Active enrollments filter out refunded and cancelled students
+  const activeEnrollments = useMemo(() => (
+    (enrollments || []).filter(e => e.status !== 'refunded' && e.status !== 'cancelled')
+  ), [enrollments]);
+
+  // Refunded & cancelled enrollments for administrative audit and receipts
+  const refundedEnrollments = useMemo(() => (
+    (enrollments || []).filter(e => e.status === 'refunded' || e.status === 'cancelled')
+  ), [enrollments]);
 
   // Modals & Receipts
   const [showEnrollModal, setShowEnrollModal] = useState(false);
@@ -1071,7 +1128,7 @@ export default function CourseGroupDetail() {
   const [refundTab, setRefundTab] = useState('refund'); // 'refund' | 'transfer'
   const [selectedTransferGroupId, setSelectedTransferGroupId] = useState('');
   const [refundPaymentMethod, setRefundPaymentMethod] = useState('cash');
-  const [refundReason, setRefundReason] = useState('تأخر انطلاق الفوج لعدم اكتمال النصاب الأدنى للطلاب');
+  const [refundReason, setRefundReason] = useState('delayed_quorum');
   const [processingRefund, setProcessingRefund] = useState(false);
   const [selectedRefundReceipt, setSelectedRefundReceipt] = useState(null);
 
@@ -1084,6 +1141,9 @@ export default function CourseGroupDetail() {
     saveEvaluation: saveGroupEvaluation,
     reloadGroupEvaluations
   } = useStudentEvaluations({ groupId: gid });
+  const activeEvaluatedCount = useMemo(() => (
+    activeEnrollments.filter(e => groupEvalsMap[e.student_id]).length
+  ), [activeEnrollments, groupEvalsMap]);
   const [activeEvalStudent, setActiveEvalStudent] = useState(null);
   const [evalModalOpen, setEvalModalOpen] = useState(false);
 
@@ -1160,7 +1220,7 @@ export default function CourseGroupDetail() {
 
       const currentAtt = attRecords || [];
       const newMap = {};
-      enrollments.forEach(e => {
+      activeEnrollments.forEach(e => {
         const found = currentAtt.find(a => a.enrollment_id === e.id);
         if (found) {
           newMap[e.id] = {
@@ -1205,12 +1265,12 @@ export default function CourseGroupDetail() {
     if (activeTab === 'attendance' && gid) {
       loadAttendanceForDate(sessionDate);
     }
-  }, [activeTab, sessionDate, gid, enrollments.length]);
+  }, [activeTab, sessionDate, gid, activeEnrollments.length]);
 
   function handleMarkAllAttendance(status = 'present') {
     setAttendanceMap(prev => {
       const next = { ...prev };
-      enrollments.forEach(e => {
+      activeEnrollments.forEach(e => {
         next[e.id] = { ...(next[e.id] || {}), status };
       });
       return next;
@@ -1243,13 +1303,13 @@ export default function CourseGroupDetail() {
   }
 
   async function handleSaveAttendance() {
-    if (!gid || enrollments.length === 0) return;
+    if (!gid || activeEnrollments.length === 0) return;
     setSavingAttendance(true);
     setAttendanceSaveNotice(false);
     try {
       await deleteAttendanceForDate(gid, sessionDate);
 
-      const recordsToInsert = enrollments.map(e => ({
+      const recordsToInsert = activeEnrollments.map(e => ({
         group_id: gid,
         enrollment_id: e.id,
         student_id: e.student_id || null,
@@ -1267,8 +1327,8 @@ export default function CourseGroupDetail() {
 
       await insertAttendanceRecords(recordsToInsert);
 
-      // Recompute total absences, late count, and total late minutes for all enrolled students
-      for (const e of enrollments) {
+      // Recompute total absences, late count, and total late minutes for active enrolled students
+      for (const e of activeEnrollments) {
         const stAtts = await fetchEnrollmentAttendance(e.id);
 
         let totalAbsences = 0;
@@ -1792,17 +1852,50 @@ export default function CourseGroupDetail() {
       const student = refundModalStudent;
       const paidAmt = parseFloat(student.amount_paid) || 0;
       const refNumber = `REF-${Date.now().toString().slice(-6)}`;
-      const courseTitle = `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`;
+      const courseTitle = `${(lang === 'en' ? (course?.title_en || course?.title_ar) : lang === 'fr' ? (course?.title_fr || course?.title_en || course?.title_ar) : course?.title_ar) || 'الكورس'} - ${group?.group_name || ''}`;
+
+      const refundReasonsMap = {
+        delayed_quorum: tr.refundReasonDelayedQuorum,
+        emergency: tr.refundReasonEmergency,
+        schedule_conflict: tr.refundReasonScheduleConflict,
+        other: tr.refundReasonOther,
+      };
+      const selectedReasonText = refundReasonsMap[refundReason] || refundReason || tr.refundReasonDelayedQuorum;
+
+      const refundMethodsMap = {
+        cash: tr.refundMethodCash,
+        bank_transfer: tr.refundMethodBank,
+        baridimob: tr.refundMethodBaridimob,
+      };
+      const selectedMethodText = refundMethodsMap[refundPaymentMethod] || refundPaymentMethod;
+      const currencyLabel = group?.currency || (language === 'ar' ? 'د.ج' : 'DZD');
 
       await updateEnrollmentRefund(student.id, {
         status: 'refunded',
         payment_status: paidAmt > 0 ? 'refunded' : 'unpaid',
         remaining_balance: 0,
         payment_due_date: null,
-        notes: `${student.notes || ''} [استرداد مالي كامل: ${paidAmt.toLocaleString()} د.ج بموجب سند إرجاع رقم ${refNumber}. سبب الاسترداد: ${refundReason}]`.trim()
+        notes: `${student.notes || ''} [${lang === 'ar' ? 'استرداد مالي كامل' : lang === 'fr' ? 'Remboursement intégral' : 'Full refund'}: ${paidAmt.toLocaleString()} ${currencyLabel} - ${refNumber}. ${tr.voucherReason} ${selectedReasonText}]`.trim()
       });
 
       await updateCourseGroupEnrolledCount(gid, Math.max(0, (group?.enrolled_count || 1) - 1));
+
+      // Synchronize student status to inactive if no other active courses exist
+      if (student.student_id) {
+        try {
+          const { data: otherActive } = await portalClient.database
+            .from('course_enrollments')
+            .select('id, status')
+            .eq('student_id', student.student_id)
+            .eq('status', 'confirmed');
+          const remainingActive = (otherActive || []).filter(e => e.id !== student.id);
+          if (remainingActive.length === 0) {
+            await updateStudentStatus(student.student_id, 'inactive');
+          }
+        } catch (stErr) {
+          console.warn('Could not sync student status to inactive:', stErr);
+        }
+      }
 
       if (paidAmt > 0) {
         try {
@@ -1812,8 +1905,8 @@ export default function CourseGroupDetail() {
             amount: paidAmt,
             paid_to: student.student_name,
             payment_method: refundPaymentMethod,
-            notes: `سند استرجاع مالي رسمي رقم ${refNumber} بموجب الوصل الأصلي: ${student.receipt_number || 'مسجل بالنظام'}. سبب الاسترداد: ${refundReason}`,
-            recorded_by: profile?.full_name || 'موظف الاستقبال'
+            notes: `سند استرجاع مالي رسمي رقم ${refNumber} بموجب الوصل الأصلي: ${student.receipt_number || tr.registeredInSystemLabel}. سبب الاسترداد: ${selectedReasonText}`,
+            recorded_by: profile?.full_name || (language === 'ar' ? 'موظف الاستقبال' : language === 'fr' ? 'Agent d\'accueil' : 'Reception Staff')
           });
         } catch (expErr) {
           console.warn('Could not insert expense for refund:', expErr);
@@ -1822,7 +1915,7 @@ export default function CourseGroupDetail() {
 
       const voucherData = {
         refund_number: refNumber,
-        original_receipt: student.receipt_number || 'مسجل بالنظام',
+        original_receipt: student.receipt_number || tr.registeredInSystemLabel,
         student_name: student.student_name,
         student_phone: student.student_phone,
         course_name: courseTitle,
@@ -1830,8 +1923,8 @@ export default function CourseGroupDetail() {
         amount_previously_paid: paidAmt,
         refund_amount: paidAmt,
         payment_method: refundPaymentMethod,
-        reason: refundReason,
-        refunded_by: profile?.full_name || 'موظف الاستقبال',
+        reason: selectedReasonText,
+        refunded_by: profile?.full_name || (language === 'ar' ? 'موظف الاستقبال' : language === 'fr' ? 'Agent d\'accueil' : 'Reception Staff'),
         created_at: new Date().toISOString()
       };
 
@@ -1839,7 +1932,7 @@ export default function CourseGroupDetail() {
       setSelectedRefundReceipt(voucherData);
       await load();
     } catch (err) {
-      alert(err.message || 'حدث خطأ أثناء معالجة الاسترداد');
+      alert(err.message || (lang === 'ar' ? 'حدث خطأ أثناء معالجة الاسترداد' : 'Error processing refund'));
     } finally {
       setProcessingRefund(false);
     }
@@ -2096,7 +2189,7 @@ export default function CourseGroupDetail() {
             color: activeTab === 'students' ? 'var(--gold)' : 'var(--ink-muted)',
             fontWeight: 700
           }}>
-            {enrollments.length}
+            {activeEnrollments.length}
           </span>
         </button>
 
@@ -2152,14 +2245,14 @@ export default function CourseGroupDetail() {
         >
           <Sparkles size={17} color={activeTab === 'evaluations' ? 'var(--gold)' : 'var(--navy)'} />
           <span>{isRtl ? 'تقييمات وملاحظات الطلاب' : 'Student Evaluations'}</span>
-          {Object.keys(groupEvalsMap).length > 0 && (
+          {activeEvaluatedCount > 0 && (
             <span style={{
               fontSize: '0.72rem', padding: '2px 7px', borderRadius: 100,
               background: activeTab === 'evaluations' ? 'rgba(196,149,42,0.25)' : 'var(--cream)',
               color: activeTab === 'evaluations' ? 'var(--gold)' : 'var(--ink-muted)',
               fontWeight: 700
             }}>
-              {Object.keys(groupEvalsMap).length}
+              {activeEvaluatedCount}
             </span>
           )}
         </button>
@@ -2170,8 +2263,8 @@ export default function CourseGroupDetail() {
         <>
           {/* ── PAYMENT ALARM SUMMARY BANNER (Finances & Admin only) ── */}
           {canViewFinances && (() => {
-            const overdueList = enrollments.filter(e => getPaymentAlarm(e, language)?.type === 'overdue');
-            const todayList = enrollments.filter(e => getPaymentAlarm(e, language)?.type === 'today');
+            const overdueList = activeEnrollments.filter(e => getPaymentAlarm(e, language)?.type === 'overdue');
+            const todayList = activeEnrollments.filter(e => getPaymentAlarm(e, language)?.type === 'today');
             const totalAlerts = overdueList.length + todayList.length;
 
             if (totalAlerts === 0) return null;
@@ -2237,7 +2330,7 @@ export default function CourseGroupDetail() {
           <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden' }}>
             <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1rem', color: 'var(--navy)' }}>
-                {tr.enrollmentsTitle(enrollments.length)}
+                {tr.enrollmentsTitle(activeEnrollments.length)}
                 {filterAlarmOnly && canViewFinances && (
                   <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#ef4444', marginRight: 8 }}>
                     {tr.filteredOverdueBadge}
@@ -2250,7 +2343,7 @@ export default function CourseGroupDetail() {
                 </button>
               )}
             </div>
-            {enrollments.length === 0 ? (
+            {activeEnrollments.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--ink-light)' }}>
                 <Users size={32} style={{ marginBottom: 8, opacity: 0.3 }} />
                 <p style={{ margin: 0 }}>{tr.noEnrolledStudents}</p>
@@ -2274,7 +2367,7 @@ export default function CourseGroupDetail() {
                     </tr>
                   </thead>
                   <tbody>
-                    {enrollments
+                    {activeEnrollments
                       .filter(e => !filterAlarmOnly || !canViewFinances || getPaymentAlarm(e, language)?.isAlert)
                       .map(e => {
                         const alarm = getPaymentAlarm(e, language);
@@ -2462,6 +2555,106 @@ export default function CourseGroupDetail() {
               </div>
             )}
           </div>
+
+          {/* Administrative Refunded & Cancelled Archive (Admin / Finances Only) */}
+          {canViewFinances && refundedEnrollments.length > 0 && (
+            <div style={{
+              marginTop: '1.75rem',
+              background: 'var(--white)',
+              border: '1px solid rgba(139,92,246,0.25)',
+              borderRadius: 14,
+              overflow: 'hidden',
+              boxShadow: 'var(--shadow-sm)'
+            }}>
+              <div style={{
+                padding: '1rem 1.5rem',
+                background: 'rgba(139,92,246,0.05)',
+                borderBottom: '1px solid rgba(139,92,246,0.18)',
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                flexWrap: 'wrap', gap: 10
+              }}>
+                <div>
+                  <h4 style={{ margin: 0, fontWeight: 800, fontSize: '0.95rem', color: '#6d28d9', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <RotateCcw size={16} />
+                    <span>{tr.refundedArchiveTitle(refundedEnrollments.length)}</span>
+                  </h4>
+                  <p style={{ margin: '3px 0 0', fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                    {tr.refundedArchiveDesc}
+                  </p>
+                </div>
+              </div>
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+                  <thead>
+                    <tr style={{ background: 'var(--cream)', borderBottom: '1px solid var(--border)' }}>
+                      {[
+                        tr.colStudentName,
+                        ...(canViewPhoneNumbers ? [tr.colPhone] : []),
+                        tr.colGuardian,
+                        tr.colEnrollStatus,
+                        tr.colPaymentStatus,
+                        tr.colEnrollDate,
+                        tr.colActions
+                      ].map(h => (
+                        <th key={h} style={{ padding: '0.8rem 1rem', textAlign: 'right', color: 'var(--ink-muted)', fontWeight: 600, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {refundedEnrollments.map(e => (
+                      <tr key={e.id} style={{ borderBottom: '1px solid var(--border)', background: 'rgba(243,244,246,0.35)' }}>
+                        <td style={{ padding: '0.8rem 1rem', fontWeight: 700, color: 'var(--navy)' }}>
+                          {e.student_name}
+                        </td>
+                        {canViewPhoneNumbers && (
+                          <td style={{ padding: '0.8rem 1rem', direction: 'ltr', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                            {e.student_phone || '—'}
+                          </td>
+                        )}
+                        <td style={{ padding: '0.8rem 1rem', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                          {e.guardian_name || '—'}
+                        </td>
+                        <td style={{ padding: '0.8rem 1rem' }}>
+                          <span style={{ padding: '2px 8px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(139,92,246,0.1)', color: '#7c3aed', border: '1px solid rgba(139,92,246,0.25)' }}>
+                            {enrollStatusDict[e.status] || e.status}
+                          </span>
+                        </td>
+                        <td style={{ padding: '0.8rem 1rem' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                            <span style={{ padding: '2px 8px', borderRadius: 6, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(139,92,246,0.1)', color: '#7c3aed', border: '1px solid rgba(139,92,246,0.25)', width: 'fit-content' }}>
+                              {payStatusDict[e.payment_status] || e.payment_status}
+                            </span>
+                            {e.notes && (
+                              <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={e.notes}>
+                                {e.notes}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td style={{ padding: '0.8rem 1rem', fontSize: '0.75rem', color: 'var(--ink-light)' }}>
+                          {e.enrollment_date ? new Date(e.enrollment_date).toLocaleDateString(dateLocale) : '—'}
+                        </td>
+                        <td style={{ padding: '0.8rem 1rem' }}>
+                          <button
+                            onClick={() => openReprintRefundReceipt(e)}
+                            title="عرض وطباعة سند الإرجاع المالي الرسمي"
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 4,
+                              padding: '4px 9px', borderRadius: 6, border: '1px solid rgba(139,92,246,0.3)',
+                              background: 'rgba(139,92,246,0.1)', color: '#7c3aed',
+                              cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, fontFamily: 'inherit'
+                            }}
+                          >
+                            <Printer size={12} /> {tr.viewRefundVoucherBtn}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </>
       )}
 
@@ -2607,14 +2800,14 @@ export default function CourseGroupDetail() {
                   </tr>
                 </thead>
                 <tbody>
-                  {enrollments.length === 0 ? (
+                  {activeEnrollments.length === 0 ? (
                     <tr>
                       <td colSpan={4} style={{ textAlign: 'center', padding: '2rem', color: 'var(--ink-muted)' }}>
                         {tr.noStudentsInGroup}
                       </td>
                     </tr>
                   ) : (
-                    enrollments.map(e => {
+                    activeEnrollments.map(e => {
                       const currentStatus = attendanceMap[e.id]?.status || 'present';
                       const currentNotes = attendanceMap[e.id]?.notes || '';
                       const totalAbs = e.absence_count || 0;
@@ -2854,14 +3047,14 @@ export default function CourseGroupDetail() {
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <div style={{ background: 'rgba(255,255,255,0.06)', borderRadius: 10, padding: '0.75rem 1.1rem', textAlign: 'center', border: '1px solid rgba(255,255,255,0.1)' }}>
                   <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#22c55e' }}>
-                    {enrollments.filter(e => calculateCertificateEligibility(e).isEligible).length}
+                    {activeEnrollments.filter(e => calculateCertificateEligibility(e).isEligible).length}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.65)' }}>{tr.passedAndEligibleCount}</div>
                 </div>
 
                 <div style={{ background: 'rgba(255,255,255,0.06)', borderRadius: 10, padding: '0.75rem 1.1rem', textAlign: 'center', border: '1px solid rgba(255,255,255,0.1)' }}>
                   <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ef4444' }}>
-                    {enrollments.filter(e => (e.absence_count || 0) >= ABSENCE_LIMIT).length}
+                    {activeEnrollments.filter(e => (e.absence_count || 0) >= ABSENCE_LIMIT).length}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.65)' }}>{tr.disqualifiedByAbsenceCount}</div>
                 </div>
@@ -2873,7 +3066,7 @@ export default function CourseGroupDetail() {
           <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden' }}>
             <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1rem', color: 'var(--navy)' }}>
-                {tr.examTableTitle(enrollments.length)}
+                {tr.examTableTitle(activeEnrollments.length)}
               </h3>
             </div>
 
@@ -2887,7 +3080,14 @@ export default function CourseGroupDetail() {
                   </tr>
                 </thead>
                 <tbody>
-                  {enrollments.map(e => {
+                  {activeEnrollments.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ textAlign: 'center', padding: '2rem', color: 'var(--ink-muted)' }}>
+                        {tr.noStudentsInGroup}
+                      </td>
+                    </tr>
+                  ) : (
+                    activeEnrollments.map(e => {
                     const absCount = e.absence_count || 0;
                     const absStatus = getAbsenceStatus(absCount);
                     const elig = calculateCertificateEligibility(e);
@@ -2990,7 +3190,7 @@ export default function CourseGroupDetail() {
                         </td>
                       </tr>
                     );
-                  })}
+                  }))}
                 </tbody>
               </table>
             </div>
@@ -3023,7 +3223,7 @@ export default function CourseGroupDetail() {
             </div>
             <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: '0.65rem 1rem', border: '1px solid rgba(255,255,255,0.15)', textAlign: 'center' }}>
               <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--gold)' }}>
-                {Object.keys(groupEvalsMap).length} / {enrollments.length}
+                {activeEvaluatedCount} / {activeEnrollments.length}
               </div>
               <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.7)' }}>
                 {isRtl ? 'تم تقييمهم' : 'Evaluated'}
@@ -3035,7 +3235,7 @@ export default function CourseGroupDetail() {
           <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden' }}>
             <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid var(--border)' }}>
               <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1rem', color: 'var(--navy)' }}>
-                {isRtl ? `قائمة طلاب الفوج والتقييمات (${enrollments.length})` : `Enrolled Students & Evaluations (${enrollments.length})`}
+                {isRtl ? `قائمة طلاب الفوج والتقييمات (${activeEnrollments.length})` : `Enrolled Students & Evaluations (${activeEnrollments.length})`}
               </h3>
             </div>
 
@@ -3055,7 +3255,14 @@ export default function CourseGroupDetail() {
                   </tr>
                 </thead>
                 <tbody>
-                  {enrollments.map(e => {
+                  {activeEnrollments.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} style={{ textAlign: 'center', padding: '2rem', color: 'var(--ink-muted)' }}>
+                        {tr.noStudentsInGroup}
+                      </td>
+                    </tr>
+                  ) : (
+                    activeEnrollments.map(e => {
                     const ev = groupEvalsMap[e.student_id];
                     return (
                       <tr key={e.id} style={{ borderBottom: '1px solid var(--border)' }}>
@@ -3119,7 +3326,7 @@ export default function CourseGroupDetail() {
                         </td>
                       </tr>
                     );
-                  })}
+                  }))}
                 </tbody>
               </table>
             </div>
@@ -4162,7 +4369,7 @@ export default function CourseGroupDetail() {
                 </div>
                 <div>
                   <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.15rem' }}>
-                    معالجة طلب استرداد الرسوم أو التحويل
+                    {tr.refundModalTitle}
                   </h3>
                   <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
                     {tr.refundModalSub}
@@ -4184,14 +4391,14 @@ export default function CourseGroupDetail() {
                 <div>
                   <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.studentNameField}</span>
                   <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '1rem' }}>{refundModalStudent.student_name}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 2, direction: 'ltr', textAlign: 'right' }}>
-                    {refundModalStudent.student_phone || 'بدون هاتف'}
+                  <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 2, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
+                    {refundModalStudent.student_phone || tr.noPhoneLabel}
                   </div>
                 </div>
-                <div style={{ textAlign: 'left' }}>
+                <div style={{ textAlign: isRtl ? 'left' : 'right' }}>
                   <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.regReceiptLabel}</span>
                   <div style={{ fontWeight: 700, color: 'var(--gold-dark)', fontSize: '0.85rem' }}>
-                    {refundModalStudent.receipt_number || 'مسجل بالنظام'}
+                    {refundModalStudent.receipt_number || tr.registeredInSystemLabel}
                   </div>
                 </div>
               </div>
@@ -4200,19 +4407,19 @@ export default function CourseGroupDetail() {
                 <div>
                   <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>{tr.totalAmountLabel}</span>
                   <div style={{ fontWeight: 700, color: 'var(--navy)', fontSize: '0.85rem' }}>
-                    {(((parseFloat(refundModalStudent.amount_paid) || 0) + (parseFloat(refundModalStudent.remaining_balance) || 0)) || group?.price || 0).toLocaleString()} د.ج
+                    {(((parseFloat(refundModalStudent.amount_paid) || 0) + (parseFloat(refundModalStudent.remaining_balance) || 0)) || group?.price || 0).toLocaleString()} {group?.currency || (language === 'ar' ? 'د.ج' : 'DZD')}
                   </div>
                 </div>
                 <div>
                   <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>{tr.paidCurrentlyLabel}</span>
                   <div style={{ fontWeight: 800, color: '#16a34a', fontSize: '0.85rem' }}>
-                    {(parseFloat(refundModalStudent.amount_paid) || 0).toLocaleString()} د.ج
+                    {(parseFloat(refundModalStudent.amount_paid) || 0).toLocaleString()} {group?.currency || (language === 'ar' ? 'د.ج' : 'DZD')}
                   </div>
                 </div>
                 <div>
                   <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>{tr.remainingLabel}</span>
                   <div style={{ fontWeight: 700, color: (parseFloat(refundModalStudent.remaining_balance) || 0) > 0 ? '#ef4444' : 'var(--ink-muted)', fontSize: '0.85rem' }}>
-                    {(parseFloat(refundModalStudent.remaining_balance) || 0).toLocaleString()} د.ج
+                    {(parseFloat(refundModalStudent.remaining_balance) || 0).toLocaleString()} {group?.currency || (language === 'ar' ? 'د.ج' : 'DZD')}
                   </div>
                 </div>
               </div>
@@ -4318,7 +4525,7 @@ export default function CourseGroupDetail() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.refundAmountStudent}</span>
                     <strong style={{ fontSize: '1.25rem', color: '#7c3aed', fontWeight: 900 }}>
-                      {(parseFloat(refundModalStudent.amount_paid) || 0).toLocaleString()} د.ج
+                      {(parseFloat(refundModalStudent.amount_paid) || 0).toLocaleString()} {group?.currency || (language === 'ar' ? 'د.ج' : 'DZD')}
                     </strong>
                   </div>
                   <div style={{ fontSize: '0.72rem', color: '#6d28d9', marginTop: 4 }}>
@@ -4335,9 +4542,9 @@ export default function CourseGroupDetail() {
                     onChange={e => setRefundPaymentMethod(e.target.value)}
                     style={IS}
                   >
-                    <option value="cash">نقداً من صندوق الاستقبال (Cash)</option>
-                    <option value="bank_transfer">تحويل بنكي / CCP</option>
-                    <option value="baridimob">بريدي موب (BaridiMob)</option>
+                    <option value="cash">{tr.refundMethodCash}</option>
+                    <option value="bank_transfer">{tr.refundMethodBank}</option>
+                    <option value="baridimob">{tr.refundMethodBaridimob}</option>
                   </select>
                 </div>
 
@@ -4350,10 +4557,10 @@ export default function CourseGroupDetail() {
                     onChange={e => setRefundReason(e.target.value)}
                     style={IS}
                   >
-                    <option value="تأخر انطلاق الفوج لعدم اكتمال النصاب الأدنى للطلاب">تأخر انطلاق الفوج لعدم اكتمال النصاب الأدنى للطلاب</option>
-                    <option value="ظروف شخصية طارئة للطالب قبل بدء الكورس">ظروف شخصية طارئة للطالب قبل بدء الكورس</option>
-                    <option value="تعارض في أوقات دوام الطالب قبل الانطلاق">تعارض في أوقات دوام الطالب قبل الانطلاق</option>
-                    <option value="أخرى (إلغاء بناءً على طلب الطالب قبل الانطلاق)">أخرى (إلغاء بناءً على طلب الطالب قبل الانطلاق)</option>
+                    <option value="delayed_quorum">{tr.refundReasonDelayedQuorum}</option>
+                    <option value="emergency">{tr.refundReasonEmergency}</option>
+                    <option value="schedule_conflict">{tr.refundReasonScheduleConflict}</option>
+                    <option value="other">{tr.refundReasonOther}</option>
                   </select>
                 </div>
 
@@ -4377,7 +4584,7 @@ export default function CourseGroupDetail() {
                     onClick={() => setRefundModalStudent(null)}
                     style={{ padding: '0.8rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, cursor: 'pointer', fontFamily: 'inherit' }}
                   >
-                    إلغاء
+                    {tr.cancelActionBtn}
                   </button>
                 </div>
               </div>
@@ -4424,7 +4631,7 @@ export default function CourseGroupDetail() {
                               background: ogQuorum ? 'rgba(22,163,74,0.1)' : 'rgba(245,158,11,0.1)',
                               color: ogQuorum ? '#16a34a' : '#b45309'
                             }}>
-                              {ogQuorum ? '🟢 مكتمل النصاب' : '⏳ بانتظار النصاب'}
+                              {ogQuorum ? tr.quorumReachedBadge : tr.quorumAwaitingBadge}
                             </span>
                           </div>
                           <div style={{ display: 'flex', gap: 12, marginTop: 4, fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
@@ -4459,7 +4666,7 @@ export default function CourseGroupDetail() {
                     onClick={() => setRefundModalStudent(null)}
                     style={{ padding: '0.8rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, cursor: 'pointer', fontFamily: 'inherit' }}
                   >
-                    إلغاء
+                    {tr.cancelActionBtn}
                   </button>
                 </div>
               </div>
@@ -4472,103 +4679,123 @@ export default function CourseGroupDetail() {
       {selectedRefundReceipt && (
         <div className="no-print-bg" style={{
           position: 'fixed', inset: 0, zIndex: 1200,
-          background: 'rgba(0,19,38,0.6)', backdropFilter: 'blur(5px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem',
-          direction: 'rtl', fontFamily: "'Cairo','Segoe UI',sans-serif"
+          background: 'rgba(0,19,38,0.65)', backdropFilter: 'blur(5px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
+          direction: isRtl ? 'rtl' : 'ltr', fontFamily: "'Cairo','Segoe UI',sans-serif",
+          overflowY: 'auto'
         }}>
           <div className="printable-receipt-container printable-refund-container" style={{
-            background: '#ffffff', borderRadius: 16, width: '100%', maxWidth: 540,
-            padding: '2rem', boxShadow: 'var(--shadow-md)', border: '2px solid var(--navy)',
-            fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)'
+            background: '#ffffff', borderRadius: 16, width: '100%', maxWidth: 510,
+            maxHeight: '92vh', overflowY: 'auto',
+            padding: '1.25rem 1.5rem', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.35)', border: '2px solid var(--navy)',
+            fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)',
+            position: 'relative'
           }}>
+            {/* Quick Close Button */}
+            <button
+              type="button"
+              className="no-print"
+              onClick={() => setSelectedRefundReceipt(null)}
+              style={{
+                position: 'absolute', top: 12, [isRtl ? 'left' : 'right']: 12,
+                background: 'var(--cream)', border: '1px solid var(--border)',
+                borderRadius: '50%', width: 28, height: 28,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: 'pointer', color: 'var(--ink-muted)'
+              }}
+              title={tr.closeVoucherBtn}
+            >
+              <X size={15} />
+            </button>
+
             {/* Header */}
-            <div style={{ textAlign: 'center', borderBottom: '2px solid var(--gold)', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--gold)', letterSpacing: 1.5, textTransform: 'uppercase' }}>
+            <div style={{ textAlign: 'center', borderBottom: '2px solid var(--gold)', paddingBottom: '0.65rem', marginBottom: '0.75rem' }}>
+              <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--gold)', letterSpacing: 1.2, textTransform: 'uppercase' }}>
                 HARRINGTON HOUSE LANGUAGE INSTITUTE
               </div>
-              <h2 style={{ margin: '4px 0 0', color: 'var(--navy)', fontSize: '1.25rem', fontWeight: 800 }}>
-                معهد هارينغتون هاوس للغات
+              <h2 style={{ margin: '3px 0 0', color: 'var(--navy)', fontSize: '1.15rem', fontWeight: 800 }}>
+                {tr.instituteOfficialName}
               </h2>
-              <div style={{ display: 'inline-block', marginTop: 8, padding: '4px 14px', borderRadius: 100, background: 'rgba(139,92,246,0.1)', color: '#7c3aed', fontWeight: 800, fontSize: '0.85rem', border: '1px solid rgba(139,92,246,0.25)' }}>
+              <div style={{ display: 'inline-block', marginTop: 6, padding: '3px 12px', borderRadius: 100, background: 'rgba(139,92,246,0.1)', color: '#7c3aed', fontWeight: 800, fontSize: '0.8rem', border: '1px solid rgba(139,92,246,0.25)' }}>
                 {tr.refundVoucherTitle} {selectedRefundReceipt.refund_number}
               </div>
             </div>
 
             {/* Receipt Info */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--ink-muted)', marginBottom: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--ink-muted)', marginBottom: '0.65rem' }}>
               <span>{tr.voucherDateLabel} <strong>{new Date(selectedRefundReceipt.created_at).toLocaleDateString(dateLocale)}</strong></span>
               <span>{tr.voucherOrigReceipt} <strong>{selectedRefundReceipt.original_receipt}</strong></span>
             </div>
 
             {/* Details Box */}
-            <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '1rem', marginBottom: '1rem', fontSize: '0.85rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ background: 'var(--cream)', borderRadius: 10, padding: '0.75rem 0.95rem', marginBottom: '0.75rem', fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: 'var(--ink-muted)' }}>{tr.voucherRefundTo}</span>
                 <strong style={{ color: 'var(--navy)' }}>{selectedRefundReceipt.student_name}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--ink-muted)' }}>رقم الهاتف:</span>
+                <span style={{ color: 'var(--ink-muted)' }}>{tr.voucherPhone}</span>
                 <span style={{ direction: 'ltr', fontWeight: 600 }}>{selectedRefundReceipt.student_phone || '—'}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--ink-muted)' }}>مقابل دورة / فوج:</span>
+                <span style={{ color: 'var(--ink-muted)' }}>{tr.voucherForCourse}</span>
                 <strong style={{ color: 'var(--navy)' }}>{selectedRefundReceipt.course_name}</strong>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed var(--border)', paddingTop: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed var(--border)', paddingTop: 5 }}>
                 <span style={{ color: 'var(--ink-muted)' }}>{tr.voucherPreviouslyPaid}</span>
-                <span>{selectedRefundReceipt.amount_previously_paid.toLocaleString()} د.ج</span>
+                <span>{selectedRefundReceipt.amount_previously_paid.toLocaleString()} {group?.currency || (language === 'ar' ? 'د.ج' : 'DZD')}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(139,92,246,0.1)', padding: '6px 10px', borderRadius: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(139,92,246,0.1)', padding: '5px 8px', borderRadius: 6 }}>
                 <span style={{ color: '#6d28d9', fontWeight: 700 }}>{tr.voucherRefundAmount}</span>
-                <strong style={{ color: '#7c3aed', fontSize: '1.15rem' }}>
-                  {selectedRefundReceipt.refund_amount.toLocaleString()} د.ج (كامل المبلغ)
+                <strong style={{ color: '#7c3aed', fontSize: '1.05rem' }}>
+                  {selectedRefundReceipt.refund_amount.toLocaleString()} {group?.currency || (language === 'ar' ? 'د.ج' : 'DZD')} {tr.voucherFullAmountNote}
                 </strong>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 2 }}>
-                <span>{tr.voucherMethod} <strong>{selectedRefundReceipt.payment_method === 'cash' ? tr.payMethodCash : selectedRefundReceipt.payment_method}</strong></span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 1 }}>
+                <span>{tr.voucherMethod} <strong>{selectedRefundReceipt.payment_method === 'cash' ? tr.refundMethodCash : selectedRefundReceipt.payment_method}</strong></span>
                 <span>{tr.voucherStaff} <strong>{selectedRefundReceipt.refunded_by}</strong></span>
               </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 2 }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 1 }}>
                 {tr.voucherReason} <strong>{selectedRefundReceipt.reason}</strong>
               </div>
             </div>
 
             {/* Official Stamps & Signatures */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', borderTop: '1px solid var(--border)', paddingTop: '1.25rem', marginTop: '1rem', textAlign: 'center', fontSize: '0.78rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', borderTop: '1px solid var(--border)', paddingTop: '0.75rem', marginTop: '0.75rem', textAlign: 'center', fontSize: '0.75rem' }}>
               <div>
-                <span style={{ display: 'block', color: 'var(--ink-muted)', fontWeight: 700, marginBottom: '2.5rem' }}>
+                <span style={{ display: 'block', color: 'var(--ink-muted)', fontWeight: 700, marginBottom: '1.25rem' }}>
                   {tr.voucherStudentAck}
                 </span>
-                <span style={{ borderTop: '1px dotted var(--ink-light)', paddingTop: 4, width: '80%', margin: '0 auto', display: 'block' }}>
+                <span style={{ borderTop: '1px dotted var(--ink-light)', paddingTop: 3, width: '85%', margin: '0 auto', display: 'block' }}>
                   {selectedRefundReceipt.student_name}
                 </span>
               </div>
 
               <div>
-                <span style={{ display: 'block', color: 'var(--ink-muted)', fontWeight: 700, marginBottom: '0.5rem' }}>
-                  ختم المعهد الرسمي
+                <span style={{ display: 'block', color: 'var(--ink-muted)', fontWeight: 700, marginBottom: '0.35rem' }}>
+                  {tr.voucherInstituteSeal}
                 </span>
-                <div style={{ width: 70, height: 70, border: '2px dashed var(--gold)', borderRadius: '50%', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold)', fontWeight: 800, fontSize: '0.65rem', transform: 'rotate(-10deg)' }}>
+                <div style={{ width: 56, height: 56, border: '2px dashed var(--gold)', borderRadius: '50%', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold)', fontWeight: 800, fontSize: '0.58rem', transform: 'rotate(-10deg)' }}>
                   HARRINGTON<br />SEAL
                 </div>
               </div>
             </div>
 
             {/* Buttons (Hidden when printing) */}
-            <div className="no-print" style={{ display: 'flex', gap: 10, justifyContent: 'center', borderTop: '1px solid var(--border)', paddingTop: '1.25rem', marginTop: '1.5rem' }}>
+            <div className="no-print" style={{ display: 'flex', gap: 8, justifyContent: 'center', borderTop: '1px solid var(--border)', paddingTop: '0.85rem', marginTop: '0.85rem' }}>
               <button
                 type="button"
                 onClick={() => window.print()}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.7rem 1.75rem', background: '#7c3aed', color: '#fff', border: 'none', borderRadius: 9, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.6rem 1.4rem', background: '#7c3aed', color: '#fff', border: 'none', borderRadius: 9, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem', boxShadow: '0 2px 8px rgba(124,58,237,0.25)' }}
               >
-                <Printer size={16} /> {tr.voucherPrintBtn}
+                <Printer size={15} /> {tr.voucherPrintBtn}
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedRefundReceipt(null)}
-                style={{ padding: '0.7rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem' }}
+                style={{ padding: '0.6rem 1.1rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--ink)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem' }}
               >
-                إغلاق
+                {tr.closeVoucherBtn}
               </button>
             </div>
           </div>

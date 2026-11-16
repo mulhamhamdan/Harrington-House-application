@@ -280,6 +280,23 @@ const VIRTUAL_ROOMS_I18N = {
 
 function getRoomTitle(room, lang) {
   if (!room) return '';
+  // Dynamically resolve title if linked to a course and/or group so changes in course data reflect immediately
+  const course = room.courses;
+  const group = room.course_groups;
+  if (course && (course.title_ar || course.title_en)) {
+    const courseTitle = lang === 'en'
+      ? (course.title_en || course.title_ar)
+      : lang === 'fr'
+        ? (course.title_fr || course.title_ar)
+        : (course.title_ar || course.title_en);
+    const groupName = group?.group_name;
+    if (courseTitle && groupName) {
+      return `${courseTitle} — ${groupName}`;
+    }
+    if (courseTitle) {
+      return courseTitle;
+    }
+  }
   if (lang === 'en') return room.room_title_en || room.room_title;
   if (lang === 'fr') return room.room_title_fr || room.room_title;
   return room.room_title;
@@ -296,25 +313,34 @@ function getRoomTeacher(room) {
   if (!room) return null;
   // 1. Direct relationship on virtual_rooms.teacher_id
   if (room.academy_teachers && (room.academy_teachers.full_name || room.academy_teachers.specialization)) {
-    return room.academy_teachers;
+    return {
+      ...room.academy_teachers,
+      id: room.academy_teachers.id || room.teacher_id || room.course_groups?.teacher_id
+    };
   }
   // 2. Fallback to course_groups.academy_teachers
   if (room.course_groups?.academy_teachers && (room.course_groups.academy_teachers.full_name || room.course_groups.academy_teachers.specialization)) {
-    return room.course_groups.academy_teachers;
+    return {
+      ...room.course_groups.academy_teachers,
+      id: room.course_groups.academy_teachers.id || room.course_groups?.teacher_id || room.teacher_id
+    };
   }
   return null;
 }
 
 function getRoomSubject(room, lang = 'ar') {
   if (!room) return '';
-  if (room.course_subjects) {
-    return room.course_subjects['name_' + lang] || room.course_subjects.name_ar || room.course_subjects.name_en;
+  // 1. Prioritize course category (e.g. IT, Languages) to match course catalog
+  if (room.courses?.course_categories) {
+    return room.courses.course_categories['name_' + lang] || room.courses.course_categories.name_ar || room.courses.course_categories.name_en;
   }
+  // 2. Course subject
   if (room.courses?.course_subjects) {
     return room.courses.course_subjects['name_' + lang] || room.courses.course_subjects.name_ar || room.courses.course_subjects.name_en;
   }
-  if (room.courses?.course_categories) {
-    return room.courses.course_categories['name_' + lang] || room.courses.course_categories.name_ar || room.courses.course_categories.name_en;
+  // 3. Fallback to direct room subject
+  if (room.course_subjects) {
+    return room.course_subjects['name_' + lang] || room.course_subjects.name_ar || room.course_subjects.name_en;
   }
   if (room.language && room.language !== 'general') {
     return LANG_MAP[room.language]?.[lang] || room.language;
@@ -941,7 +967,7 @@ export default function VirtualRooms() {
                   const isSelected = selectedRoom?.id === r.id;
                   const subject = getRoomSubject(r, language);
                   const badgeColor = getSubjectBadgeColor(subject, r.courses?.course_categories?.slug || '');
-                  const lvl = (r.level && r.level !== 'All Levels') ? r.level : (r.courses?.level || '');
+                  const lvl = r.courses?.level || ((r.level && r.level !== 'All Levels') ? r.level : '');
                   return (
                     <div
                       key={r.id}
@@ -994,7 +1020,7 @@ export default function VirtualRooms() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
                       {(() => {
                         const subject = getRoomSubject(selectedRoom, language);
-                        const lvl = (selectedRoom.level && selectedRoom.level !== 'All Levels') ? selectedRoom.level : (selectedRoom.courses?.level || '');
+                        const lvl = selectedRoom.courses?.level || ((selectedRoom.level && selectedRoom.level !== 'All Levels') ? selectedRoom.level : '');
                         return (
                           <>
                             {subject && (
@@ -2189,8 +2215,8 @@ export default function VirtualRooms() {
           isOpen={reviewModalOpen}
           onClose={() => setReviewModalOpen(false)}
           teacher={roomTeacher}
-          group={selectedRoom.course_groups}
-          studentId={profile?.linked_student_id}
+          group={selectedRoom.course_groups || { id: selectedRoom.group_id, course_id: selectedRoom.course_id }}
+          studentId={profile?.linked_student_id || profile?.id}
           existingReview={myReview}
           onSubmitReview={async (payload) => {
             await submitReview(payload);

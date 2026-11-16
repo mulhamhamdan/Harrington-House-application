@@ -8,7 +8,7 @@ import {
   Search, Plus, User, Phone, Mail, Globe, Filter, Eye, Trash2,
   CheckCircle, XCircle, Clock, AlertTriangle, MessageCircle,
   BookOpen, CreditCard, ChevronRight, Download, Printer,
-  UserCheck, ShieldAlert, Award, Calendar, RefreshCw, X, ArrowUpRight, Check
+  UserCheck, ShieldAlert, Award, Calendar, RefreshCw, X, ArrowUpRight, Check, RotateCcw
 } from 'lucide-react';
 import { ABSENCE_LIMIT } from '../../utils/attendanceEngine';
 import { resolveStudentPrice, parseGroupPricing } from '../../utils/groupPricingEngine';
@@ -156,26 +156,60 @@ export default function StudentList() {
 
       // 4. Enrollment Filter
       const ens = s.course_enrollments || [];
-      if (filterEnrollment === 'enrolled' && ens.length === 0) return false;
-      if (filterEnrollment === 'not_enrolled' && ens.length > 0) return false;
+      const activeEnrollments = ens.filter(e => e.status !== 'refunded' && e.status !== 'cancelled');
+      const refundedEnrollments = ens.filter(e => e.status === 'refunded' || e.payment_status === 'refunded');
+
+      if (filterEnrollment === 'enrolled' && activeEnrollments.length === 0) return false;
+      if (filterEnrollment === 'not_enrolled' && activeEnrollments.length > 0) return false;
 
       // 5. Payment Status Filter
       if (filterPayment) {
-        if (filterPayment === 'paid') {
-          if (ens.length === 0 || ens.some(e => (parseFloat(e.remaining_balance) || 0) > 0 || e.payment_status !== 'paid')) return false;
-        } else if (filterPayment === 'due') {
-          if (!ens.some(e => (parseFloat(e.remaining_balance) || 0) > 0 || e.payment_status === 'unpaid' || e.payment_status === 'partial')) return false;
-        } else if (filterPayment === 'overdue') {
-          if (!ens.some(e => (parseFloat(e.remaining_balance) || 0) > 0 && e.payment_due_date && e.payment_due_date <= today)) return false;
-        } else if (filterPayment === 'deferred') {
-          if (!ens.some(e => e.payment_due_date && e.payment_due_date > today && e.payment_status === 'unpaid')) return false;
+        let studentPayStatus = 'none';
+
+        if (activeEnrollments.length > 0) {
+          let hasOverdue = false;
+          let hasDeferred = false;
+          let hasPartial = false;
+          let allPaid = true;
+
+          activeEnrollments.forEach(e => {
+            const bal = parseFloat(e.remaining_balance) || 0;
+            if (bal > 0) {
+              allPaid = false;
+              if (e.payment_due_date && e.payment_due_date <= today) {
+                hasOverdue = true;
+              } else if (e.payment_due_date && e.payment_due_date > today) {
+                hasDeferred = true;
+              } else if (e.payment_status === 'partial') {
+                hasPartial = true;
+              } else {
+                hasOverdue = true;
+              }
+            } else if (e.payment_status !== 'paid') {
+              allPaid = false;
+            }
+          });
+
+          if (hasOverdue) studentPayStatus = 'overdue';
+          else if (hasDeferred) studentPayStatus = 'deferred';
+          else if (hasPartial) studentPayStatus = 'partial';
+          else if (allPaid) studentPayStatus = 'paid';
+        } else if (refundedEnrollments.length > 0) {
+          studentPayStatus = 'refunded';
         }
+
+        if (filterPayment === 'paid' && studentPayStatus !== 'paid') return false;
+        if (filterPayment === 'overdue' && studentPayStatus !== 'overdue') return false;
+        if (filterPayment === 'deferred' && studentPayStatus !== 'deferred') return false;
+        if (filterPayment === 'due' && studentPayStatus !== 'partial' && studentPayStatus !== 'overdue') return false;
+        if (filterPayment === 'refunded' && studentPayStatus !== 'refunded') return false;
       }
 
       // 6. Attendance Filter
       if (filterAttendance) {
-        const maxAbs = Math.max(0, ...ens.map(e => parseInt(e.absence_count, 10) || 0));
-        const totalLate = ens.reduce((sum, e) => sum + (parseInt(e.total_late_minutes, 10) || 0), 0);
+        if (activeEnrollments.length === 0) return false;
+        const maxAbs = Math.max(0, ...activeEnrollments.map(e => parseInt(e.absence_count, 10) || 0));
+        const totalLate = activeEnrollments.reduce((sum, e) => sum + (parseInt(e.total_late_minutes, 10) || 0), 0);
         if (filterAttendance === 'regular' && maxAbs > 1) return false;
         if (filterAttendance === 'warning' && maxAbs !== ABSENCE_LIMIT - 1) return false;
         if (filterAttendance === 'disqualified' && maxAbs < ABSENCE_LIMIT) return false;
@@ -680,9 +714,10 @@ export default function StudentList() {
           >
             <option value="">{language === 'en' ? 'All Financial Statuses' : language === 'fr' ? 'Tous les statuts financiers' : 'كل الأوضاع المالية'}</option>
             <option value="paid">{language === 'en' ? '🟢 Fully Paid' : language === 'fr' ? '🟢 Totalement réglé' : '🟢 مسدد بالكامل (خالص)'}</option>
+            <option value="due">{language === 'en' ? '🟡 Balance Due / Partial' : language === 'fr' ? '🟡 Solde restant / Partiel' : '🟡 عليه رصيد متبقٍ / دفع جزئي'}</option>
             <option value="overdue">{language === 'en' ? '🔴 Overdue Payments' : language === 'fr' ? '🔴 Paiements en retard' : '🔴 متأخرات مالية مستحقة الآن'}</option>
             <option value="deferred">{language === 'en' ? '🟠 Deferred (Upcoming)' : language === 'fr' ? '🟠 Paiements différés' : '🟠 دفعات مؤجلة بتاريخ لاحق'}</option>
-            <option value="due">{language === 'en' ? '🟡 Balance Due / Partial' : language === 'fr' ? '🟡 Solde restant / Partiel' : '🟡 عليه رصيد متبقٍ / دفع جزئي'}</option>
+            <option value="refunded">{language === 'en' ? '↩️ Fully Refunded' : language === 'fr' ? '↩️ Intégralement remboursé' : '↩️ مسترد بالكامل'}</option>
           </select>
         )}
 
@@ -830,22 +865,24 @@ export default function StudentList() {
               <tbody>
                 {paginatedStudents.map(s => {
                   const enrollments = s.course_enrollments || [];
-                  const activeEn = enrollments[0]; // primary enrollment
+                  const activeEnrollments = enrollments.filter(e => e.status !== 'refunded' && e.status !== 'cancelled');
+                  const refundedEnrollments = enrollments.filter(e => e.status === 'refunded' || e.payment_status === 'refunded');
+                  const activeEn = activeEnrollments[0] || enrollments[0]; // primary enrollment
                   const st = STATUS_CONFIG[s.status] || STATUS_CONFIG.active;
                   const langColor = LANG_COLORS[s.target_language] || 'var(--gold)';
 
                   // Payment calculation
-                  let payStatusType = 'none'; // 'paid' | 'overdue' | 'deferred' | 'partial' | 'none'
+                  let payStatusType = 'none'; // 'paid' | 'overdue' | 'deferred' | 'partial' | 'refunded' | 'none'
                   let totalRemaining = 0;
                   let nextDueDate = null;
 
-                  if (enrollments.length > 0) {
+                  if (activeEnrollments.length > 0) {
                     let hasOverdue = false;
                     let hasDeferred = false;
                     let hasPartial = false;
                     let allPaid = true;
 
-                    enrollments.forEach(e => {
+                    activeEnrollments.forEach(e => {
                       const bal = parseFloat(e.remaining_balance) || 0;
                       totalRemaining += bal;
                       if (bal > 0) {
@@ -870,13 +907,15 @@ export default function StudentList() {
                     else if (hasDeferred) payStatusType = 'deferred';
                     else if (hasPartial) payStatusType = 'partial';
                     else if (allPaid) payStatusType = 'paid';
+                  } else if (refundedEnrollments.length > 0) {
+                    payStatusType = 'refunded';
                   }
 
                   // Attendance calculation
-                  const maxAbsence = Math.max(0, ...enrollments.map(e => parseInt(e.absence_count, 10) || 0));
-                  const totalLateMinutes = enrollments.reduce((sum, e) => sum + (parseInt(e.total_late_minutes, 10) || 0), 0);
-                  const isDisqualified = maxAbsence >= ABSENCE_LIMIT;
-                  const isWarning = maxAbsence === ABSENCE_LIMIT - 1;
+                  const maxAbsence = Math.max(0, ...activeEnrollments.map(e => parseInt(e.absence_count, 10) || 0));
+                  const totalLateMinutes = activeEnrollments.reduce((sum, e) => sum + (parseInt(e.total_late_minutes, 10) || 0), 0);
+                  const isDisqualified = activeEnrollments.length > 0 && maxAbsence >= ABSENCE_LIMIT;
+                  const isWarning = activeEnrollments.length > 0 && maxAbsence === ABSENCE_LIMIT - 1;
 
                   return (
                     <tr
@@ -994,6 +1033,7 @@ export default function StudentList() {
                         ) : (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                             {enrollments.map(e => {
+                              const isRef = e.status === 'refunded' || e.payment_status === 'refunded';
                               const cTitle = language === 'en'
                                 ? (e.course_groups?.courses?.title_en || (e.course_groups?.courses?.teaching_language && LANG_LABELS[e.course_groups.courses.teaching_language]?.[language]) || e.course_groups?.courses?.title_ar || 'Course')
                                 : language === 'fr'
@@ -1009,19 +1049,47 @@ export default function StudentList() {
                                   onClick={() => cId && gId && navigate(`/portal/courses/${cId}/groups/${gId}`)}
                                   style={{
                                     display: 'inline-flex', alignItems: 'center', gap: 6,
-                                    background: 'rgba(10,25,47,0.04)', border: '1px solid var(--border)',
+                                    background: isRef ? 'rgba(139,92,246,0.06)' : 'rgba(10,25,47,0.04)',
+                                    border: isRef ? '1px dashed rgba(139,92,246,0.35)' : '1px solid var(--border)',
                                     borderRadius: 6, padding: '2px 8px', cursor: 'pointer',
-                                    fontSize: '0.8rem', color: 'var(--navy)', fontWeight: 600,
-                                    width: 'fit-content',
+                                    fontSize: '0.8rem', color: isRef ? '#7c3aed' : 'var(--navy)', fontWeight: 600,
+                                    width: 'fit-content', opacity: isRef ? 0.85 : 1
                                   }}
                                   title={language === 'en' ? 'Open group details and attendance' : language === 'fr' ? 'Voir les détails du groupe et l\'assiduité' : 'فتح تفاصيل المجموعة ومتابعة الحضور'}
                                 >
-                                  <BookOpen size={12} color="var(--gold)" />
-                                  <span>{cTitle} — {gName}</span>
+                                  <BookOpen size={12} color={isRef ? '#7c3aed' : 'var(--gold)'} />
+                                  <span style={{ textDecoration: isRef ? 'line-through' : 'none' }}>{cTitle} — {gName}</span>
+                                  {isRef && (
+                                    <span style={{
+                                      fontSize: '0.68rem', fontWeight: 800,
+                                      background: 'rgba(139,92,246,0.15)', color: '#7c3aed',
+                                      padding: '1px 5px', borderRadius: 4, marginInlineStart: 4
+                                    }}>
+                                      {language === 'en' ? 'Refunded' : language === 'fr' ? 'Remboursé' : 'مسترد'}
+                                    </span>
+                                  )}
                                   <ArrowUpRight size={11} color="var(--ink-muted)" />
                                 </div>
                               );
                             })}
+                            {activeEnrollments.length === 0 && (isAdmin || isReceptionist) && (
+                              <button
+                                onClick={() => {
+                                  setEnrollModalStudent(s);
+                                  setSelectedGroup('');
+                                  setEnrollAmountPaid('');
+                                  setEnrollDueDate('');
+                                }}
+                                style={{
+                                  background: 'rgba(196,149,42,0.12)', border: '1px solid rgba(196,149,42,0.3)',
+                                  color: 'var(--gold-dark)', borderRadius: 6, padding: '2px 8px',
+                                  fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+                                  width: 'fit-content', marginTop: 2
+                                }}
+                              >
+                                {language === 'en' ? '➕ Enroll in New Course' : language === 'fr' ? '➕ Inscrire à un nouveau cours' : '➕ تسجيل في كورس جديد'}
+                              </button>
+                            )}
                           </div>
                         )}
                       </td>
@@ -1033,6 +1101,23 @@ export default function StudentList() {
                             <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)' }}>
                               {language === 'en' ? '— No payments' : language === 'fr' ? '— Aucun paiement' : '— لا توجد دفعات'}
                             </span>
+                          ) : payStatusType === 'refunded' ? (
+                            <div>
+                              <span style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 4,
+                                background: 'rgba(139,92,246,0.12)', color: '#7c3aed',
+                                border: '1px solid rgba(139,92,246,0.3)',
+                                padding: '3px 10px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 800,
+                              }}>
+                                <RotateCcw size={12} />
+                                {language === 'en' ? 'Fully Refunded' : language === 'fr' ? 'Remboursé intégralement' : 'مسترد بالكامل'}
+                              </span>
+                              {refundedEnrollments[0]?.notes?.includes('REF-') && (
+                                <div style={{ fontSize: '0.7rem', color: '#7c3aed', fontWeight: 700, marginTop: 2, fontFamily: 'monospace' }}>
+                                  {refundedEnrollments[0].notes.match(/REF-\d+/)?.[0]}
+                                </div>
+                              )}
+                            </div>
                           ) : payStatusType === 'paid' ? (
                             <div>
                               <span style={{
@@ -1102,9 +1187,11 @@ export default function StudentList() {
 
                       {/* 5. Attendance & Tardiness Health */}
                       <td style={{ padding: '0.9rem 1rem' }}>
-                        {enrollments.length === 0 ? (
+                        {activeEnrollments.length === 0 ? (
                           <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)' }}>
-                            {language === 'en' ? '— Not started yet' : language === 'fr' ? '— Pas encore commencé' : '— لم يبدأ بعد'}
+                            {refundedEnrollments.length > 0
+                              ? (language === 'en' ? '— (Refunded)' : language === 'fr' ? '— (Remboursé)' : '— (مسترد)')
+                              : (language === 'en' ? '— Not started yet' : language === 'fr' ? '— Pas encore commencé' : '— لم يبدأ بعد')}
                           </span>
                         ) : (
                           <div>

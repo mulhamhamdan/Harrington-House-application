@@ -29,17 +29,18 @@ export function useStudentEvaluations({ teacherId, groupId } = {}) {
   const [error, setError] = useState(null);
 
   // Filters for the consolidated workspace
+  const [selectedTeacherId, setSelectedTeacherId] = useState('all');
   const [selectedGroupId, setSelectedGroupId] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'evaluated' | 'pending'
   const [searchQuery, setSearchQuery] = useState('');
 
-  // 1. Load workspace for teacher (all groups & students)
-  const loadTeacherWorkspace = useCallback(async () => {
-    if (!teacherId) return;
+  // 1. Load workspace for teacher (or all groups & students if teacherId is null)
+  const loadTeacherWorkspace = useCallback(async (targetTeacherId = teacherId) => {
+    if (groupId) return;
     setLoading(true);
     setError(null);
     try {
-      const data = await getTeacherEvaluationWorkspace(teacherId);
+      const data = await getTeacherEvaluationWorkspace(targetTeacherId || null);
       setGroups(data.groups || []);
       setStudents(data.students || []);
       setStats(data.stats || { total: 0, evaluated: 0, pending: 0, percentage: 0, averageRating: 0 });
@@ -49,7 +50,7 @@ export function useStudentEvaluations({ teacherId, groupId } = {}) {
     } finally {
       setLoading(false);
     }
-  }, [teacherId]);
+  }, [teacherId, groupId]);
 
   // 2. Load group evaluations map (for CourseGroupDetail.jsx)
   const loadGroupEvaluations = useCallback(async () => {
@@ -66,10 +67,10 @@ export function useStudentEvaluations({ teacherId, groupId } = {}) {
   }, [groupId]);
 
   useEffect(() => {
-    if (teacherId) {
-      loadTeacherWorkspace();
+    if (!groupId) {
+      loadTeacherWorkspace(teacherId);
     }
-  }, [teacherId, loadTeacherWorkspace]);
+  }, [teacherId, groupId, loadTeacherWorkspace]);
 
   useEffect(() => {
     if (groupId) {
@@ -77,9 +78,35 @@ export function useStudentEvaluations({ teacherId, groupId } = {}) {
     }
   }, [groupId, loadGroupEvaluations]);
 
+  // Dynamic stats reflecting active teacher / group filters
+  const filteredStats = useMemo(() => {
+    const list = students.filter(s => {
+      if (selectedTeacherId !== 'all' && s.teacherId !== selectedTeacherId) return false;
+      if (selectedGroupId !== 'all' && s.groupId !== selectedGroupId) return false;
+      return true;
+    });
+    const total = list.length;
+    const evaluated = list.filter(s => s.isEvaluated).length;
+    const pending = total - evaluated;
+    const percentage = total > 0 ? Math.round((evaluated / total) * 100) : 0;
+    const rated = list.filter(s => s.isEvaluated && s.overallRating > 0);
+    const avg = rated.length > 0 ? Number((rated.reduce((a, b) => a + Number(b.overallRating), 0) / rated.length).toFixed(1)) : 0;
+    return {
+      total,
+      evaluated,
+      pending,
+      percentage,
+      averageRating: avg
+    };
+  }, [students, selectedTeacherId, selectedGroupId]);
+
   // 3. Computed filtered students list
   const filteredStudents = useMemo(() => {
     return students.filter(s => {
+      // Teacher filter
+      if (selectedTeacherId !== 'all' && s.teacherId !== selectedTeacherId) {
+        return false;
+      }
       // Group filter
       if (selectedGroupId !== 'all' && s.groupId !== selectedGroupId) {
         return false;
@@ -97,13 +124,14 @@ export function useStudentEvaluations({ teacherId, groupId } = {}) {
         const matchesName = s.studentName?.toLowerCase().includes(query);
         const matchesCode = s.studentCode?.toLowerCase().includes(query);
         const matchesGroup = s.groupName?.toLowerCase().includes(query);
-        if (!matchesName && !matchesCode && !matchesGroup) {
+        const matchesTeacher = s.teacherName?.toLowerCase().includes(query);
+        if (!matchesName && !matchesCode && !matchesGroup && !matchesTeacher) {
           return false;
         }
       }
       return true;
     });
-  }, [students, selectedGroupId, statusFilter, searchQuery]);
+  }, [students, selectedTeacherId, selectedGroupId, statusFilter, searchQuery]);
 
   // 4. Save evaluation action
   async function saveEvaluation(payload) {
@@ -172,10 +200,13 @@ export function useStudentEvaluations({ teacherId, groupId } = {}) {
     students,
     filteredStudents,
     groupEvalsMap,
-    stats,
+    stats: filteredStats,
+    rawStats: stats,
     loading,
     saving,
     error,
+    selectedTeacherId,
+    setSelectedTeacherId,
     selectedGroupId,
     setSelectedGroupId,
     statusFilter,

@@ -56,7 +56,7 @@ export default function TeacherReviewModal({
     try {
       await onSubmitReview({
         existingId: existingReview?.id,
-        teacherId: teacher?.id,
+        teacherId: teacher?.id || group?.teacher_id,
         studentId,
         groupId: group?.id,
         courseId: group?.course_id,

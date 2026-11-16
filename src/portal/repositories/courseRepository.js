@@ -183,6 +183,40 @@ export async function updateCourse(id, updates) {
     .single();
 
   if (error) throw error;
+
+  // Auto-synchronize linked virtual rooms
+  try {
+    const { data: linkedRooms } = await portalClient.database
+      .from('virtual_rooms')
+      .select('id, group_id, course_groups(group_name)')
+      .eq('course_id', id);
+
+    if (linkedRooms && linkedRooms.length > 0) {
+      for (const room of linkedRooms) {
+        const groupName = room.course_groups?.group_name || '';
+        const titleAr = updates.title_ar ? (groupName ? `${updates.title_ar} — ${groupName}` : updates.title_ar) : undefined;
+        const titleEn = (updates.title_en || updates.title_ar) ? (groupName ? `${updates.title_en || updates.title_ar} — ${groupName}` : (updates.title_en || updates.title_ar)) : undefined;
+        const titleFr = (updates.title_fr || updates.title_ar) ? (groupName ? `${updates.title_fr || updates.title_ar} — ${groupName}` : (updates.title_fr || updates.title_ar)) : undefined;
+
+        const roomUpdates = {};
+        if (titleAr) roomUpdates.room_title = titleAr;
+        if (titleEn) roomUpdates.room_title_en = titleEn;
+        if (titleFr) roomUpdates.room_title_fr = titleFr;
+        if (updates.level) roomUpdates.level = updates.level;
+        if (updates.subject_id) roomUpdates.subject_id = updates.subject_id;
+
+        if (Object.keys(roomUpdates).length > 0) {
+          await portalClient.database
+            .from('virtual_rooms')
+            .update(roomUpdates)
+            .eq('id', room.id);
+        }
+      }
+    }
+  } catch (syncErr) {
+    console.warn('Could not sync virtual rooms on course update:', syncErr);
+  }
+
   return data;
 }
 
@@ -208,6 +242,43 @@ export async function updateCourseGroup(id, updates) {
     .single();
 
   if (error) throw error;
+
+  // Auto-synchronize linked virtual room
+  try {
+    if (updates.group_name || updates.teacher_id) {
+      const { data: linkedRoom } = await portalClient.database
+        .from('virtual_rooms')
+        .select('id, course_id, courses(title_ar, title_en, title_fr)')
+        .eq('group_id', id)
+        .maybeSingle();
+
+      if (linkedRoom) {
+        const courseTitleAr = linkedRoom.courses?.title_ar || '';
+        const courseTitleEn = linkedRoom.courses?.title_en || courseTitleAr;
+        const courseTitleFr = linkedRoom.courses?.title_fr || courseTitleAr;
+
+        const roomUpdates = {};
+        if (updates.group_name && courseTitleAr) {
+          roomUpdates.room_title = `${courseTitleAr} — ${updates.group_name}`;
+          roomUpdates.room_title_en = `${courseTitleEn} — ${updates.group_name}`;
+          roomUpdates.room_title_fr = `${courseTitleFr} — ${updates.group_name}`;
+        }
+        if (updates.teacher_id) {
+          roomUpdates.teacher_id = updates.teacher_id;
+        }
+
+        if (Object.keys(roomUpdates).length > 0) {
+          await portalClient.database
+            .from('virtual_rooms')
+            .update(roomUpdates)
+            .eq('id', linkedRoom.id);
+        }
+      }
+    }
+  } catch (syncErr) {
+    console.warn('Could not sync virtual room on group update:', syncErr);
+  }
+
   return data;
 }
 
