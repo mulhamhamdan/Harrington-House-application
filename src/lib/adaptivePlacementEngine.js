@@ -129,32 +129,37 @@ export function evaluateGermanPlacementAttempt(score) {
 }
 
 /**
- * Evaluates placement score for French (out of 20) per French Scoring Bands:
- * 0 - 5: A1
- * 6 - 10: A2
- * 11 - 15: B1-B2
- * 16 - 20: C1-C2
+ * Evaluates placement score for French (out of 20) per calibrated French Scoring Bands:
+ * 0 - 7: A1 (Débutant - prevents lucky guesses from crossing into A2)
+ * 8 - 11: A2 (Élémentaire)
+ * 12 - 14: B1 (Intermédiaire / Seuil)
+ * 15 - 17: B2 (Intermédiaire supérieur / Avancé opérationnel)
+ * 18 - 20: C1-C2 (18: C1, 19-20: C2 - Maîtrise)
  */
 export function evaluateFrenchPlacementAttempt(score) {
   let finalLevel = 'A1';
   let bandLabel = '';
   let message = '';
 
-  if (score >= 16) {
+  if (score >= 18) {
     finalLevel = score >= 19 ? 'C2' : 'C1';
     bandLabel = 'C1-C2 (Solide, apte à la rédaction professionnelle)';
     message = `Résultat: ${score}/20. Niveau attribué: ${finalLevel} (Bande C1-C2).`;
-  } else if (score >= 11) {
-    finalLevel = score >= 14 ? 'B2' : 'B1';
-    bandLabel = 'B1-B2 (Fonctionnel, avec des points précis à travailler)';
-    message = `Résultat: ${score}/20. Niveau attribué: ${finalLevel} (Bande B1-B2).`;
-  } else if (score >= 6) {
+  } else if (score >= 15) {
+    finalLevel = 'B2';
+    bandLabel = 'B2 (Indépendant, bonne maîtrise opérationnelle)';
+    message = `Résultat: ${score}/20. Niveau attribué: ${finalLevel} (Bande B2).`;
+  } else if (score >= 12) {
+    finalLevel = 'B1';
+    bandLabel = 'B1 (Seuil fonctionnel, consolidation recommandée)';
+    message = `Résultat: ${score}/20. Niveau attribué: ${finalLevel} (Bande B1).`;
+  } else if (score >= 8) {
     finalLevel = 'A2';
-    bandLabel = 'A2 (Lacunes importantes, révision structurée recommandée)';
+    bandLabel = 'A2 (Élémentaire, lacunes et révision structurée recommandée)';
     message = `Résultat: ${score}/20. Niveau attribué: ${finalLevel} (Bande A2).`;
   } else {
     finalLevel = 'A1';
-    bandLabel = 'A1 (Révision des bases nécessaire)';
+    bandLabel = 'A1 (Débutant, révision des bases nécessaire)';
     message = `Résultat: ${score}/20. Niveau attribué: ${finalLevel} (Bande A1).`;
   }
 

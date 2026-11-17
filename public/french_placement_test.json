@@ -17,28 +17,34 @@
     "questions_per_section": 4,
     "scoring_bands": [
       {
-        "min_score": 16,
+        "min_score": 18,
         "max_score": 20,
         "cefr_level": "C1-C2",
         "description_fr": "solide, apte à la rédaction professionnelle"
       },
       {
-        "min_score": 11,
-        "max_score": 15,
-        "cefr_level": "B1-B2",
-        "description_fr": "fonctionnel, avec des points précis à travailler"
+        "min_score": 15,
+        "max_score": 17,
+        "cefr_level": "B2",
+        "description_fr": "indépendant, bonne maîtrise opérationnelle"
       },
       {
-        "min_score": 6,
-        "max_score": 10,
+        "min_score": 12,
+        "max_score": 14,
+        "cefr_level": "B1",
+        "description_fr": "seuil fonctionnel, consolidation recommandée"
+      },
+      {
+        "min_score": 8,
+        "max_score": 11,
         "cefr_level": "A2",
-        "description_fr": "lacunes importantes, révision structurée recommandée"
+        "description_fr": "élémentaire, lacunes et révision structurée recommandée"
       },
       {
         "min_score": 0,
-        "max_score": 5,
+        "max_score": 7,
         "cefr_level": "A1",
-        "description_fr": "révision des bases nécessaire"
+        "description_fr": "débutant, révision des bases nécessaire"
       }
     ],
     "notes": "Les sections 2 à 5 demandent de repérer, parmi 4 phrases, celle qui contient une erreur (ou de choisir l'option indiquant qu'aucune erreur/qu'aucune des phrases n'est fautive). Le fichier source contenait déjà les réponses et leurs justifications, intégrées ici dans le champ 'explanation' de chaque question.",
