@@ -7,6 +7,8 @@ import {
   ArrowRight, ArrowLeft, User, Loader2, Award, Upload, Image,
   FileText, Trash2, ChevronDown, ChevronUp,
   Check, Receipt, Phone, Users, Search, X,
+  Key, Eye, EyeOff, Sparkles, Printer, MessageCircle, Copy, CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
 import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/studentStorageEngine';
 import { resolveStudentPrice } from '../../utils/groupPricingEngine';
@@ -15,7 +17,16 @@ import {
   createEnrollment,
   updateGroupEnrolledCount,
   recordPaymentReceipt,
+  adminSetStudentAccount,
+  fetchNextStudentCodePreview,
+  findStudentByPhone,
 } from '../../repositories/studentRepository';
+import {
+  generateStudentSimplePassword,
+  generateStudentLoginEmail,
+  getStudentReceiptWhatsAppMessage,
+  printStudentAccessSlip,
+} from '../../utils/studentAccessSlip';
 import { fetchOpenGroupsForAddStudent } from '../../repositories/courseRepository';
 
 /* ─── i18n Dictionary ─── */
@@ -101,6 +112,28 @@ const ADD_STUDENT_I18N = {
     receiptRemaining: 'الرصيد المتبقي',
     receiptMethod: 'طريقة الدفع',
     receiptReceivedBy: 'استُلم بواسطة',
+    sectionAccount: 'بيانات حساب الدخول للمنظومة (تفعيل فوري بنقرة واحدة)',
+    sectionAccountDesc: 'يتم إنشاء حساب الطالب تلقائياً للدخول إلى الغرف الافتراضية ومتابعة الدروس وطباعة بيانات الدخول على وصل القبض.',
+    studentCodeLabel: 'رمز الطالب المخصص (اسم المستخدم)',
+    studentCodeDesc: 'رمز الدخول الرسمي للمنصة وحضور الحصص الافتراضية',
+    passwordLabel: 'كلمة المرور الأولية للدخول *',
+    passwordPlaceholder: 'مثال: Ahmed_1013',
+    suggestPassword: 'توليد تلقائي',
+    passwordRuleNotice: (ex) => `الصيغة المبسطة: اسم_الطالب_الرقم (مثال: ${ex})`,
+    activeBadge: 'تفعيل فوري بنقرة واحدة',
+    valPasswordLength: 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.',
+    receiptPortalCredentials: 'بيانات الدخول للبوابة التعليمية (STUDENT PORTAL LOGIN)',
+    receiptUsername: 'رمز الطالب للدخول (Username):',
+    receiptPassword: 'كلمة المرور المؤقتة (Password):',
+    receiptPortalUrl: 'رابط تسجيل الدخول:',
+    copyWhatsApp: 'نسخ للواتساب',
+    copiedWhatsAppToast: 'تم نسخ وصل القبض وبيانات الدخول للواتساب بنجاح ✓',
+    printAccessSlipOnly: 'طباعة بطاقة الدخول فقط',
+    duplicateStudentFoundTitle: 'تنبيه: الطالب مسجل مسبقاً في النظام!',
+    duplicateStudentFoundDesc: (name, code) => `هذا الهاتف مسجل مسبقاً للطالب "${name}" (${code || 'بدون كود'}). لتفادي تكرار الحسابات، يُنصح بتسجيله في الكورس مباشرة من ملفه الشخصي.`,
+    goToStudentProfileBtn: 'الانتقال لملف الطالب وتسجيله',
+    dismissDuplicateBtn: 'المتابعة كطالب جديد',
+    confirmDuplicateProceed: 'هذا الهاتف مسجل مسبقاً لطالب في النظام. هل أنت متأكد من رغبتك في إنشاء طالب جديد مكرر بدلاً من تسجيله من ملفه الشخصي؟',
   },
   en: {
     pageTitle: 'Register New Student',
@@ -183,6 +216,28 @@ const ADD_STUDENT_I18N = {
     receiptRemaining: 'Remaining Balance',
     receiptMethod: 'Payment Method',
     receiptReceivedBy: 'Received By',
+    sectionAccount: 'Portal Login Account (Instant 1-Step Provisioning)',
+    sectionAccountDesc: 'Student account is automatically created for Virtual Rooms access and printed directly on the payment receipt.',
+    studentCodeLabel: 'Assigned Student Code (Username)',
+    studentCodeDesc: 'Official code for portal login and virtual classes',
+    passwordLabel: 'Initial Login Password *',
+    passwordPlaceholder: 'e.g. Ahmed_1013',
+    suggestPassword: 'Auto Generate',
+    passwordRuleNotice: (ex) => `Simplified format: StudentName_StudentID (e.g. ${ex})`,
+    activeBadge: 'Instant 1-Step Provisioning',
+    valPasswordLength: 'Password must be at least 6 characters.',
+    receiptPortalCredentials: 'STUDENT PORTAL LOGIN CREDENTIALS',
+    receiptUsername: 'Student Code (Username):',
+    receiptPassword: 'Initial Password:',
+    receiptPortalUrl: 'Portal Login URL:',
+    copyWhatsApp: 'Copy WhatsApp',
+    copiedWhatsAppToast: 'Receipt details and login credentials copied for WhatsApp ✓',
+    printAccessSlipOnly: 'Print Access Slip Only',
+    duplicateStudentFoundTitle: 'Notice: Student already exists in system!',
+    duplicateStudentFoundDesc: (name, code) => `This phone belongs to "${name}" (${code || 'No code'}). To avoid duplicate accounts, enroll them directly from their profile.`,
+    goToStudentProfileBtn: 'Go to Student Profile',
+    dismissDuplicateBtn: 'Continue as New Student',
+    confirmDuplicateProceed: 'This phone is already registered for an existing student. Are you sure you want to create a duplicate record?',
   },
   fr: {
     pageTitle: 'Inscrire un nouvel étudiant',
@@ -265,6 +320,28 @@ const ADD_STUDENT_I18N = {
     receiptRemaining: 'Solde restant',
     receiptMethod: 'Mode de paiement',
     receiptReceivedBy: 'Reçu par',
+    sectionAccount: 'Compte de connexion au portail (Activation instantanée)',
+    sectionAccountDesc: 'Le compte étudiant est créé automatiquement pour l\'accès aux salles virtuelles et imprimé sur le reçu.',
+    studentCodeLabel: 'Code étudiant attribué (Identifiant)',
+    studentCodeDesc: 'Code officiel de connexion et d\'accès aux cours en ligne',
+    passwordLabel: 'Mot de passe initial *',
+    passwordPlaceholder: 'ex. Ahmed_1013',
+    suggestPassword: 'Générer auto',
+    passwordRuleNotice: (ex) => `Format simplifié : Nom_ID (ex. ${ex})`,
+    activeBadge: 'Activation instantanée',
+    valPasswordLength: 'Le mot de passe doit comporter au moins 6 caractères.',
+    receiptPortalCredentials: 'IDENTIFIANTS DU PORTAIL ÉTUDIANT',
+    receiptUsername: 'Code étudiant (Identifiant) :',
+    receiptPassword: 'Mot de passe temporaire :',
+    receiptPortalUrl: 'URL de connexion :',
+    copyWhatsApp: 'Copier pour WhatsApp',
+    copiedWhatsAppToast: 'Reçu et identifiants copiés pour WhatsApp ✓',
+    printAccessSlipOnly: 'Imprimer la fiche d\'accès seule',
+    duplicateStudentFoundTitle: 'Attention : Étudiant déjà enregistré !',
+    duplicateStudentFoundDesc: (name, code) => `Ce numéro appartient déjà à "${name}" (${code || 'Sans code'}). Pour éviter les doublons, inscrivez-le depuis sa fiche.`,
+    goToStudentProfileBtn: 'Ouvrir la fiche étudiant',
+    dismissDuplicateBtn: 'Continuer comme nouvel étudiant',
+    confirmDuplicateProceed: 'Ce numéro de téléphone est déjà associé à un étudiant existant. Voulez-vous vraiment créer un compte en double ?',
   },
 };
 
@@ -339,9 +416,6 @@ function printReceiptIframe(receipt, lang = 'ar') {
     receivedBy: lang === 'ar' ? 'استُلم بواسطة:' : lang === 'fr' ? 'Reçu par :' : 'Received By:',
     recipientSig: lang === 'ar' ? 'توقيع المستلم' : lang === 'fr' ? 'Signature autorisée' : 'Authorized Signature',
     officialSeal: lang === 'ar' ? 'ختم المعهد الرسمي' : lang === 'fr' ? 'Cachet officiel' : 'Official Institute Seal',
-    thankYou: lang === 'ar'
-      ? 'شكراً لثقتكم بمعهد هارينغتون هاوس — Thank you for choosing Harrington House'
-      : 'Thank you for choosing Harrington House — Merci de votre confiance',
   };
 
   const html = `<!DOCTYPE html>
@@ -353,39 +427,47 @@ function printReceiptIframe(receipt, lang = 'ar') {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    @page { size: A4 portrait; margin: 15mm 20mm; }
+    @page { size: A4 portrait; margin: 10mm 15mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    body {
+    html, body {
       margin: 0; padding: 0;
-      font-family: ${isRtl ? "'Cairo', 'Segoe UI', Arial, sans-serif" : "'Inter', -apple-system, BlinkMacSystemFont, Arial, sans-serif"};
       background: #ffffff;
+    }
+    body {
+      font-family: ${isRtl ? "'Cairo', 'Segoe UI', Arial, sans-serif" : "'Inter', -apple-system, BlinkMacSystemFont, Arial, sans-serif"};
       color: #0a2540;
-      font-size: 13px;
-      line-height: 1.6;
+      font-size: 12.5px;
+      line-height: 1.5;
       direction: ${isRtl ? 'rtl' : 'ltr'};
     }
-    .page { max-width: 680px; margin: 0 auto; padding: 0; }
+    .page {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
     .header {
-      border: 3px double #0a2540;
+      border: 2.5px double #0a2540;
       border-radius: 8px;
-      padding: 18px 24px 14px;
+      padding: 12px 20px 10px;
       text-align: center;
-      margin-bottom: 20px;
+      margin-bottom: 12px;
     }
     .institute-badge {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 44px; height: 44px;
+      width: 40px; height: 40px;
       background: #0a2540;
       color: #c4952a;
       border-radius: 50%;
-      font-size: 1.3rem;
+      font-size: 1.2rem;
       font-weight: 900;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
-    .institute-name-ar { font-size: 1.25rem; font-weight: 900; color: #0a2540; margin: 0; line-height: 1.2; }
-    .institute-name-en { font-size: 0.65rem; font-weight: 700; color: #c4952a; letter-spacing: 0.12em; text-transform: uppercase; margin: 2px 0 12px; }
+    .institute-name-ar { font-size: 1.15rem; font-weight: 900; color: #0a2540; margin: 0; line-height: 1.2; }
+    .institute-name-en { font-size: 0.62rem; font-weight: 700; color: #c4952a; letter-spacing: 0.12em; text-transform: uppercase; margin: 2px 0 8px; }
     .receipt-meta {
       display: flex;
       justify-content: space-between;
@@ -393,30 +475,30 @@ function printReceiptIframe(receipt, lang = 'ar') {
       background: #f8f9fb;
       border: 1px solid #e2e8f0;
       border-radius: 6px;
-      padding: 8px 14px;
-      font-size: 0.82rem;
+      padding: 6px 12px;
+      font-size: 0.8rem;
       margin-top: 4px;
     }
     .receipt-no { font-weight: 800; color: #0a2540; }
-    .receipt-no span { color: #c4952a; font-family: 'Courier New', monospace; font-size: 0.9rem; }
-    .receipt-date { color: #64748b; }
+    .receipt-no span { color: #c4952a; font-family: 'Courier New', monospace; font-size: 0.88rem; }
+    .receipt-date { color: #64748b; font-size: 0.78rem; }
     .section-title {
       font-size: 0.72rem;
       font-weight: 800;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       color: #c4952a;
       border-bottom: 1px solid #c4952a;
-      padding-bottom: 4px;
-      margin: 16px 0 10px;
+      padding-bottom: 3px;
+      margin: 10px 0 6px;
     }
     .row {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      padding: 6px 0;
+      padding: 4px 0;
       border-bottom: 1px dashed #e8ecf0;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
     }
     .row:last-child { border-bottom: none; }
     .row-label { color: #64748b; font-weight: 500; }
@@ -425,32 +507,34 @@ function printReceiptIframe(receipt, lang = 'ar') {
       background: #f8f9fb;
       border: 1px solid #e2e8f0;
       border-radius: 8px;
-      padding: 12px 16px;
-      margin: 12px 0;
+      padding: 8px 14px;
+      margin: 8px 0;
     }
     .fin-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 5px 0;
-      font-size: 0.88rem;
+      padding: 4px 0;
+      font-size: 0.85rem;
     }
     .fin-row + .fin-row { border-top: 1px solid #e8ecf0; }
     .fin-label { color: #64748b; }
     .fin-total-label { font-weight: 600; color: #0a2540; }
-    .fin-paid { font-size: 1.05rem; font-weight: 800; color: #16a34a; }
+    .fin-paid { font-size: 1rem; font-weight: 800; color: #16a34a; }
     .fin-remaining { font-weight: 700; }
     .footer-strip {
       border-top: 2px solid #0a2540;
-      margin-top: 24px;
-      padding-top: 16px;
+      margin-top: 14px;
+      padding-top: 12px;
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 20px;
       text-align: center;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
+      page-break-inside: avoid;
+      break-inside: avoid;
     }
-    .sig-label { font-weight: 700; color: #64748b; display: block; margin-bottom: 28px; }
+    .sig-label { font-weight: 700; color: #64748b; display: block; margin-bottom: 22px; }
     .sig-line {
       border-top: 1px dotted #64748b;
       padding-top: 4px;
@@ -461,7 +545,7 @@ function printReceiptIframe(receipt, lang = 'ar') {
       font-weight: 600;
     }
     .stamp-circle {
-      width: 72px; height: 72px;
+      width: 66px; height: 66px;
       border: 2px dashed #c4952a;
       border-radius: 50%;
       margin: 0 auto;
@@ -470,18 +554,10 @@ function printReceiptIframe(receipt, lang = 'ar') {
       justify-content: center;
       color: #c4952a;
       font-weight: 800;
-      font-size: 0.6rem;
+      font-size: 0.58rem;
       line-height: 1.3;
       text-align: center;
       transform: rotate(-8deg);
-    }
-    .thank-you {
-      text-align: center;
-      margin-top: 18px;
-      font-size: 0.78rem;
-      color: #64748b;
-      border-top: 1px solid #e2e8f0;
-      padding-top: 12px;
     }
   </style>
 </head>
@@ -520,6 +596,32 @@ function printReceiptIframe(receipt, lang = 'ar') {
   <div class="row"><span class="row-label">${t.method}</span><span class="row-value">${paymentMethodLabel}</span></div>
   <div class="row"><span class="row-label">${t.receivedBy}</span><span class="row-value">${receipt.received_by || (lang === 'ar' ? 'إدارة المعهد' : 'Harrington House Staff')}</span></div>
 
+  ${receipt.student_code ? `
+  <div class="section-title" style="margin-top: 10px; border-bottom: 1.5px solid #0a2540; padding-bottom: 3px; display: flex; justify-content: space-between; align-items: center;">
+    <span>${isRtl ? 'بيانات الدخول للبوابة التعليمية (STUDENT PORTAL LOGIN)' : 'STUDENT PORTAL LOGIN CREDENTIALS'}</span>
+    <span style="font-size: 9.5px; font-weight: 800; background: #0a2540; color: #c4952a; padding: 2px 7px; border-radius: 4px;">حساب مفعل ✓</span>
+  </div>
+  <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; margin: 8px 0 10px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; font-size: 12px;">
+      <span style="color: #475569; font-weight: 700;">${isRtl ? 'رمز الطالب للدخول (Username):' : 'Student Code (Username):'}</span>
+      <span style="background: #0a2540; color: #ffffff; padding: 2px 10px; border-radius: 5px; font-family: monospace; font-weight: 800; font-size: 13px; letter-spacing: 0.5px;">${receipt.student_code}</span>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; font-size: 12px;">
+      <span style="color: #475569; font-weight: 700;">${isRtl ? 'كلمة المرور المؤقتة (Password):' : 'Initial Password:'}</span>
+      <span style="background: #fffbeb; border: 1px solid #c4952a; color: #b45309; padding: 2px 10px; border-radius: 5px; font-family: monospace; font-weight: 800; font-size: 13px;">${receipt.password || 'مسجلة'}</span>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 11px;">
+      <span style="color: #475569; font-weight: 700;">${isRtl ? 'رابط المنصة التعليمية:' : 'Portal Login URL:'}</span>
+      <span style="font-family: monospace; color: #0284c7; direction: ltr; font-weight: 700;">${receipt.portal_url || window.location.origin + '/portal/login'}</span>
+    </div>
+    <div style="margin-top: 5px; font-size: 10px; color: #713f12; background: #fef9c3; border: 1px solid #facc15; border-radius: 6px; padding: 5px 8px; line-height: 1.4;">
+      ${isRtl
+        ? '💡 <strong>إرشادات:</strong> استخدم رمز الطالب وكلمة المرور أعلاه لتسجيل الدخول وحضور الحصص الافتراضية، تحميل مذكرات الدروس، والتواصل مع أستاذك مباشرة.'
+        : '💡 <strong>Notice:</strong> Use your Student Code and Password to access your virtual classes, course materials, and communicate with your instructor.'}
+    </div>
+  </div>
+  ` : ''}
+
   <div class="footer-strip">
     <div>
       <span class="sig-label">${t.recipientSig}</span>
@@ -529,10 +631,6 @@ function printReceiptIframe(receipt, lang = 'ar') {
       <span class="sig-label">${t.officialSeal}</span>
       <div class="stamp-circle">HARRINGTON<br>HOUSE<br>SEAL</div>
     </div>
-  </div>
-
-  <div class="thank-you">
-    ${t.thankYou}
   </div>
 </div>
 </body>
@@ -565,10 +663,11 @@ function printReceiptIframe(receipt, lang = 'ar') {
   }, 400);
 }
 
-function ReceiptModal({ receipt, onClose, lang = 'ar', tr }) {
+function ReceiptModal({ receipt, onClose, lang = 'ar', tr, showToast }) {
   if (!receipt) return null;
   const isRtl = lang === 'ar';
   const currency = receipt.currency || (lang === 'ar' ? 'د.ج' : 'DZD');
+  const [copiedWhatsApp, setCopiedWhatsApp] = useState(false);
   const paymentMethodLabel =
     receipt.payment_method === 'cash' ? tr.methodCash :
     receipt.payment_method === 'ccp'  ? tr.methodCcp :
@@ -592,9 +691,9 @@ function ReceiptModal({ receipt, onClose, lang = 'ar', tr }) {
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,19,38,0.55)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-      <div style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 500, padding: '2rem', boxShadow: '0 20px 60px rgba(0,0,0,0.3)', fontFamily: isRtl ? "'Cairo','Segoe UI',sans-serif" : "var(--font-sans)", direction: isRtl ? 'rtl' : 'ltr', maxHeight: '90vh', overflowY: 'auto' }}>
+      <div style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 520, padding: '2rem', boxShadow: '0 20px 60px rgba(0,0,0,0.3)', fontFamily: isRtl ? "'Cairo','Segoe UI',sans-serif" : "var(--font-sans)", direction: isRtl ? 'rtl' : 'ltr', maxHeight: '92vh', overflowY: 'auto' }}>
         {/* Header */}
-        <div style={{ textAlign: 'center', marginBottom: '1.5rem', borderBottom: '2px solid var(--gold)', paddingBottom: '1.25rem' }}>
+        <div style={{ textAlign: 'center', marginBottom: '1.25rem', borderBottom: '2px solid var(--gold)', paddingBottom: '1.1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 4 }}>
             <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#0a2540', color: '#c4952a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '1.1rem' }}>H</div>
             <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 900, color: '#0a2540' }}>{lang === 'ar' ? 'معهد هارينغتون هاوس للغات' : 'Harrington House Language Institute'}</h2>
@@ -607,29 +706,121 @@ function ReceiptModal({ receipt, onClose, lang = 'ar', tr }) {
         </div>
 
         {/* Rows */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginBottom: '1.25rem' }}>
           {rows.map(([label, val]) => val && (
-            <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.875rem', padding: '0.4rem 0', borderBottom: '1px dashed #f1f5f9' }}>
+            <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.875rem', padding: '0.35rem 0', borderBottom: '1px dashed #f1f5f9' }}>
               <span style={{ color: '#64748b', fontWeight: 500 }}>{label}</span>
               <strong style={{ color: '#0a2540' }}>{val}</strong>
             </div>
           ))}
         </div>
 
+        {/* Student Portal Account Box if provisioned */}
+        {receipt.student_code && (
+          <div style={{
+            background: '#f8fafc',
+            border: '1.5px solid #cbd5e1',
+            borderRadius: 12,
+            padding: '0.9rem 1.15rem',
+            marginBottom: '1.25rem',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Key size={15} color="var(--gold)" />
+                {tr.receiptPortalCredentials}
+              </span>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, background: 'rgba(22,163,74,0.12)', color: '#16a34a', border: '1px solid rgba(22,163,74,0.3)', padding: '2px 8px', borderRadius: 100 }}>
+                ✓ {isRtl ? 'حساب مفعّل' : 'Active'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: '0.85rem' }}>
+              <span style={{ color: '#64748b', fontWeight: 600 }}>{tr.receiptUsername}</span>
+              <span style={{ background: '#002147', color: '#fff', padding: '2px 10px', borderRadius: 6, fontFamily: 'monospace', fontWeight: 800, fontSize: '0.92rem' }}>
+                {receipt.student_code}
+              </span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: '0.85rem' }}>
+              <span style={{ color: '#64748b', fontWeight: 600 }}>{tr.receiptPassword}</span>
+              <span style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#b45309', padding: '2px 10px', borderRadius: 6, fontFamily: 'monospace', fontWeight: 800, fontSize: '0.92rem' }}>
+                {receipt.password}
+              </span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#64748b' }}>
+              <span>{tr.receiptPortalUrl}</span>
+              <span style={{ color: '#0284c7', direction: 'ltr', fontFamily: 'monospace', fontWeight: 700 }}>
+                {receipt.portal_url || window.location.origin + '/portal/login'}
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Action buttons */}
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button
-            onClick={() => printReceiptIframe(receipt, lang)}
-            style={{ flex: 1, padding: '0.7rem', background: '#0a2540', color: '#fff', border: 'none', borderRadius: 9, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-          >
-            {tr.receiptPrintBtn}
-          </button>
-          <button
-            onClick={onClose}
-            style={{ padding: '0.7rem 1.25rem', background: '#f8f9fb', border: '1px solid #e2e8f0', borderRadius: 9, cursor: 'pointer', fontFamily: 'inherit', color: '#0a2540', fontWeight: 600 }}
-          >
-            {tr.receiptCloseBtn}
-          </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              onClick={() => printReceiptIframe(receipt, lang)}
+              style={{ flex: 1, padding: '0.7rem', background: '#0a2540', color: '#fff', border: 'none', borderRadius: 9, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 2px 8px rgba(0,33,71,0.2)' }}
+            >
+              <Printer size={16} />
+              {tr.receiptPrintBtn}
+            </button>
+            <button
+              onClick={() => {
+                const text = getStudentReceiptWhatsAppMessage({
+                  receipt,
+                  credentials: {
+                    studentCode: receipt.student_code,
+                    password: receipt.password,
+                    studentName: receipt.student_name
+                  }
+                });
+                navigator.clipboard.writeText(text);
+                setCopiedWhatsApp(true);
+                if (showToast) showToast(tr.copiedWhatsAppToast, 'success');
+                setTimeout(() => setCopiedWhatsApp(false), 3000);
+              }}
+              style={{
+                flex: 1, padding: '0.7rem',
+                background: copiedWhatsApp ? '#15803d' : '#16a34a',
+                color: '#fff', border: 'none', borderRadius: 9, fontWeight: 700,
+                cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                boxShadow: '0 2px 8px rgba(22,163,74,0.2)'
+              }}
+            >
+              {copiedWhatsApp ? <Check size={16} /> : <MessageCircle size={16} />}
+              {copiedWhatsApp ? (isRtl ? 'تم النسخ!' : 'Copied!') : tr.copyWhatsApp}
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => printStudentAccessSlip({
+                studentName: receipt.student_name,
+                studentCode: receipt.student_code,
+                loginEmail: receipt.login_email,
+                password: receipt.password,
+                courseName: receipt.course_name,
+                phone: receipt.student_phone,
+              })}
+              style={{
+                flex: 1, padding: '0.6rem', background: 'var(--cream)',
+                border: '1px solid var(--border)', borderRadius: 9,
+                color: 'var(--navy)', cursor: 'pointer', fontFamily: 'inherit',
+                fontSize: '0.8rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
+              }}
+            >
+              <FileText size={14} />
+              {tr.printAccessSlipOnly}
+            </button>
+            <button
+              onClick={onClose}
+              style={{ padding: '0.6rem 1.25rem', background: '#f8f9fb', border: '1px solid #e2e8f0', borderRadius: 9, cursor: 'pointer', fontFamily: 'inherit', color: '#0a2540', fontWeight: 600, fontSize: '0.85rem' }}
+            >
+              {tr.receiptCloseBtn}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -652,6 +843,24 @@ export default function AddStudent() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState(null);
+
+  // Portal Account Credentials (Instant 1-Step Provisioning)
+  const [nextCode, setNextCode] = useState('STU-1013');
+  const [password, setPassword] = useState('');
+  const [passwordDirty, setPasswordDirty] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Fetch next student code preview
+  useEffect(() => {
+    fetchNextStudentCodePreview().then(code => {
+      if (code) {
+        setNextCode(code);
+        if (!passwordDirty) {
+          setPassword(generateStudentSimplePassword(form.student_name, code));
+        }
+      }
+    });
+  }, []);
 
   // ID card
   const [idCardFile, setIdCardFile] = useState(null);
@@ -699,24 +908,63 @@ export default function AddStudent() {
     payment_due_date: getDateAfter(7),
   });
 
-  const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
+  // Duplicate student detection state
+  const [existingStudentAlert, setExistingStudentAlert] = useState(null);
+
+  // Check for existing student duplicate by phone
+  useEffect(() => {
+    const raw = (form.phone || '').trim();
+    if (raw.length < 8) {
+      setExistingStudentAlert(null);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const found = await findStudentByPhone(raw);
+        if (found?.id) {
+          setExistingStudentAlert(found);
+        } else {
+          setExistingStudentAlert(null);
+        }
+      } catch (err) {
+        console.warn('Check duplicate student error:', err);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [form.phone]);
+
+  const set = (k, v) => {
+    setForm(p => {
+      const next = { ...p, [k]: v };
+      if (k === 'student_name' && !passwordDirty) {
+        setPassword(generateStudentSimplePassword(v, nextCode));
+      }
+      return next;
+    });
+  };
   const setE = (k, v) => setEForm(p => ({ ...p, [k]: v }));
 
   useEffect(() => {
     if (prefill) {
-      setForm(p => ({
-        ...p,
-        student_name: prefill.student_name || p.student_name,
-        phone: prefill.phone || p.phone,
-        email: prefill.email || p.email,
-        notes: prefill.certificate_code
-          ? (lang === 'ar'
-              ? `تم إجراء اختبار تحديد المستوى. رمز الشهادة: ${prefill.certificate_code}. النتيجة: ${prefill.score}/${prefill.total_questions || 50}`
-              : `Placement test recorded. Certificate: ${prefill.certificate_code}. Score: ${prefill.score}/${prefill.total_questions || 50}`)
-          : p.notes,
-      }));
+      setForm(p => {
+        const next = {
+          ...p,
+          student_name: prefill.student_name || p.student_name,
+          phone: prefill.phone || p.phone,
+          email: prefill.email || p.email,
+          notes: prefill.certificate_code
+            ? (lang === 'ar'
+                ? `تم إجراء اختبار تحديد المستوى. رمز الشهادة: ${prefill.certificate_code}. النتيجة: ${prefill.score}/${prefill.total_questions || 50}`
+                : `Placement test recorded. Certificate: ${prefill.certificate_code}. Score: ${prefill.score}/${prefill.total_questions || 50}`)
+            : p.notes,
+        };
+        if (!passwordDirty && next.student_name) {
+          setPassword(generateStudentSimplePassword(next.student_name, nextCode));
+        }
+        return next;
+      });
     }
-  }, [prefill, lang]);
+  }, [prefill, lang, nextCode, passwordDirty]);
 
   useEffect(() => {
     async function loadGroups() {
@@ -785,6 +1033,22 @@ export default function AddStudent() {
       showToast(tr.errSelectGroup, 'warning');
       return;
     }
+
+    if (existingStudentAlert) {
+      const ok = window.confirm(tr.confirmDuplicateProceed);
+      if (!ok) return;
+    }
+
+    const cleanPassword = (password && password.trim().length >= 6)
+      ? password.trim()
+      : generateStudentSimplePassword(form.student_name, nextCode);
+
+    if (cleanPassword.length < 6) {
+      setError(tr.valPasswordLength);
+      showToast(tr.valPasswordLength, 'warning');
+      return;
+    }
+
     setError('');
     setSaving(true);
     try {
@@ -824,6 +1088,22 @@ export default function AddStudent() {
         showToast(insertErr.message, 'error');
         return;
       }
+
+      // 1-Step Portal Account Provisioning via RPC: creates auth.users + user_profiles + links student!
+      let rpcRes = null;
+      try {
+        rpcRes = await adminSetStudentAccount({
+          studentId: newStudent.id,
+          password: cleanPassword,
+          customCode: newStudent.student_code || nextCode,
+          loginEmail: generateStudentLoginEmail(newStudent.student_code || nextCode),
+        });
+      } catch (accErr) {
+        console.warn('Student account creation warning:', accErr);
+      }
+
+      const assignedCode = rpcRes?.student_code || newStudent.student_code || nextCode;
+      const loginEmail = rpcRes?.email || generateStudentLoginEmail(assignedCode);
 
       // Enrollment in group
       const pi = resolveStudentPrice(selectedGroup, selectedCourse, form.date_of_birth, lang);
@@ -869,26 +1149,28 @@ export default function AddStudent() {
           notes: `${lang === 'ar' ? 'تسجيل جديد' : lang === 'fr' ? 'Nouvelle inscription' : 'New Registration'} — ${getGroupName(selectedGroup)} (${pi.tierLabel}).`,
           received_by: profile?.full_name || tr.defaultStaff,
         });
-
-        setReceipt({
-          receipt_number: receiptNo,
-          student_name: form.student_name.trim(),
-          student_phone: form.phone.trim(),
-          course_name: resolvedCourseName,
-          total_fee: totalFee,
-          amount_paid: paidAmount,
-          remaining_balance: remaining,
-          payment_method: eForm.payment_method,
-          currency: selectedGroup.currency || tr.currency,
-          received_by: profile?.full_name || tr.defaultStaff,
-          _studentId: newStudent.id,
-        });
-        setSaving(false);
-        return; // wait for receipt close
       }
 
-      showToast(tr.toastSuccessEnroll, 'success');
-      navigate(`/portal/students/${newStudent.id}`);
+      // Display unified receipt with payment summary + student login credentials
+      setReceipt({
+        receipt_number: receiptNo,
+        student_name: form.student_name.trim(),
+        student_phone: form.phone.trim(),
+        course_name: resolvedCourseName,
+        total_fee: totalFee,
+        amount_paid: paidAmount,
+        remaining_balance: remaining,
+        payment_method: eForm.payment_method || 'cash',
+        currency: selectedGroup.currency || tr.currency,
+        received_by: profile?.full_name || tr.defaultStaff,
+        _studentId: newStudent.id,
+        student_code: assignedCode,
+        login_email: loginEmail,
+        password: cleanPassword,
+        portal_url: `${window.location.origin}/portal/login`,
+      });
+      setSaving(false);
+      return; // wait for receipt close
     } catch (err) {
       setError(tr.unexpectedErr + err.message);
       showToast(err.message, 'error');
@@ -985,6 +1267,78 @@ export default function AddStudent() {
             </Field>
           </div>
 
+          {/* Duplicate student detection banner */}
+          {existingStudentAlert && (
+            <div style={{
+              margin: '1rem 0 0.5rem',
+              background: '#fffbeb',
+              border: '1.5px solid #f59e0b',
+              borderRadius: 10,
+              padding: '0.85rem 1.15rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              flexWrap: 'wrap',
+              direction: isRtl ? 'rtl' : 'ltr',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <AlertTriangle size={22} color="#d97706" style={{ flexShrink: 0 }} />
+                <div>
+                  <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#92400e' }}>
+                    {tr.duplicateStudentFoundTitle} — <strong>{existingStudentAlert.student_name}</strong>
+                    {existingStudentAlert.student_code && (
+                      <span style={{ marginInlineStart: 8, background: 'var(--navy)', color: '#fff', padding: '1px 8px', borderRadius: 4, fontFamily: 'monospace', fontSize: '0.75rem' }}>
+                        {existingStudentAlert.student_code}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: '#b45309', marginTop: 3 }}>
+                    {tr.duplicateStudentFoundDesc(existingStudentAlert.student_name, existingStudentAlert.student_code)}
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/portal/students/${existingStudentAlert.id}`)}
+                  style={{
+                    padding: '0.5rem 1rem',
+                    background: 'var(--navy)',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: 6,
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6
+                  }}
+                >
+                  <Users size={14} /> {tr.goToStudentProfileBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExistingStudentAlert(null)}
+                  style={{
+                    padding: '0.5rem 0.85rem',
+                    background: '#fff',
+                    color: '#92400e',
+                    border: '1px solid #d97706',
+                    borderRadius: 6,
+                    fontSize: '0.78rem',
+                    cursor: 'pointer',
+                    fontFamily: 'inherit'
+                  }}
+                >
+                  {tr.dismissDuplicateBtn}
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* ID Card Upload */}
           <div style={{ marginTop: '0.5rem', background: 'rgba(196,149,42,0.05)', border: '1px dashed rgba(196,149,42,0.4)', borderRadius: 12, padding: '1rem' }}>
             <p style={{ margin: '0 0 0.65rem', fontSize: '0.82rem', fontWeight: 700, color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -1041,7 +1395,122 @@ export default function AddStudent() {
           </div>
         </div>
 
-        {/* ══ SECTION 3: Enroll in Group & Invoice ══ */}
+        {/* ══ SECTION 3: Portal Login Account (Instant 1-Step Provisioning) ══ */}
+        <div style={sectionStyle}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: 8 }}>
+            <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '0.9rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-ui)' }}>
+              <Key size={16} color="var(--gold)" /> {tr.sectionAccount}
+            </h3>
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, background: 'rgba(196,149,42,0.12)', color: 'var(--gold)', border: '1px solid rgba(196,149,42,0.3)', padding: '3px 10px', borderRadius: 20 }}>
+              {tr.activeBadge}
+            </span>
+          </div>
+          <p style={{ margin: '0 0 1.25rem', color: 'var(--ink-muted)', fontSize: '0.82rem' }}>
+            {tr.sectionAccountDesc}
+          </p>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: '0 1.5rem' }}>
+            {/* Student Code Preview */}
+            <Field label={tr.studentCodeLabel}>
+              <div style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                padding: '0.72rem 1rem', background: 'var(--cream)', border: '1px solid var(--border)',
+                borderRadius: 8
+              }}>
+                <span style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: '0.95rem', color: 'var(--navy)', letterSpacing: '0.05em' }}>
+                  {nextCode}
+                </span>
+                <span style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 700, background: 'rgba(22,163,74,0.1)', padding: '2px 8px', borderRadius: 6 }}>
+                  ✓ {isRtl ? 'يُولد تلقائياً' : 'Auto Generated'}
+                </span>
+              </div>
+              <div style={{ color: 'var(--ink-light)', fontSize: '0.72rem', marginTop: 4 }}>
+                {tr.studentCodeDesc}
+              </div>
+            </Field>
+
+            {/* Initial Password */}
+            <Field label={tr.passwordLabel}>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ position: 'relative', flex: 1 }}>
+                  <input
+                    id="s-portal-password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={e => {
+                      setPassword(e.target.value);
+                      setPasswordDirty(true);
+                    }}
+                    required
+                    style={{
+                      ...INPUT_STYLE,
+                      fontFamily: 'monospace',
+                      direction: 'ltr',
+                      fontWeight: 700,
+                      letterSpacing: '0.5px',
+                      paddingRight: isRtl ? '1rem' : '2.5rem',
+                      paddingLeft: isRtl ? '2.5rem' : '1rem'
+                    }}
+                    placeholder={tr.passwordPlaceholder}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    style={{
+                      position: 'absolute',
+                      right: isRtl ? 'auto' : 10,
+                      left: isRtl ? 10 : 'auto',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--ink-muted)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      padding: 2
+                    }}
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const newP = generateStudentSimplePassword(form.student_name, nextCode);
+                    setPassword(newP);
+                    setPasswordDirty(false);
+                    setShowPassword(true);
+                  }}
+                  title={tr.suggestPassword}
+                  style={{
+                    padding: '0 0.85rem',
+                    borderRadius: 8,
+                    background: 'rgba(196,149,42,0.1)',
+                    border: '1px solid rgba(196,149,42,0.3)',
+                    color: 'var(--navy)',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <Sparkles size={14} color="var(--gold)" />
+                  <span>⚡ {tr.suggestPassword}</span>
+                </button>
+              </div>
+              <div style={{ color: 'var(--ink-light)', fontSize: '0.72rem', marginTop: 4 }}>
+                {tr.passwordRuleNotice(generateStudentSimplePassword(form.student_name || 'Ahmed', nextCode))}
+              </div>
+            </Field>
+          </div>
+        </div>
+
+        {/* ══ SECTION 4: Enroll in Group & Invoice ══ */}
         <div style={sectionStyle}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
             <h3 style={{ margin: 0, color: 'var(--navy)', fontSize: '0.95rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-ui)' }}>
@@ -1369,7 +1838,7 @@ export default function AddStudent() {
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
 
       {/* Receipt Modal */}
-      <ReceiptModal receipt={receipt} onClose={handleReceiptClose} lang={lang} tr={tr} />
+      <ReceiptModal receipt={receipt} onClose={handleReceiptClose} lang={lang} tr={tr} showToast={showToast} />
     </div>
   );
 }

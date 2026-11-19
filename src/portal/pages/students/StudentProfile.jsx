@@ -21,6 +21,11 @@ import {
   updateStudentStatus,
   adminSetStudentAccount,
 } from '../../repositories/studentRepository';
+import {
+  generateStudentSimplePassword,
+  getStudentWhatsAppMessage,
+  printStudentAccessSlip,
+} from '../../utils/studentAccessSlip';
 import { getStudentEvaluationsHistory, saveStudentEvaluationPayload } from '../../services/evaluationService';
 import StudentEvaluationModal from '../../components/evaluations/StudentEvaluationModal';
 
@@ -470,227 +475,13 @@ export default function StudentProfile() {
   }
 
   const handlePrintStudentSlip = () => {
-    const code = student?.student_code || 'STU-1001';
-    const pass = lastPassword || (student?.auth_user_id ? 'مسجلة مسبقاً' : 'لم تُحدد بعد');
-    const loginUrl = `${window.location.origin}/portal/login`;
-    const studentName = student?.student_name || '';
-    const dateStr = new Date().toLocaleDateString('ar-DZ', { year: 'numeric', month: 'long', day: 'numeric' });
-
-    let iframe = document.getElementById('print-student-slip-iframe');
-    if (!iframe) {
-      iframe = document.createElement('iframe');
-      iframe.id = 'print-student-slip-iframe';
-      iframe.style.position = 'fixed';
-      iframe.style.right = '0';
-      iframe.style.bottom = '0';
-      iframe.style.width = '0';
-      iframe.style.height = '0';
-      iframe.style.border = 'none';
-      document.body.appendChild(iframe);
-    }
-
-    const html = `<!DOCTYPE html>
-<html dir="rtl" lang="ar">
-<head>
-  <meta charset="utf-8" />
-  <title>بطاقة بيانات دخول الطالب - ${studentName}</title>
-  <style>
-    @page {
-      size: A4 portrait;
-      margin: 15mm;
-    }
-    * {
-      box-sizing: border-box;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-    body {
-      margin: 0;
-      padding: 10px 0;
-      background: #ffffff;
-      font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
-      color: #0f172a;
-      direction: rtl;
-      text-align: right;
-      display: flex;
-      justify-content: center;
-    }
-    .slip-container {
-      width: 100%;
-      max-width: 490px;
-      border: 2.5px solid #002147;
-      border-radius: 14px;
-      padding: 24px 26px;
-      background: #ffffff;
-      page-break-inside: avoid;
-    }
-    .slip-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 2px solid #c4952a;
-      padding-bottom: 12px;
-      margin-bottom: 16px;
-    }
-    .institute-title {
-      font-size: 19px;
-      font-weight: 900;
-      color: #002147;
-      margin: 0 0 4px 0;
-    }
-    .slip-subtitle {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #475569;
-      margin: 0;
-    }
-    .logo-container {
-      width: 48px;
-      height: 48px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #f8fafc;
-    }
-    .logo-img {
-      width: 40px;
-      height: 40px;
-      object-fit: contain;
-    }
-    .data-box {
-      background: #f8fafc;
-      border: 1.5px solid #94a3b8;
-      border-radius: 12px;
-      padding: 14px 18px;
-      margin-bottom: 14px;
-    }
-    .data-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 9px 0;
-    }
-    .data-row:not(:last-child) {
-      border-bottom: 1px dashed #cbd5e1;
-    }
-    .field-label {
-      font-size: 13.5px;
-      font-weight: 800;
-      color: #1e293b;
-    }
-    .field-val-name {
-      font-size: 16px;
-      font-weight: 900;
-      color: #002147;
-    }
-    .code-pill {
-      background: #002147 !important;
-      color: #ffffff !important;
-      padding: 5px 14px;
-      border-radius: 6px;
-      font-family: monospace;
-      font-size: 16px;
-      font-weight: 900;
-      letter-spacing: 0.5px;
-    }
-    .pass-pill {
-      background: #fef3c7 !important;
-      color: #92400e !important;
-      padding: 5px 14px;
-      border-radius: 6px;
-      font-family: monospace;
-      font-size: 15px;
-      font-weight: 900;
-      border: 1px solid #d97706;
-    }
-    .url-val {
-      font-family: monospace;
-      font-size: 12.5px;
-      font-weight: 800;
-      color: #0284c7;
-      direction: ltr;
-    }
-    .instruction-card {
-      background: #fefce8;
-      border: 1.5px solid #eab308;
-      border-radius: 10px;
-      padding: 12px 14px;
-      font-size: 12px;
-      line-height: 1.6;
-      color: #713f12;
-      margin-bottom: 14px;
-    }
-    .instruction-card strong {
-      color: #854d0e;
-    }
-    .slip-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: #475569;
-      border-top: 1px solid #cbd5e1;
-      padding-top: 10px;
-    }
-  </style>
-</head>
-<body>
-  <div class="slip-container">
-    <div class="slip-header">
-      <div>
-        <div class="institute-title">مركز هارنغتون هاوس للغات</div>
-        <div class="slip-subtitle">بطاقة بيانات دخول الطالب للغرف الافتراضية</div>
-      </div>
-      <div class="logo-container">
-        <img src="/2.png" alt="Harrington House" class="logo-img" />
-      </div>
-    </div>
-
-    <div class="data-box">
-      <div class="data-row">
-        <span class="field-label">اسم الطالب:</span>
-        <strong class="field-val-name">${studentName}</strong>
-      </div>
-      <div class="data-row">
-        <span class="field-label">رمز الطالب (Student Code):</span>
-        <span class="code-pill">${code}</span>
-      </div>
-      <div class="data-row">
-        <span class="field-label">كلمة المرور المؤقتة:</span>
-        <span class="pass-pill">${pass}</span>
-      </div>
-      <div class="data-row">
-        <span class="field-label">رابط المنصة التعليمية:</span>
-        <span class="url-val">${loginUrl}</span>
-      </div>
-    </div>
-
-    <div class="instruction-card">
-      💡 <strong>إرشادات تسجيل الدخول:</strong><br />
-      1. افتح رابط المنصة من الهاتف أو جهاز الكمبيوتر.<br />
-      2. أدخل رمز الطالب في خانة تسجيل الدخول مع كلمة المرور الموضحة أعلاه.<br />
-      3. ستصل مباشرة إلى فصلك الافتراضي، مذكراتك الدراسية، والتواصل مع أستاذك.
-    </div>
-
-    <div class="slip-footer">
-      <span>تاريخ الإصدار: ${dateStr}</span>
-      <span>ختم وتأشيرة الإدارة: _________________</span>
-    </div>
-  </div>
-</body>
-</html>`;
-
-    const doc = iframe.contentWindow.document;
-    doc.open();
-    doc.write(html);
-    doc.close();
-
-    setTimeout(() => {
-      iframe.contentWindow.focus();
-      iframe.contentWindow.print();
-    }, 250);
+    printStudentAccessSlip({
+      studentName: student?.student_name,
+      studentCode: student?.student_code,
+      loginEmail: student?.email,
+      password: lastPassword,
+      phone: student?.phone,
+    });
   };
 
   async function loadOpenGroups() {
@@ -969,7 +760,7 @@ export default function StudentProfile() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <button
                   onClick={() => {
-                    setNewPassword('');
+                    setNewPassword(generateStudentSimplePassword(student?.student_name, student?.student_code));
                     setShowNewPassword(false);
                     setShowPasswordModal(true);
                   }}
@@ -1966,7 +1757,12 @@ export default function StudentProfile() {
               <button
                 type="button"
                 onClick={() => {
-                  const text = `بيانات دخول الطالب لمعهد هارنغتون هاوس:\nالطالب: ${student.student_name}\nرمز الدخول: ${student.student_code || 'STU-1001'}\nكلمة المرور: ${lastPassword || 'مسجلة'}\nرابط البوابة: ${window.location.origin}/portal/login`;
+                  const text = getStudentWhatsAppMessage({
+                    studentName: student?.student_name,
+                    studentCode: student?.student_code || 'STU-1001',
+                    loginEmail: student?.email,
+                    password: lastPassword,
+                  });
                   navigator.clipboard.writeText(text);
                   setCopied(true);
                   setTimeout(() => setCopied(false), 2500);

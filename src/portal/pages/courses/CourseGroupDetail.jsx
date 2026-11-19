@@ -20,7 +20,15 @@ import {
   updateEnrollmentRefund,
   updateEnrollmentExamScore,
   updateEnrollment,
+  adminSetStudentAccount,
 } from '../../repositories/studentRepository';
+import {
+  generateStudentSimplePassword,
+  generateStudentLoginEmail,
+  getStudentReceiptWhatsAppMessage,
+  printStudentAccessSlip,
+  printReceiptIframe,
+} from '../../utils/studentAccessSlip';
 import {
   fetchAttendanceForDate,
   fetchGroupAttendanceHistory,
@@ -43,7 +51,8 @@ import {
   ClipboardCheck, Award, FileText, CheckCircle, XCircle, AlertOctagon,
   Sparkles, Save, ShieldAlert, CheckSquare, RefreshCw,
   Upload, Image, Eye, Trash2, Mail, MapPin, Download,
-  RotateCcw, ArrowRightLeft, Lock, ShieldCheck, Video, Star
+  RotateCcw, ArrowRightLeft, Lock, ShieldCheck, Video, Star,
+  MessageCircle, Copy, Key
 } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
 import { DAYS_KEY_MAP } from '../../utils/scheduleConflictEngine';
@@ -195,7 +204,7 @@ const GROUP_DETAIL_I18N = {
     viewPrintCertBtn: 'عرض وطباعة الشهادة',
     enrollModalTitle: 'تسجيل طالب في المجموعة',
     searchExistingStudent: 'البحث عن طالب موجود في السجل',
-    searchExistingPlaceholder: 'ابحث بالاسم أو الهاتف...',
+    searchExistingPlaceholder: 'ابحث بالاسم، الهاتف أو كود الطالب (STU-XXXX)...',
     enrollingFromRecordNotice: 'جاري التسجيل بمعلومات الطالب من السجل',
     orManualData: '— أو أدخل بيانات يدوياً —',
     studentNameField: 'اسم الطالب *',
@@ -478,7 +487,7 @@ const GROUP_DETAIL_I18N = {
     viewPrintCertBtn: 'View & Print Certificate',
     enrollModalTitle: 'Enroll Student in Group',
     searchExistingStudent: 'Search Existing Student Record',
-    searchExistingPlaceholder: 'Search by name or phone...',
+    searchExistingPlaceholder: 'Search by name, phone or student code (STU-XXXX)...',
     enrollingFromRecordNotice: 'Enrolling with student information from database',
     orManualData: '— Or enter details manually —',
     studentNameField: 'Student Name *',
@@ -1090,6 +1099,7 @@ export default function CourseGroupDetail() {
   const [showEnrollModal, setShowEnrollModal] = useState(false);
   const [showEditGroup, setShowEditGroup] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState(null);
+  const [copiedWhatsAppReceipt, setCopiedWhatsAppReceipt] = useState(false);
   const [quickPayStudent, setQuickPayStudent] = useState(null);
   const [quickPayForm, setQuickPayForm] = useState({
     amount_paid: '',
@@ -1519,12 +1529,18 @@ export default function CourseGroupDetail() {
   }
 
   async function searchStudentsHandler(q) {
-    if (!q || q.length < 2) { setStudentSuggestions([]); return; }
-    const data = await searchStudents(q);
-    setStudentSuggestions(data);
+    if (!q || q.trim().length < 2) { setStudentSuggestions([]); return; }
+    try {
+      const data = await searchStudents(q.trim());
+      setStudentSuggestions(data || []);
+    } catch (err) {
+      console.warn('searchStudentsHandler error:', err);
+      setStudentSuggestions([]);
+    }
   }
 
   function pickStudent(s) {
+    const sName = s.student_name || s.full_name || '';
     const dob = s.date_of_birth || '';
     const priceRes = resolveStudentPrice(group, course, dob, language);
     setEForm(prev => {
@@ -1534,14 +1550,15 @@ export default function CourseGroupDetail() {
       return {
         ...prev,
         studentId: s.id,
-        student_name: s.full_name || '',
+        student_code: s.student_code || '',
+        student_name: sName,
         student_phone: s.phone || '',
         email: s.email || '',
         address: s.address || '',
         date_of_birth: dob,
         guardian_name: s.guardian_name || '',
         guardian_phone: s.guardian_phone || '',
-        search: s.full_name,
+        search: s.student_code ? `${sName} (${s.student_code})` : sName,
         amount_paid: autoAmount > 0 ? autoAmount : (prev.amount_paid || ''),
         id_card_url: s.id_card_url || '',
         id_card_key: s.id_card_key || '',
@@ -1636,7 +1653,10 @@ export default function CourseGroupDetail() {
         remaining_balance: newRem,
         payment_method: quickPayForm.payment_method || 'cash',
         received_by: profile?.full_name || 'موظف الاستقبال',
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        student_code: quickPayStudent.academy_students?.student_code || null,
+        currency: group?.currency || (language === 'ar' ? 'د.ج' : 'DZD'),
+        portal_url: `${window.location.origin}/portal/login`,
       });
 
       setQuickPayStudent(null);
@@ -1690,11 +1710,16 @@ export default function CourseGroupDetail() {
       const receiptNo = paidAmount > 0 ? `REC-${Date.now().toString().slice(-6)}` : null;
 
       let assignedStudentId = eForm.studentId || null;
+      let assignedCode = eForm.student_code || null;
+      let generatedPass = null;
+      let loginEmail = null;
+
       if (!assignedStudentId && eForm.student_phone) {
         try {
           const existingStudent = await findStudentByPhone(eForm.student_phone);
           if (existingStudent?.id) {
             assignedStudentId = existingStudent.id;
+            assignedCode = existingStudent.student_code || null;
           } else {
             const newStudent = await createStudent({
               student_name: eForm.student_name,
@@ -1710,7 +1735,27 @@ export default function CourseGroupDetail() {
               level: course?.level || 'A1',
               status: 'active',
             });
-            if (newStudent?.id) assignedStudentId = newStudent.id;
+            if (newStudent?.id) {
+              assignedStudentId = newStudent.id;
+              assignedCode = newStudent.student_code || null;
+
+              // Auto-provision 1-step student portal account
+              try {
+                const autoPassword = generateStudentSimplePassword(eForm.student_name, assignedCode || '1001');
+                const autoEmail = generateStudentLoginEmail(assignedCode);
+                const rpcRes = await adminSetStudentAccount({
+                  studentId: newStudent.id,
+                  password: autoPassword,
+                  customCode: assignedCode || undefined,
+                  loginEmail: autoEmail,
+                });
+                if (rpcRes?.student_code) assignedCode = rpcRes.student_code;
+                if (rpcRes?.email) loginEmail = rpcRes.email;
+                generatedPass = autoPassword;
+              } catch (accErr) {
+                console.warn('Student account auto-provision error:', accErr);
+              }
+            }
           }
         } catch (syncErr) {
           console.warn('Sync student error:', syncErr);
@@ -1787,22 +1832,36 @@ export default function CourseGroupDetail() {
       setIdCardFile(null);
       setIdCardPreview('');
 
+      const receiptData = {
+        receipt_number: receiptNo || `REC-${Date.now().toString().slice(-6)}`,
+        student_id: assignedStudentId,
+        student_name: eForm.student_name,
+        student_phone: eForm.student_phone,
+        course_name: `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
+        total_fee: studentPrice,
+        amount_paid: paidAmount,
+        remaining_balance: remainingBalance,
+        payment_method: eForm.payment_method || 'cash',
+        received_by: profile?.full_name || 'موظف الاستقبال',
+        created_at: new Date().toISOString(),
+        currency: group?.currency || (language === 'ar' ? 'د.ج' : 'DZD'),
+        student_code: assignedCode,
+        password: generatedPass,
+        login_email: loginEmail || (assignedCode ? generateStudentLoginEmail(assignedCode) : null),
+        portal_url: `${window.location.origin}/portal/login`,
+      };
+
       // If payment was made, open printable receipt immediately!
       if (paidAmount > 0) {
+        setSelectedReceipt(receiptData);
+      } else if (assignedCode && generatedPass) {
+        // Deferred payment for new student: open receipt modal so credentials can be printed or shared via WhatsApp
         setSelectedReceipt({
-          receipt_number: receiptNo,
-          student_name: eForm.student_name,
-          student_phone: eForm.student_phone,
-          course_name: `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
-          total_fee: studentPrice,
-          amount_paid: paidAmount,
-          remaining_balance: remainingBalance,
-          payment_method: eForm.payment_method || 'cash',
-          received_by: profile?.full_name || 'موظف الاستقبال',
-          created_at: new Date().toISOString()
+          ...receiptData,
+          receipt_number: `ACC-${Date.now().toString().slice(-6)}`,
         });
       } else {
-        // Deferred payment: No receipt required as requested, inform about the scheduled alarm
+        // Deferred payment for existing student
         alert(`تم تسجيل الطالب بنجاح! \nتم تحديد موعد استحقاق الدفع في: ${dueDate || 'تاريخ لاحق'}.\nتم برمجة منبه تلقائي لمتابعة الدفع.`);
       }
 
@@ -2490,7 +2549,10 @@ export default function CourseGroupDetail() {
                                         remaining_balance: e.remaining_balance || 0,
                                         payment_method: 'نقداً / مسجل مسبقاً',
                                         received_by: e.enrolled_by || 'إدارة المعهد',
-                                        created_at: e.created_at || new Date().toISOString()
+                                        created_at: e.created_at || new Date().toISOString(),
+                                        student_code: e.academy_students?.student_code || null,
+                                        currency: group?.currency || (language === 'ar' ? 'د.ج' : 'DZD'),
+                                        portal_url: `${window.location.origin}/portal/login`,
                                       })}
                                       title="عرض وإعادة طباعة الوصل"
                                       style={{
@@ -3361,34 +3423,147 @@ export default function CourseGroupDetail() {
 
               {/* Student search */}
               <div style={{ position: 'relative' }}>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.searchExistingStudent}</label>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                  {tr.searchExistingStudent}
+                </label>
                 <div style={{ position: 'relative' }}>
-                  <Search size={14} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)' }} />
+                  <Search size={15} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)', pointerEvents: 'none' }} />
                   <input
-                    style={{ ...IS, paddingRight: '2.2rem' }}
+                    style={{ ...IS, paddingRight: '2.4rem', paddingLeft: eForm.search ? '2.2rem' : '0.85rem' }}
                     placeholder={tr.searchExistingPlaceholder}
                     value={eForm.search}
-                    onChange={e => { setEForm(p => ({ ...p, search: e.target.value, studentId: null })); searchStudentsHandler(e.target.value); }}
+                    onChange={e => {
+                      const val = e.target.value;
+                      setEForm(p => ({ ...p, search: val, studentId: null }));
+                      searchStudentsHandler(val);
+                    }}
                   />
+                  {eForm.search && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEForm(p => ({
+                          ...p,
+                          search: '',
+                          studentId: null,
+                          student_name: '',
+                          student_phone: '',
+                          email: '',
+                          address: '',
+                          date_of_birth: '',
+                          guardian_name: '',
+                          guardian_phone: '',
+                          id_card_url: '',
+                          id_card_key: '',
+                        }));
+                        setStudentSuggestions([]);
+                        setIdCardPreview(null);
+                      }}
+                      style={{
+                        position: 'absolute',
+                        left: 10,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'transparent',
+                        border: 'none',
+                        cursor: 'pointer',
+                        color: 'var(--ink-light)',
+                        padding: 2,
+                        display: 'flex',
+                        alignItems: 'center',
+                      }}
+                      title="مسح البحث"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
                 </div>
+
                 {studentSuggestions.length > 0 && (
-                  <div style={{ position: 'absolute', zIndex: 10, top: '100%', right: 0, left: 0, background: '#fff', border: '1px solid var(--border)', borderRadius: 8, boxShadow: 'var(--shadow-md)', overflow: 'hidden' }}>
-                    {studentSuggestions.map(s => (
-                      <div key={s.id} onClick={() => pickStudent(s)}
-                        style={{ padding: '0.65rem 1rem', cursor: 'pointer', borderBottom: '1px solid var(--border)', fontSize: '0.85rem', transition: 'background 0.1s' }}
-                        onMouseEnter={e => e.currentTarget.style.background = 'var(--cream)'}
-                        onMouseLeave={e => e.currentTarget.style.background = '#fff'}>
-                        <strong>{s.full_name}</strong> <span style={{ color: 'var(--ink-muted)', fontSize: '0.78rem', direction: 'ltr' }}>{s.phone}</span>
-                        {eForm.studentId === s.id && <UserCheck size={14} style={{ float: 'left', color: '#16a34a', marginTop: 2 }} />}
-                      </div>
-                    ))}
+                  <div style={{
+                    position: 'absolute',
+                    zIndex: 20,
+                    top: '100%',
+                    right: 0,
+                    left: 0,
+                    marginTop: 4,
+                    background: '#fff',
+                    border: '1px solid var(--border)',
+                    borderRadius: 8,
+                    boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)',
+                    maxHeight: 220,
+                    overflowY: 'auto'
+                  }}>
+                    {studentSuggestions.map(s => {
+                      const name = s.student_name || s.full_name || '';
+                      return (
+                        <div
+                          key={s.id}
+                          onClick={() => pickStudent(s)}
+                          style={{
+                            padding: '0.65rem 1rem',
+                            cursor: 'pointer',
+                            borderBottom: '1px solid #f1f5f9',
+                            fontSize: '0.85rem',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            transition: 'background 0.15s'
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = 'var(--cream)'}
+                          onMouseLeave={e => e.currentTarget.style.background = '#fff'}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <strong style={{ color: 'var(--navy)' }}>{name}</strong>
+                            {s.student_code && (
+                              <span style={{
+                                background: 'var(--navy)',
+                                color: '#fff',
+                                fontSize: '0.7rem',
+                                padding: '1px 6px',
+                                borderRadius: 4,
+                                fontWeight: 700,
+                                fontFamily: 'monospace'
+                              }}>
+                                {s.student_code}
+                              </span>
+                            )}
+                            {s.phone && (
+                              <span style={{ color: 'var(--ink-muted)', fontSize: '0.78rem', direction: 'ltr' }}>
+                                {s.phone}
+                              </span>
+                            )}
+                          </div>
+                          {eForm.studentId === s.id && (
+                            <UserCheck size={16} style={{ color: '#16a34a', flexShrink: 0 }} />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
 
               {eForm.studentId && (
-                <div style={{ background: 'rgba(22,163,74,0.07)', border: '1px solid rgba(22,163,74,0.2)', borderRadius: 8, padding: '0.5rem 0.85rem', fontSize: '0.82rem', color: '#16a34a', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Check size={14} /> {tr.enrollingFromRecordNotice}
+                <div style={{
+                  background: 'rgba(22,163,74,0.08)',
+                  border: '1px solid rgba(22,163,74,0.25)',
+                  borderRadius: 8,
+                  padding: '0.6rem 0.9rem',
+                  fontSize: '0.82rem',
+                  color: '#15803d',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Check size={16} />
+                    <span>{tr.enrollingFromRecordNotice}</span>
+                    <strong style={{ color: 'var(--navy)', marginInlineStart: 4 }}>({eForm.student_name})</strong>
+                  </div>
+                  <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 600 }}>
+                    كود الطالب: {eForm.student_code || 'مسجل'}
+                  </span>
                 </div>
               )}
 
@@ -4143,52 +4318,63 @@ export default function CourseGroupDetail() {
 
       {/* ── PRINTABLE OFFICIAL RECEIPT MODAL ── */}
       {selectedReceipt && (
-        <div className="no-print-bg" style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,19,38,0.5)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }}>
-          <div className="printable-receipt-container" style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 540, padding: '2rem', boxShadow: 'var(--shadow-md)', border: '2px solid var(--navy)', fontFamily: "'Cairo','Segoe UI',sans-serif", color: 'var(--ink)', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
+        <div className="no-print-bg" style={{
+          position: 'fixed', inset: 0, zIndex: 1100,
+          background: 'rgba(0,19,38,0.55)', backdropFilter: 'blur(4px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          padding: '1rem'
+        }}>
+          <div className="printable-receipt-container" style={{
+            background: '#fff', borderRadius: 16, width: '100%', maxWidth: 520,
+            padding: '1.5rem 1.65rem', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
+            border: '2px solid var(--navy)', fontFamily: "'Cairo','Segoe UI',sans-serif",
+            color: 'var(--ink)', direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left',
+            maxHeight: '90vh', overflowY: 'auto'
+          }}>
 
             {/* Header */}
-            <div style={{ textAlign: 'center', borderBottom: '2px solid var(--gold)', paddingBottom: '1.25rem', marginBottom: '1.25rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 4 }}>
-                <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--navy)', color: 'var(--gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '1.1rem' }}>H</div>
-                <h2 style={{ margin: 0, color: 'var(--navy)', fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 800 }}>{language === 'ar' ? tr.receiptInstituteName : tr.receiptInstituteSub}</h2>
+            <div style={{ textAlign: 'center', borderBottom: '2px solid var(--gold)', paddingBottom: '0.85rem', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 2 }}>
+                <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--navy)', color: 'var(--gold)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '1rem' }}>H</div>
+                <h2 style={{ margin: 0, color: 'var(--navy)', fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 800 }}>{language === 'ar' ? tr.receiptInstituteName : tr.receiptInstituteSub}</h2>
               </div>
-              <p style={{ margin: '0', color: 'var(--gold)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.1em' }}>HARRINGTON HOUSE LANGUAGE INSTITUTE</p>
+              <p style={{ margin: '0', color: 'var(--gold)', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.1em' }}>HARRINGTON HOUSE LANGUAGE INSTITUTE</p>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', background: 'var(--cream)', padding: '0.5rem 1rem', borderRadius: 8, fontSize: '0.82rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.75rem', background: 'var(--cream)', padding: '0.4rem 0.85rem', borderRadius: 8, fontSize: '0.8rem' }}>
                 <span style={{ fontWeight: 800, color: 'var(--navy)' }}>{tr.receiptOfficialTitle} <span style={{ color: 'var(--gold)', fontFamily: 'monospace' }}>{selectedReceipt.receipt_number}</span></span>
-                <span style={{ color: 'var(--ink-muted)' }}>{tr.receiptDateLabel} {new Date(selectedReceipt.created_at || Date.now()).toLocaleDateString(dateLocale)}</span>
+                <span style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>{tr.receiptDateLabel} {new Date(selectedReceipt.created_at || Date.now()).toLocaleDateString(dateLocale)}</span>
               </div>
             </div>
 
             {/* Receipt Content Body */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', fontSize: '0.88rem', marginBottom: '1.5rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed var(--border)', paddingBottom: 6 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', fontSize: '0.85rem', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed var(--border)', paddingBottom: 4 }}>
                 <span style={{ color: 'var(--ink-muted)' }}>{tr.receiptReceivedFrom}</span>
-                <strong style={{ color: 'var(--navy)', fontSize: '0.95rem' }}>{selectedReceipt.student_name}</strong>
+                <strong style={{ color: 'var(--navy)', fontSize: '0.9rem' }}>{selectedReceipt.student_name}</strong>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed var(--border)', paddingBottom: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed var(--border)', paddingBottom: 4 }}>
                 <span style={{ color: 'var(--ink-muted)' }}>{tr.receiptPhone}</span>
                 <strong style={{ direction: 'ltr' }}>{selectedReceipt.student_phone || '—'}</strong>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed var(--border)', paddingBottom: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed var(--border)', paddingBottom: 4 }}>
                 <span style={{ color: 'var(--ink-muted)' }}>{tr.receiptForCourse}</span>
                 <strong>{selectedReceipt.course_name}</strong>
               </div>
 
-              <div style={{ background: 'var(--cream)', padding: '0.85rem', borderRadius: 10, border: '1px solid var(--border)', marginTop: 4 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+              <div style={{ background: 'var(--cream)', padding: '0.75rem 0.85rem', borderRadius: 9, border: '1px solid var(--border)', marginTop: 2 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                   <span style={{ color: 'var(--ink-muted)' }}>{tr.receiptTotalCourseFee}</span>
                   <span style={{ fontWeight: 700 }}>{parseFloat(selectedReceipt.total_fee || selectedReceipt.amount_paid).toLocaleString()} د.ج</span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                   <span style={{ color: 'var(--ink-muted)' }}>{tr.receiptCurrentPaid}</span>
-                  <strong style={{ color: '#16a34a', fontSize: '1.05rem' }}>{parseFloat(selectedReceipt.amount_paid).toLocaleString()} د.ج</strong>
+                  <strong style={{ color: '#16a34a', fontSize: '1rem' }}>{parseFloat(selectedReceipt.amount_paid).toLocaleString()} د.ج</strong>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: 6 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: 5 }}>
                   <span style={{ color: 'var(--ink-muted)' }}>{tr.receiptRemaining}</span>
                   <strong style={{ color: parseFloat(selectedReceipt.remaining_balance) > 0 ? '#ef4444' : '#16a34a' }}>
                     {parseFloat(selectedReceipt.remaining_balance) > 0 ? `${parseFloat(selectedReceipt.remaining_balance).toLocaleString()} ${group?.currency || (language === 'ar' ? 'د.ج' : 'DZD')}` : tr.receiptPaidInFull}
@@ -4196,43 +4382,135 @@ export default function CourseGroupDetail() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: 4 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 2 }}>
                 <span>{tr.receiptPaymentMethod} <strong>{selectedReceipt.payment_method === 'cash' ? tr.payMethodCash : selectedReceipt.payment_method === 'bank_transfer' ? tr.payMethodTransfer : selectedReceipt.payment_method}</strong></span>
                 <span>{tr.receiptReceiver} <strong>{selectedReceipt.received_by || 'Harrington House'}</strong></span>
               </div>
             </div>
 
-            {/* Official Stamps and Signatures (Printed document ONLY - Hidden on screen interface) */}
-            <div className="print-only" style={{ gridTemplateColumns: '1fr 1fr', gap: '1rem', borderTop: '1px solid var(--border)', paddingTop: '1.25rem', marginTop: '1rem', textAlign: 'center', fontSize: '0.78rem' }}>
-              <div>
-                <span style={{ display: 'block', color: 'var(--ink-muted)', fontWeight: 700, marginBottom: '2.5rem' }}>{tr.receiptReceiverSig}</span>
-                <span style={{ borderTop: '1px dotted var(--ink-light)', paddingTop: 4, width: '80%', margin: '0 auto', display: 'block' }}>{selectedReceipt.received_by || 'إدارة المعهد'}</span>
-              </div>
-
-              <div>
-                <span style={{ display: 'block', color: 'var(--ink-muted)', fontWeight: 700, marginBottom: '0.5rem' }}>{tr.receiptInstituteSeal}</span>
-                <div style={{ width: 70, height: 70, border: '2px dashed var(--gold)', borderRadius: '50%', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold)', fontWeight: 800, fontSize: '0.65rem', transform: 'rotate(-10deg)' }}>
-                  HARRINGTON<br />SEAL
+            {/* Student Portal Credentials Section (If account is provisioned) */}
+            {selectedReceipt.student_code && (
+              <div style={{
+                background: '#f8fafc',
+                border: '1.5px solid #cbd5e1',
+                borderRadius: 9,
+                padding: '0.75rem 0.95rem',
+                marginBottom: '1rem',
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Key size={13} color="var(--gold)" />
+                    {language === 'ar' ? 'بيانات حساب الدخول للمنظومة التعليمية' : 'Student Portal Login Credentials'}
+                  </span>
+                  <span style={{ fontSize: '0.65rem', fontWeight: 800, background: 'var(--navy)', color: 'var(--gold)', padding: '2px 7px', borderRadius: 4 }}>
+                    حساب مفعل ✓
+                  </span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0', borderBottom: '1px dashed #e2e8f0', fontSize: '0.8rem' }}>
+                  <span style={{ color: '#64748b', fontWeight: 600 }}>{language === 'ar' ? 'رمز الطالب (اسم المستخدم):' : 'Student Code (Username):'}</span>
+                  <span style={{ background: 'var(--navy)', color: '#fff', padding: '2px 8px', borderRadius: 4, fontFamily: 'monospace', fontWeight: 800, fontSize: '0.85rem' }}>
+                    {selectedReceipt.student_code}
+                  </span>
+                </div>
+                {selectedReceipt.password && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0', borderBottom: '1px dashed #e2e8f0', fontSize: '0.8rem' }}>
+                    <span style={{ color: '#64748b', fontWeight: 600 }}>{language === 'ar' ? 'كلمة المرور المؤقتة:' : 'Password:'}</span>
+                    <span style={{ background: '#fffbeb', border: '1px solid #c4952a', color: '#b45309', padding: '2px 8px', borderRadius: 4, fontFamily: 'monospace', fontWeight: 800, fontSize: '0.85rem' }}>
+                      {selectedReceipt.password}
+                    </span>
+                  </div>
+                )}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0', fontSize: '0.75rem' }}>
+                  <span style={{ color: '#64748b', fontWeight: 600 }}>{language === 'ar' ? 'رابط المنصة التعليمية:' : 'Portal Login URL:'}</span>
+                  <span style={{ color: '#0284c7', fontFamily: 'monospace', direction: 'ltr', fontWeight: 700 }}>
+                    {selectedReceipt.portal_url || window.location.origin + '/portal/login'}
+                  </span>
+                </div>
+                <div style={{ marginTop: 5, fontSize: '0.7rem', color: '#713f12', background: '#fef9c3', border: '1px solid #facc15', borderRadius: 6, padding: '4px 7px', lineHeight: 1.4 }}>
+                  {language === 'ar'
+                    ? '💡 يستخدم الطالب هذا الرمز وكلمة المرور لحضور الحصص الافتراضية، تحميل مذكرات الدروس، والتواصل مع الأستاذ.'
+                    : '💡 The student uses these credentials to access virtual classes, course files, and communicate with instructors.'}
                 </div>
               </div>
-            </div>
+            )}
 
-            {/* Print Action Buttons (Hidden when printing) */}
-            <div className="no-print" style={{ display: 'flex', gap: 10, justifyContent: 'center', borderTop: '1px solid var(--border)', paddingTop: '1.25rem', marginTop: '1.5rem' }}>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.7rem 1.75rem', background: 'var(--gold)', color: '#fff', border: 'none', borderRadius: 9, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem' }}
-              >
-                <Printer size={16} /> {tr.receiptPrintBtn}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedReceipt(null)}
-                style={{ padding: '0.7rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem' }}
-              >
-                إغلاق
-              </button>
+            {/* Print & Share Action Buttons (Hidden when printing) */}
+            <div className="no-print" style={{ display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--border)', paddingTop: '1.25rem', marginTop: '1rem' }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => printReceiptIframe(selectedReceipt, language)}
+                  style={{
+                    flex: 1, minWidth: 160, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                    padding: '0.75rem 1.25rem', background: 'var(--gold)', color: '#fff', border: 'none',
+                    borderRadius: 9, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.88rem',
+                    boxShadow: '0 2px 6px rgba(196,149,42,0.3)'
+                  }}
+                >
+                  <Printer size={16} /> {tr.receiptPrintBtn}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const msg = getStudentReceiptWhatsAppMessage({
+                      receipt: selectedReceipt,
+                      credentials: {
+                        studentName: selectedReceipt.student_name,
+                        studentCode: selectedReceipt.student_code,
+                        password: selectedReceipt.password,
+                      }
+                    });
+                    navigator.clipboard.writeText(msg);
+                    setCopiedWhatsAppReceipt(true);
+                    setTimeout(() => setCopiedWhatsAppReceipt(false), 3000);
+                  }}
+                  style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                    padding: '0.75rem 1.25rem', background: '#25D366', color: '#fff', border: 'none',
+                    borderRadius: 9, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem'
+                  }}
+                  title="نسخ وصل القبض مع بيانات الدخول للواتساب"
+                >
+                  {copiedWhatsAppReceipt ? <CheckCircle2 size={16} /> : <MessageCircle size={16} />}
+                  <span>{copiedWhatsAppReceipt ? (language === 'ar' ? 'تم النسخ ✓' : 'Copied ✓') : (language === 'ar' ? 'نسخ للواتساب' : 'Copy WhatsApp')}</span>
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8 }}>
+                {selectedReceipt.student_code && (
+                  <button
+                    type="button"
+                    onClick={() => printStudentAccessSlip({
+                      studentName: selectedReceipt.student_name,
+                      studentCode: selectedReceipt.student_code,
+                      loginEmail: selectedReceipt.login_email,
+                      password: selectedReceipt.password,
+                      courseName: selectedReceipt.course_name,
+                      phone: selectedReceipt.student_phone,
+                    })}
+                    style={{
+                      flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                      padding: '0.6rem 1rem', background: 'rgba(0,33,71,0.06)', border: '1px solid rgba(0,33,71,0.2)',
+                      borderRadius: 9, color: 'var(--navy)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.8rem'
+                    }}
+                  >
+                    <Key size={14} /> {language === 'ar' ? 'طباعة بطاقة الدخول فقط' : 'Print Access Slip Only'}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedReceipt(null)}
+                  style={{
+                    flex: selectedReceipt.student_code ? '0 0 auto' : '1',
+                    padding: '0.6rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)',
+                    borderRadius: 9, color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem'
+                  }}
+                >
+                  {language === 'ar' ? 'إغلاق' : 'Close'}
+                </button>
+              </div>
             </div>
 
           </div>

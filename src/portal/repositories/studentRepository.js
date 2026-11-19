@@ -174,25 +174,36 @@ export async function deleteStudent(id) {
   if (error) throw error;
 }
 
-/** Search students by name or phone (autocomplete) */
+/** Search students by name, phone or student_code (autocomplete) */
 export async function searchStudents(query) {
+  if (!query || !query.trim()) return [];
+  const q = query.trim();
   const { data, error } = await portalClient.database
     .from('academy_students')
-    .select('id, full_name, phone, email, address, guardian_name, guardian_phone, date_of_birth, id_card_url, id_card_key')
-    .or(`full_name.ilike.%${query}%,phone.ilike.%${query}%`)
-    .limit(6);
-  if (error) throw error;
+    .select('id, student_name, student_code, phone, email, address, guardian_name, guardian_phone, date_of_birth, id_card_url, id_card_key')
+    .or(`student_name.ilike.%${q}%,phone.ilike.%${q}%,student_code.ilike.%${q}%`)
+    .limit(8);
+  if (error) {
+    console.error('searchStudents error:', error);
+    return [];
+  }
   return data || [];
 }
 
 /** Find a student by phone number (returns null if not found) */
 export async function findStudentByPhone(phone) {
+  if (!phone || !phone.trim()) return null;
+  const cleanPhone = phone.trim();
   const { data, error } = await portalClient.database
     .from('academy_students')
-    .select('id, date_of_birth')
-    .eq('phone', phone)
+    .select('id, student_name, student_code, phone, date_of_birth')
+    .eq('phone', cleanPhone)
+    .limit(1)
     .maybeSingle();
-  if (error) throw error;
+  if (error) {
+    console.warn('findStudentByPhone error:', error);
+    return null;
+  }
   return data || null;
 }
 
@@ -239,15 +250,45 @@ export async function fetchPlacementExamsPaged({ page = 0, pageSize = 25, filter
   return { data: data || [], count: count || 0 };
 }
 
+/** Fetch the next student code preview (e.g. STU-1013) */
+export async function fetchNextStudentCodePreview() {
+  try {
+    const { data, error } = await portalClient.database.rpc('get_next_student_code_preview');
+    if (!error && data) return data;
+  } catch (_) {}
+
+  // Fallback: query highest student_code from academy_students
+  try {
+    const { data } = await portalClient.database
+      .from('academy_students')
+      .select('student_code')
+      .order('created_at', { ascending: false })
+      .limit(10);
+
+    const codes = (data || []).map(s => s.student_code).filter(Boolean);
+    const nums = codes
+      .map(c => parseInt(String(c).replace(/\D/g, ''), 10))
+      .filter(n => !isNaN(n));
+    if (nums.length > 0) {
+      const max = Math.max(...nums);
+      return `STU-${max + 1}`;
+    }
+  } catch (_) {}
+
+  return 'STU-1013';
+}
+
 /** Provision or update student portal account via RPC */
-export async function adminSetStudentAccount({ studentId, password, customCode }) {
+export async function adminSetStudentAccount({ studentId, password, customCode, loginEmail }) {
   const { data, error } = await portalClient.database.rpc('admin_set_student_account', {
     p_student_id: studentId,
     p_password: password,
     p_custom_code: customCode || null,
+    p_login_email: loginEmail || null,
   });
 
   if (error) throw error;
   return data;
 }
+
 

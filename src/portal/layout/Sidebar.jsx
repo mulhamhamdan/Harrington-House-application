@@ -9,17 +9,17 @@ import {
 } from 'lucide-react';
 
 const NAV_ITEMS = [
-  { to: '/portal/dashboard', icon: LayoutDashboard, key: 'dashboard', label: 'لوحة التحكم', labelEn: 'Dashboard', labelFr: 'Tableau de bord', roles: ['admin', 'academic_director', 'teacher', 'receptionist', 'accountant'] },
-  { to: '/portal/attendance', icon: ClipboardCheck, key: 'attendance', label: 'تحضير الحضور والغياب', labelEn: 'Attendance', labelFr: 'Présences', roles: ['admin', 'academic_director', 'teacher', 'receptionist'] },
-  { to: '/portal/students', icon: Users, key: 'students', label: 'إدارة الطلاب', labelEn: 'Students', labelFr: 'Gestion des étudiants', roles: ['admin', 'academic_director', 'receptionist'] },
-  { to: '/portal/placement', icon: ClipboardList, key: 'placement', label: 'اختبارات القبول', labelEn: 'Placement Exams', labelFr: 'Tests de niveau', roles: ['admin', 'academic_director', 'receptionist'] },
-  { to: '/portal/courses', icon: BookMarked, key: 'courses', label: 'كورساتي ومجموعاتي', labelEn: 'My Courses & Groups', labelFr: 'Mes Cours & Groupes', roles: ['admin', 'academic_director', 'receptionist', 'teacher'] },
-  { to: '/portal/evaluations', icon: Award, key: 'evaluations', label: 'متابعة وتقييمات الطلاب', labelEn: 'Student Evaluations', labelFr: 'Évaluations des étudiants', roles: ['admin', 'academic_director', 'teacher'] },
-  { to: '/portal/teachers', icon: GraduationCap, key: 'teachers', label: 'إدارة المعلمين', labelEn: 'Teachers', labelFr: 'Enseignants', roles: ['admin', 'academic_director'] },
-  { to: '/portal/finance', icon: DollarSign, key: 'finance', label: 'إدارة الماليات', labelEn: 'Finance', labelFr: 'Finances', roles: ['admin', 'accountant'] },
-  { to: '/portal/scheduling', icon: Calendar, key: 'scheduling', label: 'الجدول والحصص', labelEn: 'Scheduling', labelFr: 'Planning', roles: ['admin', 'academic_director', 'teacher', 'receptionist'] },
-  { to: '/portal/virtual-rooms', icon: BookOpen, key: 'virtual_rooms', label: 'الغرف الافتراضية', labelEn: 'Virtual Rooms', labelFr: 'Salles virtuelles', roles: ['admin', 'academic_director', 'teacher', 'student', 'receptionist'] },
-  { to: '/portal/users', icon: Shield, key: 'users', label: 'المستخدمون والصلاحيات', labelEn: 'Users & Roles', labelFr: 'Utilisateurs & Rôles', roles: ['admin'] },
+  { to: '/portal/dashboard',    icon: LayoutDashboard, key: 'dashboard',    label: 'لوحة التحكم',                labelEn: 'Dashboard',           labelFr: 'Tableau de bord',              roles: ['admin', 'academic_director', 'teacher', 'receptionist', 'accountant'] },
+  { to: '/portal/attendance',   icon: ClipboardCheck,  key: 'attendance',   label: 'تحضير الحضور والغياب',      labelEn: 'Attendance',          labelFr: 'Présences',                    roles: ['admin', 'academic_director', 'teacher', 'receptionist'] },
+  { to: '/portal/courses',      icon: BookMarked,      key: 'courses',      label: 'كورساتي ومجموعاتي',         labelEn: 'My Courses & Groups', labelFr: 'Mes Cours & Groupes',          roles: ['admin', 'academic_director', 'receptionist', 'teacher'] },
+  { to: '/portal/virtual-rooms',icon: BookOpen,        key: 'virtual_rooms',label: 'الغرف الافتراضية',          labelEn: 'Virtual Rooms',       labelFr: 'Salles virtuelles',            roles: ['admin', 'academic_director', 'teacher', 'student', 'receptionist'] },
+  { to: '/portal/evaluations',  icon: Award,           key: 'evaluations',  label: 'متابعة وتقييمات الطلاب',   labelEn: 'Student Evaluations', labelFr: 'Évaluations des étudiants',   roles: ['admin', 'academic_director', 'teacher'] },
+  { to: '/portal/students',     icon: Users,           key: 'students',     label: 'إدارة الطلاب',              labelEn: 'Students',            labelFr: 'Gestion des étudiants',        roles: ['admin', 'academic_director', 'receptionist'] },
+  { to: '/portal/scheduling',   icon: Calendar,        key: 'scheduling',   label: 'الجدول والحصص',             labelEn: 'Scheduling',          labelFr: 'Planning',                     roles: ['admin', 'academic_director', 'teacher', 'receptionist'] },
+  { to: '/portal/finance',      icon: DollarSign,      key: 'finance',      label: 'إدارة الماليات',            labelEn: 'Finance',             labelFr: 'Finances',                     roles: ['admin', 'accountant'] },
+  { to: '/portal/placement',    icon: ClipboardList,   key: 'placement',    label: 'اختبارات القبول',           labelEn: 'Placement Exams',     labelFr: 'Tests de niveau',              roles: ['admin', 'academic_director', 'receptionist'] },
+  { to: '/portal/teachers',     icon: GraduationCap,   key: 'teachers',     label: 'إدارة المعلمين',            labelEn: 'Teachers',            labelFr: 'Enseignants',                  roles: ['admin', 'academic_director'] },
+  { to: '/portal/users',        icon: Shield,          key: 'users',        label: 'المستخدمون والصلاحيات',    labelEn: 'Users & Roles',       labelFr: 'Utilisateurs & Rôles',         roles: ['admin'] },
 ];
 
 export default function Sidebar() {
