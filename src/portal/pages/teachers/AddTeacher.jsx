@@ -483,7 +483,10 @@ export default function AddTeacher() {
                       ...INPUT_STYLE,
                       direction: 'ltr',
                       fontFamily: 'monospace',
-                      fontWeight: 700
+                      fontWeight: 700,
+                      letterSpacing: '0.5px',
+                      paddingLeft: isRtl ? '2.5rem' : '1rem',
+                      paddingRight: isRtl ? '1rem' : '2.5rem'
                     }}
                   />
                   <button
