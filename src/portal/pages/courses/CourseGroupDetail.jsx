@@ -3649,6 +3649,7 @@ export default function CourseGroupDetail() {
                     <Mail size={13} style={{ position: 'absolute', right: 9, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-light)' }} />
                     <input
                       type="email"
+                      autoComplete="off"
                       style={{ ...IS, paddingRight: '2rem', direction: 'ltr' }}
                       placeholder="example@email.com"
                       value={eForm.email}

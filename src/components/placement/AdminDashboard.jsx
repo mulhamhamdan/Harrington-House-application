@@ -4,12 +4,10 @@ import {
   Printer, CheckCircle, Clock, Power, RefreshCw, Layers, FileText, 
   Plus, Edit3, Trash2, X, AlertCircle, Sparkles, BookOpen, Check, Lock
 } from 'lucide-react';
-import { createClient } from '@insforge/sdk';
+import { createClient } from '../../lib/supabaseClient.js';
 import LiveSessionMonitor from './LiveSessionMonitor';
 
-const insforgeUrl = import.meta.env.VITE_INSFORGE_URL || 'https://67zrw32e.eu-central.insforge.app';
-const insforgeKey = import.meta.env.VITE_INSFORGE_API_KEY || 'ik_32eb4cc6e9e9870471e8a0f655468b7f';
-const insforgeClient = createClient({ baseUrl: insforgeUrl, anonKey: insforgeKey });
+const insforgeClient = createClient();
 
 export default function AdminDashboard({ 
   staffUser, 

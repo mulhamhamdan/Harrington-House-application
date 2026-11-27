@@ -216,22 +216,9 @@ export default function AccountSettings() {
     }
     setSavingPw(true);
     try {
-      const stagingUrl = import.meta.env.VITE_STAGING_INSFORGE_URL || 'https://67zrw32e-hmi.eu-central.insforge.app';
-      const stagingAnonKey = import.meta.env.VITE_STAGING_INSFORGE_ANON_KEY || 'anon_1a7f949914326628a41cd51c80266e9611ed53ab897a45da9e74c325040af746';
-      const sessionData = await portalClient.auth.getCurrentUser();
-      const accessToken = sessionData?.data?.accessToken || stagingAnonKey;
+      const { error } = await portalClient.auth.updateUser({ password: pwForm.newPassword });
 
-      const res = await fetch(`${stagingUrl}/api/auth/me/password`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': stagingAnonKey,
-          'Authorization': `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({ password: pwForm.newPassword }),
-      });
-
-      if (res.ok) {
+      if (!error) {
         showToast(tr.toastPasswordChanged, 'success');
         setPwForm({ newPassword: '', confirmPassword: '' });
       } else {

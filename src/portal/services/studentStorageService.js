@@ -55,8 +55,8 @@ export async function uploadStudentIdCard(file, identifier = 'student') {
     }
 
     // If data.url is missing for any reason, construct public object URL
-    const baseUrl = import.meta.env.VITE_STAGING_INSFORGE_URL || 'https://67zrw32e-hmi.eu-central.insforge.app';
-    const constructedUrl = `${baseUrl}/api/storage/buckets/student-documents/objects/${encodeURIComponent(fileKey)}`;
+    const baseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://xwnaufaoxjfbgdxaleok.supabase.co';
+    const constructedUrl = `${baseUrl}/storage/v1/object/public/student-documents/${encodeURIComponent(fileKey)}`;
     return { url: constructedUrl, key: fileKey, isBase64: false };
   } catch (err) {
     console.warn('Exception during ID card upload, using Base64 fallback:', err);

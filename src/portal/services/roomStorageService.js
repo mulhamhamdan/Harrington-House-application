@@ -60,8 +60,8 @@ export async function uploadRoomMaterial(file, roomId = 'general') {
       return { url: data.url, key: data.key || fileKey, isBase64: false, fileName: file.name, fileType };
     }
 
-    const baseUrl = import.meta.env.VITE_STAGING_INSFORGE_URL || 'https://67zrw32e-hmi.eu-central.insforge.app';
-    const constructedUrl = `${baseUrl}/api/storage/buckets/room-materials/objects/${encodeURIComponent(fileKey)}`;
+    const baseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://xwnaufaoxjfbgdxaleok.supabase.co';
+    const constructedUrl = `${baseUrl}/storage/v1/object/public/room-materials/${encodeURIComponent(fileKey)}`;
     return { url: constructedUrl, key: fileKey, isBase64: false, fileName: file.name, fileType };
   } catch (err) {
     console.warn('Room material upload exception, using Base64 fallback:', err);

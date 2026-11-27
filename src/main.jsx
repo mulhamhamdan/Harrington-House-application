@@ -4,7 +4,12 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import App from './App.jsx';
 import PortalApp from './portal/PortalApp.jsx';
 import VerifyTeacherCertificate from './portal/pages/teachers/VerifyTeacherCertificate.jsx';
+import { wakeUpSupabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './lib/supabaseClient.js';
 import './index.css';
+
+// Silently warm up the Supabase project on first load so it isn't cold when
+// the user first tries to log in or enroll a student.
+wakeUpSupabase(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 /**
  * Root routing:

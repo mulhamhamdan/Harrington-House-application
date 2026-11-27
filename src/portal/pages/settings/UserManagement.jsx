@@ -380,39 +380,23 @@ export default function UserManagement() {
     setSubmitting(true);
     try {
       const cleanEmail = form.email.toLowerCase().trim();
-      const stagingUrl = import.meta.env.VITE_STAGING_INSFORGE_URL || 'https://67zrw32e-hmi.eu-central.insforge.app';
-      const stagingAnonKey = import.meta.env.VITE_STAGING_INSFORGE_ANON_KEY || 'anon_1a7f949914326628a41cd51c80266e9611ed53ab897a45da9e74c325040af746';
 
-      // 1. Create auth user in InsForge backend via direct fetch
-      // This creates the auth credential without replacing the current admin's localStorage session!
+      // 1. Create auth user in Supabase backend via admin RPC
       let authUserId = null;
       try {
-        const authRes = await fetch(`${stagingUrl}/api/auth/users`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': stagingAnonKey,
-            'Authorization': `Bearer ${stagingAnonKey}`
-          },
-          body: JSON.stringify({
-            email: cleanEmail,
-            password: form.password,
-            name: form.full_name.trim()
-          })
+        const { data: authRpcRes, error: rpcErr } = await portalClient.database.rpc('admin_create_auth_user', {
+          p_email: cleanEmail,
+          p_password: form.password,
+          p_name: form.full_name.trim()
         });
 
-        const authData = await authRes.json();
-        if (authRes.ok && (authData.data?.user?.id || authData.user?.id || authData.id)) {
-          authUserId = authData.data?.user?.id || authData.user?.id || authData.id;
-        } else if (authData.message?.includes('already exists') || authData.error?.includes('already')) {
-          // If auth user already exists in auth.users, query their actual UUID
-          authUserId = await getAuthUserIdByEmail(cleanEmail);
+        if (!rpcErr && authRpcRes?.user_id) {
+          authUserId = authRpcRes.user_id;
         } else {
-          throw new Error(authData.message || authData.error || 'فشل إنشاء حساب المصادقة');
+          authUserId = await getAuthUserIdByEmail(cleanEmail);
         }
       } catch (authErr) {
         console.warn('Auth creation note:', authErr.message);
-        // Fallback: try querying actual auth user UUID
         try {
           const rpcId = await getAuthUserIdByEmail(cleanEmail);
           if (rpcId) authUserId = rpcId;

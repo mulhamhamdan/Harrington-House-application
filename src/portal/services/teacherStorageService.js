@@ -58,8 +58,8 @@ export async function uploadTeacherDocument(file, docType = 'id_card', identifie
     }
 
     // Construct public object URL if data.url is omitted
-    const baseUrl = import.meta.env.VITE_STAGING_INSFORGE_URL || 'https://67zrw32e-hmi.eu-central.insforge.app';
-    const constructedUrl = `${baseUrl}/api/storage/buckets/teacher-documents/objects/${encodeURIComponent(fileKey)}`;
+    const baseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://xwnaufaoxjfbgdxaleok.supabase.co';
+    const constructedUrl = `${baseUrl}/storage/v1/object/public/teacher-documents/${encodeURIComponent(fileKey)}`;
     return { url: constructedUrl, key: fileKey, isBase64: false };
   } catch (err) {
     console.warn('Teacher storage upload exception, using Base64 fallback:', err);
