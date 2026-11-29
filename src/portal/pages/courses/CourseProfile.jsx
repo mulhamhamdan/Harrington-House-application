@@ -7,6 +7,7 @@ import {
   Edit2, BookMarked, X, Check, AlertCircle, Layers
 } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
+import ClassroomSelector from '../../components/courses/ClassroomSelector';
 import {
   fetchCourseWithDetails,
   fetchCourseGroupsByCourse,
@@ -491,6 +492,69 @@ export default function CourseProfile() {
       alert('لا يمكن حفظ المجموعة لوجود تعارض في جدول المعلم أو القاعة المختارة! يرجى مراجعة الأوقات.');
       return;
     }
+
+    // ── Validate required group fields ────────────────────────────────
+    if (!groupForm.teacher_id) {
+      alert(
+        language === 'en' ? 'Please select a teacher for the group.' :
+          language === 'fr' ? 'Veuillez sélectionner un enseignant pour le groupe.' :
+            'يرجى اختيار المعلم قبل حفظ المجموعة.'
+      );
+      return;
+    }
+    if (!groupForm.start_date) {
+      alert(
+        language === 'en' ? 'Please set a start date for the group.' :
+          language === 'fr' ? 'Veuillez définir une date de début pour le groupe.' :
+            'يرجى تحديد تاريخ بداية المجموعة.'
+      );
+      return;
+    }
+    const hasSlots = Array.isArray(groupForm.schedule_slots) && groupForm.schedule_slots.length > 0;
+    const hasDaysAndTime = Array.isArray(groupForm.days_of_week) && groupForm.days_of_week.length > 0 && groupForm.session_time;
+    if (!hasSlots && !hasDaysAndTime) {
+      alert(
+        language === 'en' ? 'Please set at least one session day and time for the group.' :
+          language === 'fr' ? 'Veuillez définir au moins un jour et une heure de session pour le groupe.' :
+            'يرجى تحديد يوم ووقت الحصة للمجموعة.'
+      );
+      return;
+    }
+    // ─────────────────────────────────────────────────────────────────
+
+    // ── Validate group pricing before saving ─────────────────────────
+    if (groupForm.pricing_mode === 'standard') {
+      const price = parseFloat(groupForm.price);
+      if (!groupForm.price || isNaN(price) || price <= 0) {
+        alert(
+          language === 'en' ? 'Please enter a valid subscription price before saving the group.' :
+            language === 'fr' ? "Veuillez saisir un prix d'abonnement valide avant d'enregistrer le groupe." :
+              'يرجى تحديد سعر الاشتراك قبل حفظ المجموعة.'
+        );
+        return;
+      }
+    } else if (groupForm.pricing_mode === 'age_tiered') {
+      const adultPrice = parseFloat(groupForm.adult_price || groupForm.price);
+      const childPrice = parseFloat(groupForm.child_price);
+      if ((!groupForm.adult_price && !groupForm.price) || isNaN(adultPrice) || adultPrice <= 0) {
+        alert(
+          language === 'en' ? 'Please enter a valid adult price before saving the group.' :
+            language === 'fr' ? "Veuillez saisir un tarif adulte valide avant d'enregistrer le groupe." :
+              'يرجى تحديد سعر فئة الكبار قبل حفظ المجموعة.'
+        );
+        return;
+      }
+      if (!groupForm.child_price || isNaN(childPrice) || childPrice <= 0) {
+        alert(
+          language === 'en' ? 'Please enter a valid child price before saving the group.' :
+            language === 'fr' ? "Veuillez saisir un tarif enfant valide avant d'enregistrer le groupe." :
+              'يرجى تحديد سعر فئة الصغار قبل حفظ المجموعة.'
+        );
+        return;
+      }
+    }
+    // ────────────────────────────────────────────────────────────────
+
     setSavingGroup(true);
     try {
       const effectiveSlots = groupForm.schedule_slots || [];
@@ -831,18 +895,15 @@ export default function CourseProfile() {
               <div style={{ display: 'flex', gap: 12 }}>
                 <div style={{ flex: 1 }}>
                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.addGroupModal.location}</label>
-                  <input
-                    style={IS}
+                  <ClassroomSelector
                     value={groupForm.location}
-                    onChange={e => setGF('location', e.target.value)}
+                    onChange={(val) => setGF('location', val)}
+                    classrooms={classrooms}
+                    lang={language}
+                    isRtl={isRtl}
+                    inputStyle={IS}
                     placeholder={tr.addGroupModal.locationPlaceholder}
-                    list="course-profile-classrooms-list"
                   />
-                  <datalist id="course-profile-classrooms-list">
-                    {classrooms.map(c => (
-                      <option key={c.id} value={c.room_name} label={`${c.room_name} (${c.building_floor || ''} - ${c.capacity})`} />
-                    ))}
-                  </datalist>
                 </div>
                 <div style={{ flex: 1 }}>
                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.addGroupModal.totalSessions}</label>

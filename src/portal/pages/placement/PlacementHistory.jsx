@@ -8,6 +8,7 @@ import {
   createEnrollment,
   recordPaymentReceipt,
   updateGroupEnrolledCount,
+  checkDuplicateEnrollment,
 } from '../../repositories/studentRepository';
 import { fetchOpenGroupsForPlacement } from '../../repositories/courseRepository';
 import EmptyState from '../../components/EmptyState';
@@ -372,6 +373,22 @@ export default function PlacementHistory() {
           notes: `Placement exam enrollment (${selectedExam.certificate_code || '—'})`,
         });
         studentId = newStudent?.id;
+      }
+
+      // 1b. Duplicate enrollment guard
+      if (studentId) {
+        const duplicate = await checkDuplicateEnrollment(studentId, enrollTargetGroup.id);
+        if (duplicate) {
+          alert(
+            language === 'en'
+              ? `This student is already enrolled in this group (since ${new Date(duplicate.created_at).toLocaleDateString()}).`
+              : language === 'fr'
+                ? `Cet étudiant est déjà inscrit dans ce groupe (depuis le ${new Date(duplicate.created_at).toLocaleDateString()}).`
+                : `هذا الطالب مسجل مسبقاً في هذه المجموعة (منذ ${new Date(duplicate.created_at).toLocaleDateString('ar-DZ')}).`
+          );
+          setEnrolling(false);
+          return;
+        }
       }
 
       // 2. Insert course enrollment

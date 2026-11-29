@@ -21,7 +21,7 @@ const ARABIC_LATIN_MAP = {
  */
 export function slugifyStudentFirstName(fullName) {
   if (!fullName || typeof fullName !== 'string') return 'Student';
-  
+
   // Get first name token
   const firstToken = fullName.trim().split(/\s+/)[0] || '';
   if (!firstToken) return 'Student';
@@ -63,7 +63,7 @@ export function generateStudentSimplePassword(fullName, studentCodeOrId) {
   const firstName = slugifyStudentFirstName(fullName);
   const id = extractStudentNumericId(studentCodeOrId);
   let pass = `${firstName}_${id}`;
-  
+
   if (pass.length < 6) {
     pass = `Student_${id}`;
   }
@@ -425,9 +425,9 @@ export function printReceiptIframe(receipt, lang = 'ar') {
   const currency = receipt.currency || (lang === 'ar' ? 'د.ج' : 'DZD');
   const paymentMethodLabel =
     receipt.payment_method === 'cash' ? (lang === 'ar' ? 'نقداً' : lang === 'fr' ? 'Espèces' : 'Cash') :
-    receipt.payment_method === 'ccp'  ? (lang === 'ar' ? 'CCP بريد جزائر' : 'Algérie Poste — CCP') :
-    receipt.payment_method === 'bank' ? (lang === 'ar' ? 'تحويل بنكي' : lang === 'fr' ? 'Virement bancaire' : 'Bank Transfer') :
-    (receipt.payment_method || (lang === 'ar' ? 'نقداً' : 'Cash'));
+      receipt.payment_method === 'ccp' ? (lang === 'ar' ? 'CCP بريد جزائر' : 'Algérie Poste — CCP') :
+        receipt.payment_method === 'bank' ? (lang === 'ar' ? 'تحويل بنكي' : lang === 'fr' ? 'Virement bancaire' : 'Bank Transfer') :
+          (receipt.payment_method || (lang === 'ar' ? 'نقداً' : 'Cash'));
 
   const locale = lang === 'ar' ? 'ar-DZ' : lang === 'fr' ? 'fr-FR' : 'en-US';
   const issueDate = new Date(receipt.created_at || Date.now()).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
@@ -694,7 +694,7 @@ export function printReceiptIframe(receipt, lang = 'ar') {
       console.warn('Iframe print failed, fallback to window.print():', err);
       window.print();
     } finally {
-      setTimeout(() => { try { iframe.remove(); } catch (_) {} }, 3000);
+      setTimeout(() => { try { iframe.remove(); } catch (_) { } }, 3000);
     }
   }, 400);
 }

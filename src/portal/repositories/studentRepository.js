@@ -62,6 +62,25 @@ export async function updateStudent(id, updates) {
   return data;
 }
 
+/**
+ * Check if a student is already enrolled in a specific group.
+ * Returns the existing enrollment record or null.
+ * Only active enrollments are checked (excludes refunded/cancelled).
+ */
+export async function checkDuplicateEnrollment(studentId, groupId) {
+  if (!studentId || !groupId) return null;
+  const { data, error } = await portalClient.database
+    .from('course_enrollments')
+    .select('id, student_name, status, payment_status, receipt_number, created_at')
+    .eq('student_id', studentId)
+    .eq('group_id', groupId)
+    .not('status', 'in', '("refunded","cancelled")')
+    .maybeSingle();
+
+  if (error) return null; // fail-open: don't block enrollment on query error
+  return data || null;
+}
+
 /** Enroll a student into a course group */
 export async function createEnrollment(payload) {
   const { data, error } = await portalClient.database

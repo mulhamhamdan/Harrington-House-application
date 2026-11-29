@@ -21,6 +21,7 @@ import {
   updateEnrollmentExamScore,
   updateEnrollment,
   adminSetStudentAccount,
+  checkDuplicateEnrollment,
 } from '../../repositories/studentRepository';
 import {
   generateStudentSimplePassword,
@@ -55,6 +56,7 @@ import {
   MessageCircle, Copy, Key
 } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
+import ClassroomSelector from '../../components/courses/ClassroomSelector';
 import { DAYS_KEY_MAP } from '../../utils/scheduleConflictEngine';
 import {
   ABSENCE_LIMIT,
@@ -989,8 +991,8 @@ function getPaymentAlarm(enrollment, lang = 'ar') {
       text: isEn
         ? `Overdue by ${absDays} day(s)! (Due date: ${enrollment.payment_due_date})`
         : isFr
-        ? `En retard de ${absDays} jour(s) ! (Date d'échéance : ${enrollment.payment_due_date})`
-        : `متأخر عن الدفع منذ ${absDays} يوم! (تاريخ الموعد: ${enrollment.payment_due_date})`,
+          ? `En retard de ${absDays} jour(s) ! (Date d'échéance : ${enrollment.payment_due_date})`
+          : `متأخر عن الدفع منذ ${absDays} يوم! (تاريخ الموعد: ${enrollment.payment_due_date})`,
       shortText: isEn ? `Overdue ${absDays}d` : isFr ? `Retard ${absDays}j` : `متأخر ${absDays} يوم`,
       badge: isEn ? `Overdue ${absDays}d 🔔` : isFr ? `Retard ${absDays}j 🔔` : `متأخر ${absDays} يوم 🔔`,
       days: diffDays,
@@ -1006,8 +1008,8 @@ function getPaymentAlarm(enrollment, lang = 'ar') {
       text: isEn
         ? `Payment due today (${enrollment.payment_due_date})!`
         : isFr
-        ? `Paiement dû aujourd'hui (${enrollment.payment_due_date}) !`
-        : `موعد الدفع المستحق اليوم (${enrollment.payment_due_date})!`,
+          ? `Paiement dû aujourd'hui (${enrollment.payment_due_date}) !`
+          : `موعد الدفع المستحق اليوم (${enrollment.payment_due_date})!`,
       shortText: isEn ? 'Due today!' : isFr ? 'Dû aujourd\'hui !' : 'مستحق اليوم!',
       badge: isEn ? 'Due today! 🔔' : isFr ? 'Dû aujourd\'hui ! 🔔' : 'مستحق اليوم! 🔔',
       days: 0,
@@ -1023,8 +1025,8 @@ function getPaymentAlarm(enrollment, lang = 'ar') {
       text: isEn
         ? `Due soon in ${diffDays} day(s) (${enrollment.payment_due_date})`
         : isFr
-        ? `Échéance proche dans ${diffDays} jour(s) (${enrollment.payment_due_date})`
-        : `يستحق الدفع قريباً خلال ${diffDays} أيام (${enrollment.payment_due_date})`,
+          ? `Échéance proche dans ${diffDays} jour(s) (${enrollment.payment_due_date})`
+          : `يستحق الدفع قريباً خلال ${diffDays} أيام (${enrollment.payment_due_date})`,
       shortText: isEn ? `In ${diffDays}d` : isFr ? `Dans ${diffDays}j` : `خلال ${diffDays} يوم`,
       badge: isEn ? `In ${diffDays}d` : isFr ? `Dans ${diffDays}j` : `خلال ${diffDays} يوم`,
       days: diffDays,
@@ -1040,8 +1042,8 @@ function getPaymentAlarm(enrollment, lang = 'ar') {
       text: isEn
         ? `Payment due date: ${enrollment.payment_due_date}`
         : isFr
-        ? `Date d'échéance : ${enrollment.payment_due_date}`
-        : `تاريخ استحقاق الدفع: ${enrollment.payment_due_date}`,
+          ? `Date d'échéance : ${enrollment.payment_due_date}`
+          : `تاريخ استحقاق الدفع: ${enrollment.payment_due_date}`,
       shortText: isEn ? `Due on ${enrollment.payment_due_date}` : isFr ? `Échéance : ${enrollment.payment_due_date}` : `مؤجل لـ ${enrollment.payment_due_date}`,
       badge: isEn ? `Due on ${enrollment.payment_due_date}` : isFr ? `Échéance : ${enrollment.payment_due_date}` : `مؤجل لـ ${enrollment.payment_due_date}`,
       days: diffDays,
@@ -1621,7 +1623,7 @@ export default function CourseGroupDetail() {
         notes: `دفعة لاحقة - المجموعة: ${group?.group_name || ''}. ${quickPayForm.notes || ''}`.trim(),
         received_by: profile?.full_name || 'موظف الاستقبال',
       };
-      try { await createAcademyPayment(payRecord); } catch(pErr) { console.warn('Could not insert payment record:', pErr); }
+      try { await createAcademyPayment(payRecord); } catch (pErr) { console.warn('Could not insert payment record:', pErr); }
 
       // 2. Update course_enrollments
       // AUTOMATIC CONFIRMATION RULE:
@@ -1774,6 +1776,25 @@ export default function CourseGroupDetail() {
           console.warn('Update student error:', uErr);
         }
       }
+
+      // ── Duplicate enrollment guard ─────────────────────────────────
+      if (assignedStudentId) {
+        const duplicate = await checkDuplicateEnrollment(assignedStudentId, gid);
+        if (duplicate) {
+          const enrollDate = new Date(duplicate.created_at).toLocaleDateString('ar-DZ');
+          showToast(
+            language === 'en'
+              ? `This student is already enrolled in this group (since ${new Date(duplicate.created_at).toLocaleDateString()}).`
+              : language === 'fr'
+                ? `Cet étudiant est déjà inscrit dans ce groupe (depuis le ${new Date(duplicate.created_at).toLocaleDateString()}).`
+                : `هذا الطالب مسجل مسبقاً في هذه المجموعة (منذ ${enrollDate}).`,
+            'warning'
+          );
+          setSavingEnroll(false);
+          return;
+        }
+      }
+      // ───────────────────────────────────────────────────────────────
 
       const tierNote = `[فئة السعر: ${studentPriceInfo.tierLabel} - ${studentPrice.toLocaleString()} ${group?.currency || 'د.ج'}]`;
       const combinedNotes = eForm.notes ? `${tierNote} ${eForm.notes}` : tierNote;
@@ -3150,109 +3171,109 @@ export default function CourseGroupDetail() {
                     </tr>
                   ) : (
                     activeEnrollments.map(e => {
-                    const absCount = e.absence_count || 0;
-                    const absStatus = getAbsenceStatus(absCount);
-                    const elig = calculateCertificateEligibility(e);
+                      const absCount = e.absence_count || 0;
+                      const absStatus = getAbsenceStatus(absCount);
+                      const elig = calculateCertificateEligibility(e);
 
-                    return (
-                      <tr key={e.id} style={{ borderBottom: '1px solid var(--border)', background: elig.disqualifiedByAbsence ? 'rgba(239,68,68,0.04)' : elig.isEligible ? 'rgba(34,197,94,0.03)' : 'transparent' }}>
-                        <td style={{ padding: '0.85rem 1rem', fontWeight: 800, color: 'var(--navy)' }}>
-                          <div>{e.student_name}</div>
-                          {e.student_phone && <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', direction: 'ltr', textAlign: 'right', fontWeight: 400 }}>{e.student_phone}</div>}
-                        </td>
+                      return (
+                        <tr key={e.id} style={{ borderBottom: '1px solid var(--border)', background: elig.disqualifiedByAbsence ? 'rgba(239,68,68,0.04)' : elig.isEligible ? 'rgba(34,197,94,0.03)' : 'transparent' }}>
+                          <td style={{ padding: '0.85rem 1rem', fontWeight: 800, color: 'var(--navy)' }}>
+                            <div>{e.student_name}</div>
+                            {e.student_phone && <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', direction: 'ltr', textAlign: 'right', fontWeight: 400 }}>{e.student_phone}</div>}
+                          </td>
 
-                        <td style={{ padding: '0.85rem 1rem' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: 5,
-                              padding: '3px 9px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
-                              background: absStatus.bg, color: absStatus.color, border: `1px solid ${absStatus.border}`
-                            }}>
-                              {absStatus.isDisqualified && <AlertOctagon size={12} />}
-                              {absStatus.label}
-                            </span>
-
-                            {(e.late_count > 0 || (e.total_late_minutes || 0) > 0) && (
+                          <td style={{ padding: '0.85rem 1rem' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
                               <span style={{
-                                display: 'inline-flex', alignItems: 'center', gap: 4,
-                                padding: '2px 8px', borderRadius: 100, fontSize: '0.7rem', fontWeight: 700,
-                                background: 'rgba(234,88,12,0.1)', color: '#ea580c', border: '1px solid rgba(234,88,12,0.25)'
+                                display: 'inline-flex', alignItems: 'center', gap: 5,
+                                padding: '3px 9px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700,
+                                background: absStatus.bg, color: absStatus.color, border: `1px solid ${absStatus.border}`
                               }}>
-                                <Clock size={11} /> {e.late_count || 0} تأخير ({e.total_late_minutes || 0} دقيقة)
+                                {absStatus.isDisqualified && <AlertOctagon size={12} />}
+                                {absStatus.label}
+                              </span>
+
+                              {(e.late_count > 0 || (e.total_late_minutes || 0) > 0) && (
+                                <span style={{
+                                  display: 'inline-flex', alignItems: 'center', gap: 4,
+                                  padding: '2px 8px', borderRadius: 100, fontSize: '0.7rem', fontWeight: 700,
+                                  background: 'rgba(234,88,12,0.1)', color: '#ea580c', border: '1px solid rgba(234,88,12,0.25)'
+                                }}>
+                                  <Clock size={11} /> {e.late_count || 0} تأخير ({e.total_late_minutes || 0} دقيقة)
+                                </span>
+                              )}
+                            </div>
+                          </td>
+
+                          <td style={{ padding: '0.85rem 1rem' }}>
+                            {e.exam_score !== null && e.exam_score !== undefined ? (
+                              <div>
+                                <strong style={{ fontSize: '1rem', color: parseFloat(e.exam_score) >= PASSING_GRADE ? '#16a34a' : '#ef4444' }}>
+                                  {parseFloat(e.exam_score)}%
+                                </strong>
+                                <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                                  {parseFloat(e.exam_score) >= PASSING_GRADE ? tr.passedGradeNotice : tr.failedGradeNotice}
+                                </div>
+                              </div>
+                            ) : (
+                              <span style={{ fontSize: '0.8rem', color: 'var(--ink-light)', fontStyle: 'italic' }}>
+                                {tr.notGradedNotice}
                               </span>
                             )}
-                          </div>
-                        </td>
+                          </td>
 
-                        <td style={{ padding: '0.85rem 1rem' }}>
-                          {e.exam_score !== null && e.exam_score !== undefined ? (
-                            <div>
-                              <strong style={{ fontSize: '1rem', color: parseFloat(e.exam_score) >= PASSING_GRADE ? '#16a34a' : '#ef4444' }}>
-                                {parseFloat(e.exam_score)}%
-                              </strong>
-                              <div style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
-                                {parseFloat(e.exam_score) >= PASSING_GRADE ? tr.passedGradeNotice : tr.failedGradeNotice}
+                          <td style={{ padding: '0.85rem 1rem' }}>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 8, fontSize: '0.78rem', fontWeight: 800, background: elig.badgeBg, color: elig.badgeColor, border: `1px solid ${elig.badgeBorder}` }}>
+                              {elig.badgeIcon === 'shield-alert' && <AlertOctagon size={14} />}
+                              {elig.badgeIcon === 'check-circle' && <CheckCircle size={14} />}
+                              {elig.badgeIcon === 'x-circle' && <XCircle size={14} />}
+                              {elig.badgeIcon === 'clock' && <Clock size={14} />}
+                              <span>{elig.statusLabel}</span>
+                            </div>
+                            {elig.disqualifiedByAbsence && (
+                              <div style={{ fontSize: '0.72rem', color: '#ef4444', fontWeight: 700, marginTop: 4 }}>
+                                {elig.statusDescription}
                               </div>
-                            </div>
-                          ) : (
-                            <span style={{ fontSize: '0.8rem', color: 'var(--ink-light)', fontStyle: 'italic' }}>
-                              {tr.notGradedNotice}
-                            </span>
-                          )}
-                        </td>
+                            )}
+                          </td>
 
-                        <td style={{ padding: '0.85rem 1rem' }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 8, fontSize: '0.78rem', fontWeight: 800, background: elig.badgeBg, color: elig.badgeColor, border: `1px solid ${elig.badgeBorder}` }}>
-                            {elig.badgeIcon === 'shield-alert' && <AlertOctagon size={14} />}
-                            {elig.badgeIcon === 'check-circle' && <CheckCircle size={14} />}
-                            {elig.badgeIcon === 'x-circle' && <XCircle size={14} />}
-                            {elig.badgeIcon === 'clock' && <Clock size={14} />}
-                            <span>{elig.statusLabel}</span>
-                          </div>
-                          {elig.disqualifiedByAbsence && (
-                            <div style={{ fontSize: '0.72rem', color: '#ef4444', fontWeight: 700, marginTop: 4 }}>
-                              {elig.statusDescription}
-                            </div>
-                          )}
-                        </td>
-
-                        <td style={{ padding: '0.85rem 1rem' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                            <button
-                              type="button"
-                              onClick={() => openExamModal(e)}
-                              style={{
-                                display: 'inline-flex', alignItems: 'center', gap: 5,
-                                padding: '0.4rem 0.8rem', borderRadius: 7,
-                                background: 'var(--navy)', color: '#fff', border: 'none',
-                                fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit'
-                              }}
-                            >
-                              <Edit2 size={12} />
-                              {e.exam_score !== null && e.exam_score !== undefined ? tr.editScoreBtn : tr.recordScoreBtn}
-                            </button>
-
-                            {elig.isEligible && (
+                          <td style={{ padding: '0.85rem 1rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                               <button
                                 type="button"
-                                onClick={() => setSelectedStudentForCert(e)}
+                                onClick={() => openExamModal(e)}
                                 style={{
                                   display: 'inline-flex', alignItems: 'center', gap: 5,
-                                  padding: '0.4rem 0.85rem', borderRadius: 7,
-                                  background: 'var(--gold)', color: '#fff', border: 'none',
-                                  fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit',
-                                  boxShadow: '0 2px 5px rgba(196,149,42,0.3)'
+                                  padding: '0.4rem 0.8rem', borderRadius: 7,
+                                  background: 'var(--navy)', color: '#fff', border: 'none',
+                                  fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit'
                                 }}
                               >
-                                <Award size={13} />
-                                عرض وطباعة الشهادة
+                                <Edit2 size={12} />
+                                {e.exam_score !== null && e.exam_score !== undefined ? tr.editScoreBtn : tr.recordScoreBtn}
                               </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  }))}
+
+                              {elig.isEligible && (
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedStudentForCert(e)}
+                                  style={{
+                                    display: 'inline-flex', alignItems: 'center', gap: 5,
+                                    padding: '0.4rem 0.85rem', borderRadius: 7,
+                                    background: 'var(--gold)', color: '#fff', border: 'none',
+                                    fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit',
+                                    boxShadow: '0 2px 5px rgba(196,149,42,0.3)'
+                                  }}
+                                >
+                                  <Award size={13} />
+                                  عرض وطباعة الشهادة
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    }))}
                 </tbody>
               </table>
             </div>
@@ -3325,70 +3346,70 @@ export default function CourseGroupDetail() {
                     </tr>
                   ) : (
                     activeEnrollments.map(e => {
-                    const ev = groupEvalsMap[e.student_id];
-                    return (
-                      <tr key={e.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '0.85rem 1rem', fontWeight: 800, color: 'var(--navy)' }}>
-                          <div>{e.student_name}</div>
-                          {e.student_phone && canViewPhoneNumbers && (
-                            <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', direction: 'ltr', textAlign: isRtl ? 'right' : 'left', fontWeight: 400 }}>
-                              {e.student_phone}
-                            </div>
-                          )}
-                        </td>
+                      const ev = groupEvalsMap[e.student_id];
+                      return (
+                        <tr key={e.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                          <td style={{ padding: '0.85rem 1rem', fontWeight: 800, color: 'var(--navy)' }}>
+                            <div>{e.student_name}</div>
+                            {e.student_phone && canViewPhoneNumbers && (
+                              <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', direction: 'ltr', textAlign: isRtl ? 'right' : 'left', fontWeight: 400 }}>
+                                {e.student_phone}
+                              </div>
+                            )}
+                          </td>
 
-                        <td style={{ padding: '0.85rem 1rem' }}>
-                          {ev ? (
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(34,197,94,0.1)', color: '#15803d', padding: '3px 9px', borderRadius: 100, fontSize: '0.78rem', fontWeight: 800 }}>
-                              <Star size={13} fill="#eab308" color="#eab308" />
-                              <span>{ev.overall_rating} / 5</span>
-                            </div>
-                          ) : (
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(245,158,11,0.1)', color: '#b45309', padding: '3px 9px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700 }}>
-                              <Clock size={12} color="#f59e0b" />
-                              <span>{isRtl ? 'بانتظار التقييم' : 'Pending'}</span>
-                            </div>
-                          )}
-                        </td>
+                          <td style={{ padding: '0.85rem 1rem' }}>
+                            {ev ? (
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(34,197,94,0.1)', color: '#15803d', padding: '3px 9px', borderRadius: 100, fontSize: '0.78rem', fontWeight: 800 }}>
+                                <Star size={13} fill="#eab308" color="#eab308" />
+                                <span>{ev.overall_rating} / 5</span>
+                              </div>
+                            ) : (
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(245,158,11,0.1)', color: '#b45309', padding: '3px 9px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 700 }}>
+                                <Clock size={12} color="#f59e0b" />
+                                <span>{isRtl ? 'بانتظار التقييم' : 'Pending'}</span>
+                              </div>
+                            )}
+                          </td>
 
-                        <td style={{ padding: '0.85rem 1rem', fontSize: '0.82rem', color: 'var(--ink)', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {ev?.strengths || '—'}
-                        </td>
+                          <td style={{ padding: '0.85rem 1rem', fontSize: '0.82rem', color: 'var(--ink)', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {ev?.strengths || '—'}
+                          </td>
 
-                        <td style={{ padding: '0.85rem 1rem', fontSize: '0.82rem', color: 'var(--ink)', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {ev?.recommendation || '—'}
-                        </td>
+                          <td style={{ padding: '0.85rem 1rem', fontSize: '0.82rem', color: 'var(--ink)', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {ev?.recommendation || '—'}
+                          </td>
 
-                        <td style={{ padding: '0.85rem 1rem' }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveEvalStudent({
-                                studentId: e.student_id,
-                                studentName: e.student_name,
-                                studentCode: null,
-                                groupId: gid,
-                                courseId: courseId,
-                                groupName: group?.group_name
-                              });
-                              setEvalModalOpen(true);
-                            }}
-                            style={{
-                              display: 'inline-flex', alignItems: 'center', gap: 6,
-                              padding: '0.4rem 0.85rem', borderRadius: 7,
-                              background: ev ? 'var(--cream)' : 'var(--navy)',
-                              color: ev ? 'var(--navy)' : '#fff',
-                              border: `1px solid ${ev ? 'var(--border)' : 'var(--navy)'}`,
-                              fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer', fontFamily: 'inherit'
-                            }}
-                          >
-                            <Award size={13} color={ev ? 'var(--gold)' : '#fff'} />
-                            <span>{ev ? (isRtl ? 'تعديل التقييم' : 'Edit Evaluation') : (isRtl ? 'تقييم الطالب' : 'Evaluate')}</span>
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  }))}
+                          <td style={{ padding: '0.85rem 1rem' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveEvalStudent({
+                                  studentId: e.student_id,
+                                  studentName: e.student_name,
+                                  studentCode: null,
+                                  groupId: gid,
+                                  courseId: courseId,
+                                  groupName: group?.group_name
+                                });
+                                setEvalModalOpen(true);
+                              }}
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 6,
+                                padding: '0.4rem 0.85rem', borderRadius: 7,
+                                background: ev ? 'var(--cream)' : 'var(--navy)',
+                                color: ev ? 'var(--navy)' : '#fff',
+                                border: `1px solid ${ev ? 'var(--border)' : 'var(--navy)'}`,
+                                fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer', fontFamily: 'inherit'
+                              }}
+                            >
+                              <Award size={13} color={ev ? 'var(--gold)' : '#fff'} />
+                              <span>{ev ? (isRtl ? 'تعديل التقييم' : 'Edit Evaluation') : (isRtl ? 'تقييم الطالب' : 'Evaluate')}</span>
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    }))}
                 </tbody>
               </table>
             </div>
@@ -4016,18 +4037,15 @@ export default function CourseGroupDetail() {
                 </div>
                 <div style={{ flex: 1 }}>
                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.locationField}</label>
-                  <input
-                    style={IS}
+                  <ClassroomSelector
                     value={editGroupForm.location}
-                    onChange={e => setEditGroupForm(p => ({ ...p, location: e.target.value }))}
+                    onChange={(val) => setEditGroupForm(p => ({ ...p, location: val }))}
+                    classrooms={classrooms}
+                    lang={language}
+                    isRtl={isRtl}
+                    inputStyle={IS}
                     placeholder={tr.locationPlaceholder}
-                    list="edit-group-classrooms-list"
                   />
-                  <datalist id="edit-group-classrooms-list">
-                    {classrooms.map(c => (
-                      <option key={c.id} value={c.room_name} label={`${c.room_name} (${c.building_floor || ''} - سعة ${c.capacity})`} />
-                    ))}
-                  </datalist>
                 </div>
               </div>
 

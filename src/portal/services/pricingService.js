@@ -95,8 +95,8 @@ export function resolveStudentPrice(group, course, dateOfBirth, lang = 'ar') {
       badgeText: lang === 'en'
         ? `Standard Price: ${pricing.adultPrice.toLocaleString()} ${pricing.currency}`
         : lang === 'fr'
-        ? `Tarif Standard: ${pricing.adultPrice.toLocaleString()} ${pricing.currency}`
-        : `السعر الموحد للمجموعة: ${pricing.adultPrice.toLocaleString()} ${pricing.currency}`,
+          ? `Tarif Standard: ${pricing.adultPrice.toLocaleString()} ${pricing.currency}`
+          : `السعر الموحد للمجموعة: ${pricing.adultPrice.toLocaleString()} ${pricing.currency}`,
       tierLabel: lang === 'en' ? 'Standard' : lang === 'fr' ? 'Standard' : 'سعر موحد',
     };
   }
@@ -112,8 +112,8 @@ export function resolveStudentPrice(group, course, dateOfBirth, lang = 'ar') {
       badgeText: lang === 'en'
         ? `⚠️ Please enter Date of Birth to determine age tier (Cutoff: ${pricing.ageThreshold} yrs)`
         : lang === 'fr'
-        ? `⚠️ Veuillez saisir la date de naissance (Seuil: ${pricing.ageThreshold} ans)`
-        : `⚠️ يرجى إدخال تاريخ الميلاد لتحديد الفئة العمرية (الحد الفاصل: ${pricing.ageThreshold} سنة)`,
+          ? `⚠️ Veuillez saisir la date de naissance (Seuil: ${pricing.ageThreshold} ans)`
+          : `⚠️ يرجى إدخال تاريخ الميلاد لتحديد الفئة العمرية (الحد الفاصل: ${pricing.ageThreshold} سنة)`,
       tierLabel: lang === 'en' ? 'Pending Age' : lang === 'fr' ? 'Âge en attente' : 'بانتظار تحديد العمر',
     };
   }
@@ -128,26 +128,26 @@ export function resolveStudentPrice(group, course, dateOfBirth, lang = 'ar') {
     tierLabel = lang === 'en'
       ? `Kids / Juniors (< ${pricing.ageThreshold} yrs)`
       : lang === 'fr'
-      ? `Enfants / Juniors (< ${pricing.ageThreshold} ans)`
-      : `فئة الصغار (< ${pricing.ageThreshold} سنة)`;
+        ? `Enfants / Juniors (< ${pricing.ageThreshold} ans)`
+        : `فئة الصغار (< ${pricing.ageThreshold} سنة)`;
 
     badgeText = lang === 'en'
       ? `👦 Child Tier (Age: ${age} yrs < ${pricing.ageThreshold}) • Applied: ${applicablePrice.toLocaleString()} ${pricing.currency}`
       : lang === 'fr'
-      ? `👦 Tarif Enfant (Âge: ${age} ans < ${pricing.ageThreshold}) • Appliqué: ${applicablePrice.toLocaleString()} ${pricing.currency}`
-      : `👦 فئة الصغار (العمر: ${age} سنة • أقل من ${pricing.ageThreshold}) • السعر المعتمد: ${applicablePrice.toLocaleString()} ${pricing.currency}`;
+        ? `👦 Tarif Enfant (Âge: ${age} ans < ${pricing.ageThreshold}) • Appliqué: ${applicablePrice.toLocaleString()} ${pricing.currency}`
+        : `👦 فئة الصغار (العمر: ${age} سنة • أقل من ${pricing.ageThreshold}) • السعر المعتمد: ${applicablePrice.toLocaleString()} ${pricing.currency}`;
   } else {
     tierLabel = lang === 'en'
       ? `Adults / Teens (≥ ${pricing.ageThreshold} yrs)`
       : lang === 'fr'
-      ? `Adultes / Ados (≥ ${pricing.ageThreshold} ans)`
-      : `فئة الكبار (≥ ${pricing.ageThreshold} سنة)`;
+        ? `Adultes / Ados (≥ ${pricing.ageThreshold} ans)`
+        : `فئة الكبار (≥ ${pricing.ageThreshold} سنة)`;
 
     badgeText = lang === 'en'
       ? `🧑 Adult Tier (Age: ${age} yrs ≥ ${pricing.ageThreshold}) • Applied: ${applicablePrice.toLocaleString()} ${pricing.currency}`
       : lang === 'fr'
-      ? `🧑 Tarif Adulte (Âge: ${age} ans ≥ ${pricing.ageThreshold}) • Appliqué: ${applicablePrice.toLocaleString()} ${pricing.currency}`
-      : `🧑 فئة الكبار (العمر: ${age} سنة • ${pricing.ageThreshold} سنة فما فوق) • السعر المعتمد: ${applicablePrice.toLocaleString()} ${pricing.currency}`;
+        ? `🧑 Tarif Adulte (Âge: ${age} ans ≥ ${pricing.ageThreshold}) • Appliqué: ${applicablePrice.toLocaleString()} ${pricing.currency}`
+        : `🧑 فئة الكبار (العمر: ${age} سنة • ${pricing.ageThreshold} سنة فما فوق) • السعر المعتمد: ${applicablePrice.toLocaleString()} ${pricing.currency}`;
   }
 
   return {

@@ -5,6 +5,7 @@ import { useToast } from '../../../context/ToastContext';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, ChevronLeft, Check, BookMarked, Save, RotateCcw, X, Plus, User, UserPlus, Users, Sparkles } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
+import ClassroomSelector from '../../components/courses/ClassroomSelector';
 import {
   fetchCourseCategories,
   fetchActiveTeachersForDropdown,
@@ -537,6 +538,85 @@ export default function CreateCourse() {
       setStep(3);
       return;
     }
+
+    // ── Validate required group fields before saving ──────────────────
+    if (form.create_group_now) {
+      // 1. Teacher
+      if (!form.teacher_id) {
+        showToast(
+          language === 'en' ? 'Please select a teacher for the group.' :
+            language === 'fr' ? 'Veuillez sélectionner un enseignant pour le groupe.' :
+              'يرجى اختيار المعلم قبل إضافة المجموعة.',
+          'warning'
+        );
+        setStep(3);
+        return;
+      }
+      // 2. Start date
+      if (!form.start_date) {
+        showToast(
+          language === 'en' ? 'Please set a start date for the group.' :
+            language === 'fr' ? 'Veuillez définir une date de début pour le groupe.' :
+              'يرجى تحديد تاريخ بداية المجموعة.',
+          'warning'
+        );
+        setStep(3);
+        return;
+      }
+      // 3. Schedule slots (time)
+      const hasSlots = Array.isArray(form.schedule_slots) && form.schedule_slots.length > 0;
+      const hasDaysAndTime = Array.isArray(form.days_of_week) && form.days_of_week.length > 0 && form.session_time;
+      if (!hasSlots && !hasDaysAndTime) {
+        showToast(
+          language === 'en' ? 'Please set at least one session day and time for the group.' :
+            language === 'fr' ? 'Veuillez définir au moins un jour et une heure de session pour le groupe.' :
+              'يرجى تحديد يوم ووقت الحصة للمجموعة.',
+          'warning'
+        );
+        setStep(3);
+        return;
+      }
+    }
+    // ── Validate group pricing before saving ─────────────────────────
+    if (form.create_group_now) {
+      if (form.pricing_mode === 'standard') {
+        const price = parseFloat(form.price);
+        if (!form.price || isNaN(price) || price <= 0) {
+          showToast(
+            language === 'en' ? 'Please enter a valid subscription price before adding the group.' :
+              language === 'fr' ? "Veuillez saisir un prix d'abonnement valide avant d'ajouter le groupe." :
+                'يرجى تحديد سعر الاشتراك قبل إضافة المجموعة.',
+            'warning'
+          );
+          setStep(3);
+          return;
+        }
+      } else if (form.pricing_mode === 'age_tiered') {
+        const adultPrice = parseFloat(form.adult_price || form.price);
+        const childPrice = parseFloat(form.child_price);
+        if ((!form.adult_price && !form.price) || isNaN(adultPrice) || adultPrice <= 0) {
+          showToast(
+            language === 'en' ? 'Please enter a valid adult price before adding the group.' :
+              language === 'fr' ? "Veuillez saisir un tarif adulte valide avant d'ajouter le groupe." :
+                'يرجى تحديد سعر فئة الكبار قبل إضافة المجموعة.',
+            'warning'
+          );
+          setStep(3);
+          return;
+        }
+        if (!form.child_price || isNaN(childPrice) || childPrice <= 0) {
+          showToast(
+            language === 'en' ? 'Please enter a valid child price before adding the group.' :
+              language === 'fr' ? "Veuillez saisir un tarif enfant valide avant d'ajouter le groupe." :
+                'يرجى تحديد سعر فئة الصغار قبل إضافة المجموعة.',
+            'warning'
+          );
+          setStep(3);
+          return;
+        }
+      }
+    }
+    // ────────────────────────────────────────────────────────────────
 
     setSaving(true);
     try {
@@ -1378,22 +1458,16 @@ export default function CreateCourse() {
                     </Field>
                     <Field half>
                       <Label>{form.teaching_mode === 'online' ? t('onlineLink') : t('locationLabel')}</Label>
-                      <input
-                        style={{ ...IS, direction: form.teaching_mode === 'online' ? 'ltr' : (isRtl ? 'rtl' : 'ltr') }}
+                      <ClassroomSelector
                         value={form.location}
-                        onChange={e => setF('location', e.target.value)}
+                        onChange={(val) => setF('location', val)}
+                        classrooms={classrooms}
+                        lang={lang}
+                        isRtl={isRtl}
+                        inputStyle={IS}
+                        isOnline={form.teaching_mode === 'online'}
                         placeholder={form.teaching_mode === 'online' ? 'https://meet.google.com/...' : t('locationPlaceholder')}
-                        list="create-course-classrooms-list"
                       />
-                      <datalist id="create-course-classrooms-list">
-                        {classrooms.map(c => (
-                          <option
-                            key={c.id}
-                            value={c.room_name}
-                            label={`${c.room_name} (${c.building_floor ? `${c.building_floor} - ` : ''}${lang === 'en' ? `Capacity ${c.capacity}` : lang === 'fr' ? `Capacité ${c.capacity}` : `سعة ${c.capacity}`})`}
-                          />
-                        ))}
-                      </datalist>
                     </Field>
                   </Row>
 

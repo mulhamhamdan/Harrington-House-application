@@ -386,9 +386,9 @@ function printReceiptIframe(receipt, lang = 'ar') {
   const currency = receipt.currency || (lang === 'ar' ? 'د.ج' : 'DZD');
   const paymentMethodLabel =
     receipt.payment_method === 'cash' ? (lang === 'ar' ? 'نقداً' : lang === 'fr' ? 'Espèces' : 'Cash') :
-    receipt.payment_method === 'ccp'  ? (lang === 'ar' ? 'CCP بريد جزائر' : 'Algérie Poste — CCP') :
-    receipt.payment_method === 'bank' ? (lang === 'ar' ? 'تحويل بنكي' : lang === 'fr' ? 'Virement bancaire' : 'Bank Transfer') :
-    (receipt.payment_method || (lang === 'ar' ? 'نقداً' : 'Cash'));
+      receipt.payment_method === 'ccp' ? (lang === 'ar' ? 'CCP بريد جزائر' : 'Algérie Poste — CCP') :
+        receipt.payment_method === 'bank' ? (lang === 'ar' ? 'تحويل بنكي' : lang === 'fr' ? 'Virement bancaire' : 'Bank Transfer') :
+          (receipt.payment_method || (lang === 'ar' ? 'نقداً' : 'Cash'));
 
   const locale = lang === 'ar' ? 'ar-DZ' : lang === 'fr' ? 'fr-FR' : 'en-US';
   const issueDate = new Date().toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
@@ -658,7 +658,7 @@ function printReceiptIframe(receipt, lang = 'ar') {
       console.warn('Iframe print failed, fallback to window.print():', err);
       window.print();
     } finally {
-      setTimeout(() => { try { iframe.remove(); } catch (_) {} }, 3000);
+      setTimeout(() => { try { iframe.remove(); } catch (_) { } }, 3000);
     }
   }, 400);
 }
@@ -670,9 +670,9 @@ function ReceiptModal({ receipt, onClose, lang = 'ar', tr, showToast }) {
   const [copiedWhatsApp, setCopiedWhatsApp] = useState(false);
   const paymentMethodLabel =
     receipt.payment_method === 'cash' ? tr.methodCash :
-    receipt.payment_method === 'ccp'  ? tr.methodCcp :
-    receipt.payment_method === 'bank' ? tr.methodBank :
-    (receipt.payment_method || tr.methodCash);
+      receipt.payment_method === 'ccp' ? tr.methodCcp :
+        receipt.payment_method === 'bank' ? tr.methodBank :
+          (receipt.payment_method || tr.methodCash);
 
   const remainingVal = parseFloat(receipt.remaining_balance) > 0
     ? `${parseFloat(receipt.remaining_balance).toLocaleString()} ${currency}`
@@ -954,8 +954,8 @@ export default function AddStudent() {
           email: prefill.email || p.email,
           notes: prefill.certificate_code
             ? (lang === 'ar'
-                ? `تم إجراء اختبار تحديد المستوى. رمز الشهادة: ${prefill.certificate_code}. النتيجة: ${prefill.score}/${prefill.total_questions || 50}`
-                : `Placement test recorded. Certificate: ${prefill.certificate_code}. Score: ${prefill.score}/${prefill.total_questions || 50}`)
+              ? `تم إجراء اختبار تحديد المستوى. رمز الشهادة: ${prefill.certificate_code}. النتيجة: ${prefill.score}/${prefill.total_questions || 50}`
+              : `Placement test recorded. Certificate: ${prefill.certificate_code}. Score: ${prefill.score}/${prefill.total_questions || 50}`)
             : p.notes,
         };
         if (!passwordDirty && next.student_name) {
@@ -986,8 +986,8 @@ export default function AddStudent() {
     return lang === 'en'
       ? (c.title_en || c.title_ar || tr.courseFallback)
       : lang === 'fr'
-      ? (c.title_fr || c.title_en || c.title_ar || tr.courseFallback)
-      : (c.title_ar || tr.courseFallback);
+        ? (c.title_fr || c.title_en || c.title_ar || tr.courseFallback)
+        : (c.title_ar || tr.courseFallback);
   };
 
   const getGroupName = (g) => {
@@ -1786,7 +1786,7 @@ export default function AddStudent() {
                     [tr.totalFees, `${applicablePrice.toLocaleString()} ${selectedGroup.currency || tr.currency}`, 'var(--navy)'],
                     [tr.paidNow, `${parseFloat(eForm.amount_paid || 0).toLocaleString()} ${selectedGroup.currency || tr.currency}`, '#16a34a'],
                     [tr.remaining, `${Math.max(0, applicablePrice - parseFloat(eForm.amount_paid || 0)).toLocaleString()} ${selectedGroup.currency || tr.currency}`,
-                      Math.max(0, applicablePrice - parseFloat(eForm.amount_paid || 0)) > 0 ? '#f59e0b' : '#16a34a'],
+                    Math.max(0, applicablePrice - parseFloat(eForm.amount_paid || 0)) > 0 ? '#f59e0b' : '#16a34a'],
                   ].map(([label, val, color]) => (
                     <div key={label}>
                       <div style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>{label}</div>
