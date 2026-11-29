@@ -7,8 +7,9 @@ import {
   Calendar, Award, ClipboardList, FileText, CheckCircle, Clock,
   Loader2, Trash2, AlertTriangle, BookMarked, Search, ChevronLeft,
   MapPin, Upload, Image, Eye, EyeOff, Download, Key, Printer, Copy, Check, Star,
-  BookOpen, RotateCcw, ExternalLink
+  BookOpen, RotateCcw, ExternalLink, ArrowRightLeft
 } from 'lucide-react';
+import TransferRefundModal from '../../components/courses/TransferRefundModal';
 import { resolveStudentPrice, parseGroupPricing } from '../../utils/groupPricingEngine';
 import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/studentStorageEngine';
 import {
@@ -397,6 +398,7 @@ export default function StudentProfile() {
   const [copied, setCopied] = useState(false);
   const [lastPassword, setLastPassword] = useState('');
   const [selectedRefundVoucher, setSelectedRefundVoucher] = useState(null);
+  const [transferModalEnrollment, setTransferModalEnrollment] = useState(null);
 
   const enrollments = student?.course_enrollments || [];
   const activeEnrollments = enrollments.filter(e => e.status === 'confirmed');
@@ -1151,21 +1153,39 @@ export default function StudentProfile() {
                       )}
 
                       {/* Action buttons */}
-                      {isConfirmed && grp?.id && (
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: '0.5rem' }}>
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/portal/courses/${grp.course_id || crs?.id}/groups/${grp.id}`)}
-                            style={{
-                              display: 'inline-flex', alignItems: 'center', gap: 6,
-                              padding: '0.5rem 1rem', background: 'var(--cream)', border: '1px solid var(--border)',
-                              borderRadius: 8, fontSize: '0.8rem', fontWeight: 700, color: 'var(--navy)',
-                              cursor: 'pointer', fontFamily: 'inherit'
-                            }}
-                          >
-                            <ExternalLink size={13} />
-                            {tr.goToGroup}
-                          </button>
+                      {!isRefunded && enr.status !== 'cancelled' && grp?.id && (isConfirmed || isAdmin || isReceptionist) && (
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: '0.5rem', flexWrap: 'wrap' }}>
+                          {(isAdmin || isReceptionist) && (
+                            <button
+                              type="button"
+                              onClick={() => setTransferModalEnrollment(enr)}
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 6,
+                                padding: '0.5rem 1rem', background: 'rgba(139,92,246,0.08)',
+                                border: '1px solid rgba(139,92,246,0.28)',
+                                borderRadius: 8, fontSize: '0.8rem', fontWeight: 700, color: '#7c3aed',
+                                cursor: 'pointer', fontFamily: 'inherit'
+                              }}
+                            >
+                              <ArrowRightLeft size={13} />
+                              {lang === 'en' ? 'Transfer / Refund' : lang === 'fr' ? 'Transférer / Rembourser' : 'تحويل / استرداد'}
+                            </button>
+                          )}
+                          {isConfirmed && (
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/portal/courses/${grp.course_id || crs?.id}/groups/${grp.id}`)}
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 6,
+                                padding: '0.5rem 1rem', background: 'var(--cream)', border: '1px solid var(--border)',
+                                borderRadius: 8, fontSize: '0.8rem', fontWeight: 700, color: 'var(--navy)',
+                                cursor: 'pointer', fontFamily: 'inherit'
+                              }}
+                            >
+                              <ExternalLink size={13} />
+                              {tr.goToGroup}
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1934,6 +1954,41 @@ export default function StudentProfile() {
           </div>
         </div>
       )}
+
+      {/* ── SHARED REFUND & CROSS-COURSE TRANSFER MODAL ── */}
+      <TransferRefundModal
+        isOpen={Boolean(transferModalEnrollment)}
+        onClose={() => setTransferModalEnrollment(null)}
+        enrollment={transferModalEnrollment ? {
+          ...transferModalEnrollment,
+          student_id: student?.id,
+          student_name: student?.student_name,
+          student_phone: student?.phone,
+        } : null}
+        currentGroup={transferModalEnrollment?.course_groups || null}
+        currentCourse={transferModalEnrollment?.course_groups?.courses || null}
+        studentDob={student?.date_of_birth || ''}
+        lang={lang}
+        isRtl={isRtl}
+        staffName={profile?.full_name}
+        defaultTab="transfer"
+        onRefundSuccess={async (voucherData) => {
+          setSelectedRefundVoucher(voucherData);
+          const refreshed = await fetchStudentById(id).catch(() => null);
+          if (refreshed) {
+            setStudent(refreshed);
+            setEditForm(refreshed);
+          }
+        }}
+        onTransferSuccess={async (msg) => {
+          alert(msg);
+          const refreshed = await fetchStudentById(id).catch(() => null);
+          if (refreshed) {
+            setStudent(refreshed);
+            setEditForm(refreshed);
+          }
+        }}
+      />
 
       {/* ── TEACHER EVALUATION MODAL (EDIT INLINE) ── */}
       {showEvalModal && selectedEvalForModal && (

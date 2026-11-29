@@ -37,8 +37,9 @@ export async function fetchStudentById(id) {
         absence_count, late_count, total_late_minutes, exam_score, exam_status, certificate_status,
         notes, receipt_number, created_at,
         course_groups (
-          id, group_name, start_date, end_date, price, discount_info, currency,
-          courses ( id, title_ar, title_en, teaching_language, extra_fields )
+          id, course_id, group_name, start_date, end_date, price, discount_info, currency,
+          enrolled_count, min_students, max_students, status,
+          courses ( id, title_ar, title_en, title_fr, teaching_language, extra_fields )
         )
       )
     `)
@@ -242,6 +243,33 @@ export async function updateEnrollmentRefund(enrollmentId, updates) {
     .update(updates)
     .eq('id', enrollmentId);
   if (error) throw error;
+}
+
+/** Fetch all group IDs where a student currently has an active (non-refunded/cancelled) enrollment */
+export async function fetchStudentActiveGroupIds(studentId) {
+  if (!studentId) return [];
+  const { data, error } = await portalClient.database
+    .from('course_enrollments')
+    .select('group_id')
+    .eq('student_id', studentId)
+    .not('status', 'in', '("refunded","cancelled")');
+
+  if (error) return [];
+  return (data || []).map(r => r.group_id).filter(Boolean);
+}
+
+/** Set student status to inactive if they have no other confirmed enrollments */
+export async function syncStudentInactiveIfNoActive(studentId, excludeEnrollmentId) {
+  if (!studentId) return;
+  const { data } = await portalClient.database
+    .from('course_enrollments')
+    .select('id, status')
+    .eq('student_id', studentId)
+    .eq('status', 'confirmed');
+  const remainingActive = (data || []).filter(e => e.id !== excludeEnrollmentId);
+  if (remainingActive.length === 0) {
+    await updateStudentStatus(studentId, 'inactive');
+  }
 }
 
 /** Update enrollment fields for exam score */

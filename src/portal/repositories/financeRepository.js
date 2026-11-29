@@ -106,3 +106,14 @@ export async function updateEnrollmentPayment(enrollmentId, updates) {
   return data;
 }
 
+/** Update an existing academy_payments record by receipt number (e.g. on course/group transfer) */
+export async function updateAcademyPaymentByReceipt(receiptNumber, updates) {
+  if (!receiptNumber) return;
+  const { error } = await portalClient.database
+    .from('academy_payments')
+    .update(updates)
+    .eq('receipt_number', receiptNumber);
+
+  if (error) throw error;
+}
+

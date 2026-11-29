@@ -77,6 +77,31 @@ export async function fetchOtherGroupsForCourse(courseId, excludeGid) {
   return data || [];
 }
 
+/**
+ * Fetch all available groups across ALL courses for student transfer
+ * (includes both incomplete-quorum and complete-quorum groups, excluding closed groups and the current group).
+ */
+export async function fetchTransferableGroups(excludeGid) {
+  let query = portalClient.database
+    .from('course_groups')
+    .select(`
+      id, course_id, group_name, start_date, end_date, price, discount_info, currency,
+      enrolled_count, max_students, min_students, status,
+      academy_teachers ( full_name ),
+      courses ( id, title_ar, title_en, title_fr, extra_fields, status )
+    `)
+    .neq('status', 'closed')
+    .order('start_date');
+
+  if (excludeGid) {
+    query = query.neq('id', excludeGid);
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
+}
+
 /** Update a course group's enrolled count */
 export async function updateCourseGroupEnrolledCount(gid, newCount) {
   const { error } = await portalClient.database

@@ -5,7 +5,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import {
   fetchCourseGroupDetail,
   fetchGroupEnrollmentsFull,
-  fetchOtherGroupsForCourse,
   updateCourseGroupEnrolledCount,
   updateCourseGroup,
 } from '../../repositories/courseRepository';
@@ -17,7 +16,6 @@ import {
   updateStudentStatus,
   createEnrollment,
   updateEnrollmentStatus,
-  updateEnrollmentRefund,
   updateEnrollmentExamScore,
   updateEnrollment,
   adminSetStudentAccount,
@@ -37,11 +35,9 @@ import {
   insertAttendanceRecords,
   fetchEnrollmentAttendance,
   updateEnrollmentStats,
-  fetchStudentGroupAttendance,
 } from '../../repositories/attendanceRepository';
 import {
   createAcademyPayment,
-  createAcademyExpense,
 } from '../../repositories/financeRepository';
 import { useStudentEvaluations } from '../../hooks/useStudentEvaluations';
 import StudentEvaluationModal from '../../components/evaluations/StudentEvaluationModal';
@@ -57,6 +53,7 @@ import {
 } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
 import ClassroomSelector from '../../components/courses/ClassroomSelector';
+import TransferRefundModal from '../../components/courses/TransferRefundModal';
 import { DAYS_KEY_MAP } from '../../utils/scheduleConflictEngine';
 import {
   ABSENCE_LIMIT,
@@ -1133,15 +1130,6 @@ export default function CourseGroupDetail() {
 
   // Refund & Group Transfer States
   const [refundModalStudent, setRefundModalStudent] = useState(null);
-  const [checkingAttendance, setCheckingAttendance] = useState(false);
-  const [attendedSessionsCount, setAttendedSessionsCount] = useState(0);
-  const [attendedDates, setAttendedDates] = useState([]);
-  const [otherGroups, setOtherGroups] = useState([]);
-  const [refundTab, setRefundTab] = useState('refund'); // 'refund' | 'transfer'
-  const [selectedTransferGroupId, setSelectedTransferGroupId] = useState('');
-  const [refundPaymentMethod, setRefundPaymentMethod] = useState('cash');
-  const [refundReason, setRefundReason] = useState('delayed_quorum');
-  const [processingRefund, setProcessingRefund] = useState(false);
   const [selectedRefundReceipt, setSelectedRefundReceipt] = useState(null);
 
   const [saving, setSaving] = useState(false);
@@ -1896,162 +1884,6 @@ export default function CourseGroupDetail() {
     load();
   }
 
-  async function openRefundModal(student) {
-    setRefundModalStudent(student);
-    setCheckingAttendance(true);
-    setRefundTab('refund');
-    setRefundPaymentMethod('cash');
-    setRefundReason('تأخر انطلاق الفوج لعدم اكتمال النصاب الأدنى للطلاب');
-    setSelectedTransferGroupId('');
-    setAttendedSessionsCount(0);
-    setAttendedDates([]);
-
-    try {
-      const attData = await fetchStudentGroupAttendance(gid, student.id, student.student_id);
-
-      const attended = (attData || []).filter(a =>
-        a.status === 'present' || a.status === 'late' || (parseInt(a.late_minutes, 10) || 0) > 0
-      );
-
-      setAttendedSessionsCount(attended.length);
-      setAttendedDates(attended.map(a => a.attendance_date));
-
-      const grpData = await fetchOtherGroupsForCourse(courseId, gid);
-      setOtherGroups(grpData);
-    } catch (err) {
-      console.warn('Error loading attendance for refund:', err);
-    } finally {
-      setCheckingAttendance(false);
-    }
-  }
-
-  async function handleConfirmRefund() {
-    if (!refundModalStudent) return;
-    setProcessingRefund(true);
-    try {
-      const student = refundModalStudent;
-      const paidAmt = parseFloat(student.amount_paid) || 0;
-      const refNumber = `REF-${Date.now().toString().slice(-6)}`;
-      const courseTitle = `${(lang === 'en' ? (course?.title_en || course?.title_ar) : lang === 'fr' ? (course?.title_fr || course?.title_en || course?.title_ar) : course?.title_ar) || 'الكورس'} - ${group?.group_name || ''}`;
-
-      const refundReasonsMap = {
-        delayed_quorum: tr.refundReasonDelayedQuorum,
-        emergency: tr.refundReasonEmergency,
-        schedule_conflict: tr.refundReasonScheduleConflict,
-        other: tr.refundReasonOther,
-      };
-      const selectedReasonText = refundReasonsMap[refundReason] || refundReason || tr.refundReasonDelayedQuorum;
-
-      const refundMethodsMap = {
-        cash: tr.refundMethodCash,
-        bank_transfer: tr.refundMethodBank,
-        baridimob: tr.refundMethodBaridimob,
-      };
-      const selectedMethodText = refundMethodsMap[refundPaymentMethod] || refundPaymentMethod;
-      const currencyLabel = group?.currency || (language === 'ar' ? 'د.ج' : 'DZD');
-
-      await updateEnrollmentRefund(student.id, {
-        status: 'refunded',
-        payment_status: paidAmt > 0 ? 'refunded' : 'unpaid',
-        remaining_balance: 0,
-        payment_due_date: null,
-        notes: `${student.notes || ''} [${lang === 'ar' ? 'استرداد مالي كامل' : lang === 'fr' ? 'Remboursement intégral' : 'Full refund'}: ${paidAmt.toLocaleString()} ${currencyLabel} - ${refNumber}. ${tr.voucherReason} ${selectedReasonText}]`.trim()
-      });
-
-      await updateCourseGroupEnrolledCount(gid, Math.max(0, (group?.enrolled_count || 1) - 1));
-
-      // Synchronize student status to inactive if no other active courses exist
-      if (student.student_id) {
-        try {
-          const { data: otherActive } = await portalClient.database
-            .from('course_enrollments')
-            .select('id, status')
-            .eq('student_id', student.student_id)
-            .eq('status', 'confirmed');
-          const remainingActive = (otherActive || []).filter(e => e.id !== student.id);
-          if (remainingActive.length === 0) {
-            await updateStudentStatus(student.student_id, 'inactive');
-          }
-        } catch (stErr) {
-          console.warn('Could not sync student status to inactive:', stErr);
-        }
-      }
-
-      if (paidAmt > 0) {
-        try {
-          await createAcademyExpense({
-            category: 'استرداد رسوم',
-            title: `استرداد رسوم دورة: ${courseTitle} - للطالب: ${student.student_name}`,
-            amount: paidAmt,
-            paid_to: student.student_name,
-            payment_method: refundPaymentMethod,
-            notes: `سند استرجاع مالي رسمي رقم ${refNumber} بموجب الوصل الأصلي: ${student.receipt_number || tr.registeredInSystemLabel}. سبب الاسترداد: ${selectedReasonText}`,
-            recorded_by: profile?.full_name || (language === 'ar' ? 'موظف الاستقبال' : language === 'fr' ? 'Agent d\'accueil' : 'Reception Staff')
-          });
-        } catch (expErr) {
-          console.warn('Could not insert expense for refund:', expErr);
-        }
-      }
-
-      const voucherData = {
-        refund_number: refNumber,
-        original_receipt: student.receipt_number || tr.registeredInSystemLabel,
-        student_name: student.student_name,
-        student_phone: student.student_phone,
-        course_name: courseTitle,
-        total_fee: ((parseFloat(student.amount_paid) || 0) + (parseFloat(student.remaining_balance) || 0)) || group?.price || 0,
-        amount_previously_paid: paidAmt,
-        refund_amount: paidAmt,
-        payment_method: refundPaymentMethod,
-        reason: selectedReasonText,
-        refunded_by: profile?.full_name || (language === 'ar' ? 'موظف الاستقبال' : language === 'fr' ? 'Agent d\'accueil' : 'Reception Staff'),
-        created_at: new Date().toISOString()
-      };
-
-      setRefundModalStudent(null);
-      setSelectedRefundReceipt(voucherData);
-      await load();
-    } catch (err) {
-      alert(err.message || (lang === 'ar' ? 'حدث خطأ أثناء معالجة الاسترداد' : 'Error processing refund'));
-    } finally {
-      setProcessingRefund(false);
-    }
-  }
-
-  async function handleConfirmTransfer() {
-    if (!refundModalStudent || !selectedTransferGroupId) return;
-    setProcessingRefund(true);
-    try {
-      const student = refundModalStudent;
-      const targetGroup = otherGroups.find(g => g.id === selectedTransferGroupId);
-      if (!targetGroup) throw new Error('يرجى اختيار الفوج المراد التحويل إليه');
-
-      const paidAmt = parseFloat(student.amount_paid) || 0;
-      const targetPrice = parseFloat(targetGroup.price) || 0;
-      const newRem = Math.max(0, targetPrice - paidAmt);
-      const newPayStatus = newRem === 0 ? 'paid' : (paidAmt > 0 ? 'partial' : 'unpaid');
-
-      await updateEnrollmentRefund(student.id, {
-        group_id: targetGroup.id,
-        status: 'confirmed',
-        remaining_balance: newRem,
-        payment_status: newPayStatus,
-        notes: `${student.notes || ''} [تم التحويل من فوج "${group?.group_name}" إلى "${targetGroup.group_name}" لعدم اكتمال نصاب الفوج السابق]`.trim()
-      });
-
-      await updateCourseGroupEnrolledCount(gid, Math.max(0, (group?.enrolled_count || 1) - 1));
-      await updateCourseGroupEnrolledCount(targetGroup.id, (targetGroup.enrolled_count || 0) + 1);
-
-      setRefundModalStudent(null);
-      alert(`تم تحويل الطالب "${student.student_name}" بنجاح إلى فوج "${targetGroup.group_name}"! تم ترحيل كامل الرصيد المدفوع (${paidAmt.toLocaleString()} د.ج).`);
-      await load();
-    } catch (err) {
-      alert(err.message || 'حدث خطأ أثناء تحويل الطالب');
-    } finally {
-      setProcessingRefund(false);
-    }
-  }
-
   function openReprintRefundReceipt(e) {
     const refMatch = e.notes?.match(/REF-\d+/);
     const refNo = refMatch ? refMatch[0] : `REF-${e.id.slice(0, 6).toUpperCase()}`;
@@ -2615,7 +2447,7 @@ export default function CourseGroupDetail() {
                                   {/* Refund & Transfer Action Button for Active Students */}
                                   {e.status !== 'refunded' && e.status !== 'cancelled' && canManage && (
                                     <button
-                                      onClick={() => openRefundModal(e)}
+                                      onClick={() => setRefundModalStudent(e)}
                                       title={tr.refundTransferBtn}
                                       style={{
                                         display: 'inline-flex', alignItems: 'center', gap: 4,
@@ -4646,331 +4478,26 @@ export default function CourseGroupDetail() {
         />
       )}
 
-      {/* ── SMART REFUND & GROUP TRANSFER MODAL ── */}
-      {refundModalStudent && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 1100,
-          background: 'rgba(0,19,38,0.55)', backdropFilter: 'blur(4px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
-          direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: "'Cairo','Segoe UI',sans-serif"
-        }}>
-          <div style={{
-            background: 'var(--white)', borderRadius: 18, width: '100%', maxWidth: 580,
-            padding: '1.75rem', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', maxHeight: '90vh', overflowY: 'auto'
-          }}>
-            {/* Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(139,92,246,0.12)', color: '#7c3aed', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <RotateCcw size={18} />
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontWeight: 800, color: 'var(--navy)', fontSize: '1.15rem' }}>
-                    {tr.refundModalTitle}
-                  </h3>
-                  <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                    {tr.refundModalSub}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRefundModalStudent(null)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-muted)', padding: 4 }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            {/* Student & Course Summary Card */}
-            <div style={{ background: 'var(--cream)', borderRadius: 12, padding: '1rem', marginBottom: '1.25rem', border: '1px solid var(--border)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
-                <div>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.studentNameField}</span>
-                  <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '1rem' }}>{refundModalStudent.student_name}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: 2, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
-                    {refundModalStudent.student_phone || tr.noPhoneLabel}
-                  </div>
-                </div>
-                <div style={{ textAlign: isRtl ? 'left' : 'right' }}>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.regReceiptLabel}</span>
-                  <div style={{ fontWeight: 700, color: 'var(--gold-dark)', fontSize: '0.85rem' }}>
-                    {refundModalStudent.receipt_number || tr.registeredInSystemLabel}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px dashed var(--border)' }}>
-                <div>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>{tr.totalAmountLabel}</span>
-                  <div style={{ fontWeight: 700, color: 'var(--navy)', fontSize: '0.85rem' }}>
-                    {(((parseFloat(refundModalStudent.amount_paid) || 0) + (parseFloat(refundModalStudent.remaining_balance) || 0)) || group?.price || 0).toLocaleString()} {group?.currency || (language === 'ar' ? 'د.ج' : 'DZD')}
-                  </div>
-                </div>
-                <div>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>{tr.paidCurrentlyLabel}</span>
-                  <div style={{ fontWeight: 800, color: '#16a34a', fontSize: '0.85rem' }}>
-                    {(parseFloat(refundModalStudent.amount_paid) || 0).toLocaleString()} {group?.currency || (language === 'ar' ? 'د.ج' : 'DZD')}
-                  </div>
-                </div>
-                <div>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>{tr.remainingLabel}</span>
-                  <div style={{ fontWeight: 700, color: (parseFloat(refundModalStudent.remaining_balance) || 0) > 0 ? '#ef4444' : 'var(--ink-muted)', fontSize: '0.85rem' }}>
-                    {(parseFloat(refundModalStudent.remaining_balance) || 0).toLocaleString()} {group?.currency || (language === 'ar' ? 'د.ج' : 'DZD')}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Attendance & Eligibility Check Status */}
-            {checkingAttendance ? (
-              <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--ink-muted)', fontSize: '0.85rem' }}>
-                <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 8px', color: 'var(--gold)' }} />
-                {tr.checkingAttNotice}
-              </div>
-            ) : attendedSessionsCount > 0 ? (
-              /* 🚫 CASE A: Student has attended >= 1 session — REFUND BLOCKED! */
-              <div style={{ marginBottom: '1.25rem' }}>
-                <div style={{
-                  background: 'rgba(239,68,68,0.08)', border: '2px solid rgba(239,68,68,0.3)',
-                  borderRadius: 12, padding: '1.1rem', color: '#991b1b', lineHeight: 1.6
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: '0.95rem', marginBottom: 4 }}>
-                    <Lock size={18} color="#ef4444" />
-                    <span>{tr.refundBlockedTitle}</span>
-                  </div>
-                  <p style={{ margin: '4px 0 8px', fontSize: '0.82rem' }}>
-                    {tr.refundBlockedDesc(attendedSessionsCount, attendedDates.slice(0, 3).map(d => new Date(d).toLocaleDateString(dateLocale)).join(', '))}
-                  </p>
-                  <p style={{ margin: 0, fontSize: '0.8rem', color: '#b91c1c' }}>
-                    {tr.refundBlockedRule}
-                  </p>
-                </div>
-
-                <div style={{ marginTop: '1rem', background: 'var(--cream)', borderRadius: 10, padding: '1rem', border: '1px solid var(--border)' }}>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--navy)', marginBottom: 6 }}>
-                    {tr.altSolutionsHeader}
-                  </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', margin: '0 0 10px', lineHeight: 1.5 }}>
-                    {tr.altSolutionsText}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setRefundTab('transfer')}
-                    style={{
-                      width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                      padding: '0.75rem', background: 'var(--navy)', color: '#fff', border: 'none',
-                      borderRadius: 8, fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer', fontFamily: 'inherit'
-                    }}
-                  >
-                    <ArrowRightLeft size={16} /> {tr.transferStudentBtn}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              /* 🟢 CASE B: Student has NOT attended any session — REFUND AUTHORIZED! */
-              <div style={{ marginBottom: '1.25rem' }}>
-                <div style={{
-                  background: 'rgba(22,163,74,0.08)', border: '1px solid rgba(22,163,74,0.25)',
-                  borderRadius: 12, padding: '0.9rem 1.1rem', color: '#166534', marginBottom: '1rem'
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: '0.9rem', marginBottom: 2 }}>
-                    <ShieldCheck size={18} color="#16a34a" />
-                    <span>{tr.refundEligibleTitle}</span>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '0.78rem', color: '#15803d', lineHeight: 1.5 }}>
-                    {tr.refundEligibleDesc(group?.enrolled_count || 0, group?.min_students || 3)}
-                  </p>
-                </div>
-
-                {/* Tabs */}
-                <div style={{ display: 'flex', gap: 8, marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: 6 }}>
-                  <button
-                    type="button"
-                    onClick={() => setRefundTab('refund')}
-                    style={{
-                      flex: 1, padding: '0.65rem', borderRadius: 8, border: 'none',
-                      background: refundTab === 'refund' ? 'var(--navy)' : 'var(--cream)',
-                      color: refundTab === 'refund' ? '#fff' : 'var(--navy)',
-                      fontWeight: 800, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'inherit',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
-                    }}
-                  >
-                    <DollarSign size={15} /> {tr.tabFullRefund}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRefundTab('transfer')}
-                    style={{
-                      flex: 1, padding: '0.65rem', borderRadius: 8, border: 'none',
-                      background: refundTab === 'transfer' ? 'var(--navy)' : 'var(--cream)',
-                      color: refundTab === 'transfer' ? '#fff' : 'var(--navy)',
-                      fontWeight: 800, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'inherit',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
-                    }}
-                  >
-                    <ArrowRightLeft size={15} /> {tr.tabTransferGroup}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* TAB CONTENT 1: FULL REFUND (Only if not attended) */}
-            {attendedSessionsCount === 0 && refundTab === 'refund' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                <div style={{ background: 'rgba(139,92,246,0.06)', border: '1px solid rgba(139,92,246,0.2)', borderRadius: 10, padding: '0.85rem 1rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.refundAmountStudent}</span>
-                    <strong style={{ fontSize: '1.25rem', color: '#7c3aed', fontWeight: 900 }}>
-                      {(parseFloat(refundModalStudent.amount_paid) || 0).toLocaleString()} {group?.currency || (language === 'ar' ? 'د.ج' : 'DZD')}
-                    </strong>
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: '#6d28d9', marginTop: 4 }}>
-                    {tr.refund100Desc}
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
-                    {tr.refundPayoutMethod}
-                  </label>
-                  <select
-                    value={refundPaymentMethod}
-                    onChange={e => setRefundPaymentMethod(e.target.value)}
-                    style={IS}
-                  >
-                    <option value="cash">{tr.refundMethodCash}</option>
-                    <option value="bank_transfer">{tr.refundMethodBank}</option>
-                    <option value="baridimob">{tr.refundMethodBaridimob}</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
-                    {tr.refundReasonOfficial}
-                  </label>
-                  <select
-                    value={refundReason}
-                    onChange={e => setRefundReason(e.target.value)}
-                    style={IS}
-                  >
-                    <option value="delayed_quorum">{tr.refundReasonDelayedQuorum}</option>
-                    <option value="emergency">{tr.refundReasonEmergency}</option>
-                    <option value="schedule_conflict">{tr.refundReasonScheduleConflict}</option>
-                    <option value="other">{tr.refundReasonOther}</option>
-                  </select>
-                </div>
-
-                <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
-                  <button
-                    type="button"
-                    disabled={processingRefund}
-                    onClick={handleConfirmRefund}
-                    style={{
-                      flex: 1, padding: '0.8rem', background: '#7c3aed', color: '#fff',
-                      border: 'none', borderRadius: 9, fontWeight: 800, fontSize: '0.9rem',
-                      cursor: processingRefund ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
-                    }}
-                  >
-                    <RotateCcw size={16} />
-                    {processingRefund ? tr.processingRefundBtn : tr.confirmRefundActionBtn}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRefundModalStudent(null)}
-                    style={{ padding: '0.8rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, cursor: 'pointer', fontFamily: 'inherit' }}
-                  >
-                    {tr.cancelActionBtn}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* TAB CONTENT 2: GROUP TRANSFER */}
-            {refundTab === 'transfer' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-                  {tr.selectGroupPrompt}
-                </div>
-
-                {otherGroups.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '1.5rem', background: 'var(--cream)', borderRadius: 10, color: 'var(--ink-light)', fontSize: '0.82rem' }}>
-                    {tr.noOtherGroupsPrompt}
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 220, overflowY: 'auto' }}>
-                    {otherGroups.map(og => {
-                      const isSelected = selectedTransferGroupId === og.id;
-                      const ogEnrolled = og.enrolled_count || 0;
-                      const ogMax = og.max_students || 15;
-                      const ogMin = og.min_students || 3;
-                      const ogQuorum = ogEnrolled >= ogMin;
-                      const isFull = ogEnrolled >= ogMax;
-
-                      return (
-                        <div
-                          key={og.id}
-                          onClick={() => { if (!isFull) setSelectedTransferGroupId(og.id); }}
-                          style={{
-                            padding: '0.75rem 1rem', borderRadius: 10, cursor: isFull ? 'not-allowed' : 'pointer',
-                            border: isSelected ? '2px solid var(--gold)' : '1px solid var(--border)',
-                            background: isSelected ? 'rgba(196,149,42,0.08)' : isFull ? '#f3f4f6' : 'var(--white)',
-                            opacity: isFull ? 0.6 : 1, transition: 'all 0.15s'
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '0.88rem' }}>
-                              {og.group_name}
-                            </div>
-                            <span style={{
-                              fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: 100,
-                              background: ogQuorum ? 'rgba(22,163,74,0.1)' : 'rgba(245,158,11,0.1)',
-                              color: ogQuorum ? '#16a34a' : '#b45309'
-                            }}>
-                              {ogQuorum ? tr.quorumReachedBadge : tr.quorumAwaitingBadge}
-                            </span>
-                          </div>
-                          <div style={{ display: 'flex', gap: 12, marginTop: 4, fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                            <span>{tr.teacherLabelShort} {og.academy_teachers?.full_name || '—'}</span>
-                            <span>{tr.capacityLabelShort} {ogEnrolled} / {ogMax}</span>
-                            <span>{tr.startLabelShort} {og.start_date ? new Date(og.start_date).toLocaleDateString(dateLocale) : '—'}</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
-                  <button
-                    type="button"
-                    disabled={processingRefund || !selectedTransferGroupId}
-                    onClick={handleConfirmTransfer}
-                    style={{
-                      flex: 1, padding: '0.8rem', background: 'var(--navy)', color: '#fff',
-                      border: 'none', borderRadius: 9, fontWeight: 800, fontSize: '0.9rem',
-                      cursor: (processingRefund || !selectedTransferGroupId) ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                      opacity: (!selectedTransferGroupId) ? 0.5 : 1
-                    }}
-                  >
-                    <ArrowRightLeft size={16} />
-                    {processingRefund ? tr.processingRefundBtn : tr.confirmTransferActionBtn}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRefundModalStudent(null)}
-                    style={{ padding: '0.8rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, cursor: 'pointer', fontFamily: 'inherit' }}
-                  >
-                    {tr.cancelActionBtn}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {/* ── SHARED REFUND & CROSS-COURSE TRANSFER MODAL ── */}
+      <TransferRefundModal
+        isOpen={Boolean(refundModalStudent)}
+        onClose={() => setRefundModalStudent(null)}
+        enrollment={refundModalStudent}
+        currentGroup={group}
+        currentCourse={course ? { id: courseId, ...course } : { id: courseId }}
+        studentDob={refundModalStudent?.academy_students?.date_of_birth || ''}
+        lang={language}
+        isRtl={isRtl}
+        staffName={profile?.full_name}
+        onRefundSuccess={async (voucherData) => {
+          setSelectedRefundReceipt(voucherData);
+          await load();
+        }}
+        onTransferSuccess={async (msg) => {
+          alert(msg);
+          await load();
+        }}
+      />
 
       {/* ── OFFICIAL REFUND VOUCHER MODAL (سند إرجاع مالي رسمي) ── */}
       {selectedRefundReceipt && (
