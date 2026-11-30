@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import TransferRefundModal from '../../components/courses/TransferRefundModal';
 import { resolveStudentPrice, parseGroupPricing } from '../../utils/groupPricingEngine';
-import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/studentStorageEngine';
+import { uploadDualStudentIdCards } from '../../utils/studentStorageEngine';
+import IdCardDualUploader, { IdCardPreviewCard } from '../../components/students/IdCardDualUploader';
 import {
   fetchStudentById,
   updateStudent,
@@ -376,10 +377,11 @@ export default function StudentProfile() {
   const [selectedEvalForModal, setSelectedEvalForModal] = useState(null);
   const [showEvalModal, setShowEvalModal] = useState(false);
 
-  // ID card upload state
+  // ID card upload state (Front + Back)
   const [idCardFile, setIdCardFile] = useState(null);
   const [idCardPreview, setIdCardPreview] = useState('');
-  const [idCardLightbox, setIdCardLightbox] = useState(false);
+  const [idCardBackFile, setIdCardBackFile] = useState(null);
+  const [idCardBackPreview, setIdCardBackPreview] = useState('');
 
   // Course enrollment
   const [showEnrollPicker, setShowEnrollPicker] = useState(false);
@@ -557,13 +559,15 @@ export default function StudentProfile() {
   async function handleSave() {
     setSaving(true);
     try {
-      let finalIdCardUrl = editForm.id_card_url || student?.id_card_url || null;
-      let finalIdCardKey = editForm.id_card_key || student?.id_card_key || null;
-      if (idCardFile) {
-        const uploadResult = await uploadStudentIdCard(idCardFile, student.phone || student.id);
-        finalIdCardUrl = uploadResult.url;
-        finalIdCardKey = uploadResult.key;
-      }
+      const uploadedCards = await uploadDualStudentIdCards({
+        frontFile: idCardFile,
+        backFile: idCardBackFile,
+        existingFrontUrl: editForm.id_card_url || '',
+        existingFrontKey: editForm.id_card_key || '',
+        existingBackUrl: editForm.id_card_back_url || '',
+        existingBackKey: editForm.id_card_back_key || '',
+        identifier: student.phone || student.id,
+      });
 
       const updates = {
         student_name: editForm.student_name,
@@ -578,9 +582,15 @@ export default function StudentProfile() {
         level: editForm.level,
         status: editForm.status,
         notes: editForm.notes || null,
-        id_card_url: finalIdCardUrl,
-        id_card_key: finalIdCardKey,
+        id_card_url: uploadedCards.id_card_url || null,
+        id_card_key: uploadedCards.id_card_key || null,
       };
+
+      // Include back columns only when a back image exists or an existing one was cleared
+      if (uploadedCards.id_card_back_url || student?.id_card_back_url) {
+        updates.id_card_back_url = uploadedCards.id_card_back_url || null;
+        updates.id_card_back_key = uploadedCards.id_card_back_key || null;
+      }
 
       await updateStudent(id, updates);
       const updated = { ...student, ...updates };
@@ -588,6 +598,8 @@ export default function StudentProfile() {
       setEditForm(updated);
       setIdCardFile(null);
       setIdCardPreview('');
+      setIdCardBackFile(null);
+      setIdCardBackPreview('');
       setEditing(false);
     } finally {
       setSaving(false);
@@ -884,58 +896,28 @@ export default function StudentProfile() {
                     </div>
                   </div>
 
-                  {/* ID Card upload in edit mode */}
-                  <div style={{ marginBottom: '1rem', background: 'rgba(196,149,42,0.05)', border: '1px dashed rgba(196,149,42,0.4)', borderRadius: 10, padding: '0.9rem' }}>
-                    <p style={{ margin: '0 0 0.6rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Image size={14} /> {tr.idCard}
-                    </p>
-                    {(idCardPreview || student.id_card_url) ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                        {(() => {
-                          const src = idCardPreview || student.id_card_url;
-                          return isPdfUrl(src) ? (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '0.5rem 0.85rem' }}>
-                              <FileText size={20} color="#ef4444" />
-                              <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>{tr.pdfDoc}</span>
-                            </div>
-                          ) : (
-                            <img src={src} alt={tr.idCard} style={{ width: 90, height: 60, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border)', cursor: 'zoom-in' }} onClick={() => setIdCardLightbox(true)} />
-                          );
-                        })()}
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 6, background: 'var(--cream)', border: '1px solid var(--border)', fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit' }}>
-                            <Upload size={12} /> {tr.changePhoto}
-                            <input type="file" accept="image/*,.pdf" style={{ display: 'none' }}
-                              onChange={async e => {
-                                const f = e.target.files?.[0];
-                                if (!f) return;
-                                setIdCardFile(f);
-                                if (!isPdfUrl(f.name)) { setIdCardPreview(await fileToBase64(f)); }
-                                else setIdCardPreview('pdf:' + f.name);
-                              }}
-                            />
-                          </label>
-                          <button type="button" onClick={() => { setIdCardFile(null); setIdCardPreview(''); setEditForm(p => ({ ...p, id_card_url: '', id_card_key: '' })); }}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 6, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#ef4444', fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit' }}>
-                            <Trash2 size={12} /> {tr.deletePhoto}
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', padding: '0.5rem', borderRadius: 7, background: 'var(--cream)', border: '1px solid var(--border)', width: 'fit-content' }}>
-                        <Upload size={14} color="var(--ink-muted)" />
-                        <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>{tr.uploadIdCard}</span>
-                        <input type="file" accept="image/*,.pdf" style={{ display: 'none' }}
-                          onChange={async e => {
-                            const f = e.target.files?.[0];
-                            if (!f) return;
-                            setIdCardFile(f);
-                            if (!isPdfUrl(f.name)) { setIdCardPreview(await fileToBase64(f)); }
-                            else setIdCardPreview('pdf:' + f.name);
-                          }}
-                        />
-                      </label>
-                    )}
+                  {/* ID Card upload (Dual-Sided: Front + Back) in edit mode */}
+                  <div style={{ marginBottom: '1rem' }}>
+                    <IdCardDualUploader
+                      frontPreview={idCardPreview || editForm.id_card_url || ''}
+                      backPreview={idCardBackPreview || editForm.id_card_back_url || ''}
+                      frontFileName={idCardFile?.name || ''}
+                      backFileName={idCardBackFile?.name || ''}
+                      onFrontSelect={(file, preview) => { setIdCardFile(file); setIdCardPreview(preview); }}
+                      onFrontClear={() => {
+                        setIdCardFile(null);
+                        setIdCardPreview('');
+                        setEditForm(p => ({ ...p, id_card_url: '', id_card_key: '' }));
+                      }}
+                      onBackSelect={(file, preview) => { setIdCardBackFile(file); setIdCardBackPreview(preview); }}
+                      onBackClear={() => {
+                        setIdCardBackFile(null);
+                        setIdCardBackPreview('');
+                        setEditForm(p => ({ ...p, id_card_back_url: '', id_card_back_key: '' }));
+                      }}
+                      lang={lang}
+                      compact
+                    />
                   </div>
 
                   <div style={{ display: 'flex', gap: 10, marginTop: '0.5rem' }}>
@@ -943,7 +925,7 @@ export default function StudentProfile() {
                       {saving ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Save size={16} />}
                       {saving ? tr.saving : tr.saveEdits}
                     </button>
-                    <button onClick={() => { setEditing(false); setEditForm(student); }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit' }}>
+                    <button onClick={() => { setEditing(false); setEditForm(student); setIdCardFile(null); setIdCardPreview(''); setIdCardBackFile(null); setIdCardBackPreview(''); }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.65rem 1.25rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit' }}>
                       <X size={14} /> {tr.cancel}
                     </button>
                   </div>
@@ -958,50 +940,12 @@ export default function StudentProfile() {
                   <InfoRow icon={User}     label={tr.labelGuardian}     value={student.guardian_name} isRtl={isRtl} />
                   {canViewPhoneNumbers && <InfoRow icon={Phone}    label={tr.labelGuardianPhone} value={student.guardian_phone} ltr isRtl={isRtl} />}
 
-                  {/* ── ID Card Preview Card ── */}
-                  {student.id_card_url && (
-                    <div style={{ marginTop: '1rem', background: 'rgba(196,149,42,0.05)', border: '1px solid rgba(196,149,42,0.25)', borderRadius: 12, padding: '1rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: '0.75rem' }}>
-                        <Image size={15} color="var(--gold)" />
-                        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{tr.idCard}</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                        {isPdfUrl(student.id_card_url) ? (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '0.6rem 1rem' }}>
-                            <FileText size={22} color="#ef4444" />
-                            <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ink)' }}>{tr.pdfDoc}</span>
-                          </div>
-                        ) : (
-                          <img
-                            src={student.id_card_url}
-                            alt={tr.idCard}
-                            style={{ width: 110, height: 70, objectFit: 'cover', borderRadius: 8, border: '2px solid var(--border)', cursor: 'zoom-in', boxShadow: 'var(--shadow-sm)' }}
-                            onClick={() => setIdCardLightbox(true)}
-                          />
-                        )}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          {!isPdfUrl(student.id_card_url) && (
-                            <button
-                              type="button"
-                              onClick={() => setIdCardLightbox(true)}
-                              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 7, background: 'var(--cream)', border: '1px solid var(--border)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', color: 'var(--navy)' }}
-                            >
-                              <Eye size={13} /> {tr.preview}
-                            </button>
-                          )}
-                          <a
-                            href={student.id_card_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            download
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 7, background: 'rgba(22,163,74,0.07)', border: '1px solid rgba(22,163,74,0.2)', fontSize: '0.78rem', fontWeight: 600, color: '#16a34a', textDecoration: 'none', fontFamily: 'inherit' }}
-                          >
-                            <Download size={13} /> {tr.download}
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  {/* ── Dual-Sided ID Card Preview Card ── */}
+                  <IdCardPreviewCard
+                    frontUrl={student.id_card_url}
+                    backUrl={student.id_card_back_url}
+                    lang={lang}
+                  />
                 </div>
               )}
             </div>
@@ -1522,39 +1466,6 @@ export default function StudentProfile() {
           </div>
         </div>
       )}
-
-      {/* ── ID CARD LIGHTBOX ── */}
-      {idCardLightbox && (student.id_card_url || idCardPreview) && (() => {
-        const src = idCardPreview && !idCardPreview.startsWith('pdf:') ? idCardPreview : student.id_card_url;
-        if (!src || isPdfUrl(src)) return null;
-        return (
-          <div
-            onClick={() => setIdCardLightbox(false)}
-            style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,0,0,0.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', cursor: 'zoom-out' }}
-          >
-            <img
-              src={src}
-              alt={tr.idCard}
-              style={{ maxWidth: '92vw', maxHeight: '92vh', objectFit: 'contain', borderRadius: 10, boxShadow: '0 10px 50px rgba(0,0,0,0.7)' }}
-              onClick={ev => ev.stopPropagation()}
-            />
-            <button
-              onClick={() => setIdCardLightbox(false)}
-              style={{ position: 'absolute', top: 16, right: 16, background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: '50%', width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff' }}
-            >
-              <X size={20} />
-            </button>
-            <a
-              href={src}
-              download
-              onClick={ev => ev.stopPropagation()}
-              style={{ position: 'absolute', bottom: 20, left: '50%', transform: 'translateX(-50%)', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0.55rem 1.25rem', background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 9, color: '#fff', fontWeight: 700, fontSize: '0.85rem', textDecoration: 'none' }}
-            >
-              <Download size={15} /> {tr.downloadImg}
-            </a>
-          </div>
-        );
-      })()}
 
       {/* ── SET / RESET STUDENT PASSWORD MODAL ── */}
       {showPasswordModal && (

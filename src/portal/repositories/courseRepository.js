@@ -58,7 +58,7 @@ export async function fetchCourseGroupDetail(gid, courseId) {
 export async function fetchGroupEnrollmentsFull(gid) {
   const { data, error } = await portalClient.database
     .from('course_enrollments')
-    .select('*, academy_students(student_code, date_of_birth, id_card_url)')
+    .select('*, academy_students(student_code, date_of_birth, id_card_url, id_card_back_url)')
     .eq('group_id', gid)
     .order('created_at', { ascending: false });
   if (error) throw error;

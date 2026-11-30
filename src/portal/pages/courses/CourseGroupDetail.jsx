@@ -69,7 +69,8 @@ import {
   serializeGroupPricing,
   resolveStudentPrice
 } from '../../utils/groupPricingEngine';
-import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/studentStorageEngine';
+import { uploadDualStudentIdCards } from '../../utils/studentStorageEngine';
+import IdCardDualUploader from '../../components/students/IdCardDualUploader';
 
 const DAYS_I18N = {
   ar: { sunday: 'الأحد', monday: 'الاثنين', tuesday: 'الثلاثاء', wednesday: 'الأربعاء', thursday: 'الخميس', friday: 'الجمعة', saturday: 'السبت' },
@@ -1179,12 +1180,14 @@ export default function CourseGroupDetail() {
     payment_method: 'cash',
     notes: '',
     id_card_url: '', id_card_key: '',
+    id_card_back_url: '', id_card_back_key: '',
   });
   const [studentSuggestions, setStudentSuggestions] = useState([]);
   const [guardianRequired, setGuardianRequired] = useState(false);
   const [idCardFile, setIdCardFile] = useState(null);
   const [idCardPreview, setIdCardPreview] = useState('');
-  const [idCardLightbox, setIdCardLightbox] = useState(false);
+  const [idCardBackFile, setIdCardBackFile] = useState(null);
+  const [idCardBackPreview, setIdCardBackPreview] = useState('');
 
   async function load() {
     setLoading(true);
@@ -1552,10 +1555,15 @@ export default function CourseGroupDetail() {
         amount_paid: autoAmount > 0 ? autoAmount : (prev.amount_paid || ''),
         id_card_url: s.id_card_url || '',
         id_card_key: s.id_card_key || '',
+        id_card_back_url: s.id_card_back_url || '',
+        id_card_back_key: s.id_card_back_key || '',
       };
     });
-    // If existing student has an ID card, show preview
-    if (s.id_card_url) setIdCardPreview(s.id_card_url);
+    // If existing student has an ID card, show front & back previews
+    setIdCardFile(null);
+    setIdCardBackFile(null);
+    setIdCardPreview(s.id_card_url || '');
+    setIdCardBackPreview(s.id_card_back_url || '');
     setStudentSuggestions([]);
   }
 
@@ -1664,14 +1672,20 @@ export default function CourseGroupDetail() {
     if (!eForm.date_of_birth) { alert('يرجى إدخال تاريخ ميلاد الطالب لتحديد الفئة العمرية والسعر المناسب للمجموعة'); return; }
     setSaving(true);
     try {
-      // Upload ID card if a new file was selected
-      let finalIdCardUrl = eForm.id_card_url || '';
-      let finalIdCardKey = eForm.id_card_key || '';
-      if (idCardFile) {
-        const uploadResult = await uploadStudentIdCard(idCardFile, eForm.student_phone || eForm.student_name);
-        finalIdCardUrl = uploadResult.url;
-        finalIdCardKey = uploadResult.key;
-      }
+      // Upload ID card (Front & Back in parallel) if new files were selected
+      const uploadedCards = await uploadDualStudentIdCards({
+        frontFile: idCardFile,
+        backFile: idCardBackFile,
+        existingFrontUrl: eForm.id_card_url || '',
+        existingFrontKey: eForm.id_card_key || '',
+        existingBackUrl: eForm.id_card_back_url || '',
+        existingBackKey: eForm.id_card_back_key || '',
+        identifier: eForm.student_phone || eForm.student_name,
+      });
+      const finalIdCardUrl = uploadedCards.id_card_url;
+      const finalIdCardKey = uploadedCards.id_card_key;
+      const finalIdCardBackUrl = uploadedCards.id_card_back_url;
+      const finalIdCardBackKey = uploadedCards.id_card_back_key;
 
       const studentPriceInfo = resolveStudentPrice(group, course, eForm.date_of_birth, language);
       const studentPrice = studentPriceInfo.applicablePrice;
@@ -1711,7 +1725,7 @@ export default function CourseGroupDetail() {
             assignedStudentId = existingStudent.id;
             assignedCode = existingStudent.student_code || null;
           } else {
-            const newStudent = await createStudent({
+            const newStudentPayload = {
               student_name: eForm.student_name,
               phone: eForm.student_phone,
               email: eForm.email || null,
@@ -1724,7 +1738,12 @@ export default function CourseGroupDetail() {
               target_language: course?.teaching_language || 'english',
               level: course?.level || 'A1',
               status: 'active',
-            });
+            };
+            if (finalIdCardBackUrl) {
+              newStudentPayload.id_card_back_url = finalIdCardBackUrl;
+              newStudentPayload.id_card_back_key = finalIdCardBackKey || null;
+            }
+            const newStudent = await createStudent(newStudentPayload);
             if (newStudent?.id) {
               assignedStudentId = newStudent.id;
               assignedCode = newStudent.student_code || null;
@@ -1759,6 +1778,7 @@ export default function CourseGroupDetail() {
           if (eForm.email) updateFields.email = eForm.email;
           if (eForm.address) updateFields.address = eForm.address;
           if (finalIdCardUrl) { updateFields.id_card_url = finalIdCardUrl; updateFields.id_card_key = finalIdCardKey; }
+          if (finalIdCardBackUrl) { updateFields.id_card_back_url = finalIdCardBackUrl; updateFields.id_card_back_key = finalIdCardBackKey; }
           await updateStudent(assignedStudentId, updateFields);
         } catch (uErr) {
           console.warn('Update student error:', uErr);
@@ -1837,9 +1857,12 @@ export default function CourseGroupDetail() {
         payment_status: 'unpaid', amount_paid: '', payment_due_date: '',
         payment_method: 'cash', notes: '',
         id_card_url: '', id_card_key: '',
+        id_card_back_url: '', id_card_back_key: '',
       });
       setIdCardFile(null);
       setIdCardPreview('');
+      setIdCardBackFile(null);
+      setIdCardBackPreview('');
 
       const receiptData = {
         receipt_number: receiptNo || `REC-${Date.now().toString().slice(-6)}`,
@@ -3308,9 +3331,14 @@ export default function CourseGroupDetail() {
                           guardian_phone: '',
                           id_card_url: '',
                           id_card_key: '',
+                          id_card_back_url: '',
+                          id_card_back_key: '',
                         }));
                         setStudentSuggestions([]);
-                        setIdCardPreview(null);
+                        setIdCardFile(null);
+                        setIdCardPreview('');
+                        setIdCardBackFile(null);
+                        setIdCardBackPreview('');
                       }}
                       style={{
                         position: 'absolute',
@@ -3525,57 +3553,27 @@ export default function CourseGroupDetail() {
                 </div>
               </div>
 
-              {/* ── ID Card Upload ── */}
-              <div style={{ background: 'rgba(196,149,42,0.05)', border: '1px dashed rgba(196,149,42,0.4)', borderRadius: 10, padding: '0.9rem' }}>
-                <p style={{ margin: '0 0 0.6rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Image size={14} /> {tr.idCardOptional}
-                </p>
-                {idCardPreview ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                    {isPdfUrl(idCardPreview) ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '0.5rem 0.85rem' }}>
-                        <FileText size={20} color="#ef4444" />
-                        <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--ink)' }}>{tr.uploadedPdf}</span>
-                      </div>
-                    ) : (
-                      <img
-                        src={idCardPreview}
-                        alt="بطاقة الهوية"
-                        style={{ width: 90, height: 60, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border)', cursor: 'pointer' }}
-                        onClick={() => setIdCardLightbox(true)}
-                      />
-                    )}
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button type="button" onClick={() => setIdCardLightbox(true)}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 6, background: 'var(--cream)', border: '1px solid var(--border)', fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit' }}>
-                        <Eye size={12} /> {tr.previewBtn}
-                      </button>
-                      <button type="button" onClick={() => { setIdCardFile(null); setIdCardPreview(''); setEForm(p => ({ ...p, id_card_url: '', id_card_key: '' })); }}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 6, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#ef4444', fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit' }}>
-                        <Trash2 size={12} /> {tr.deleteBtn}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', padding: '0.5rem', borderRadius: 7, background: 'var(--cream)', border: '1px solid var(--border)', width: 'fit-content' }}>
-                    <Upload size={14} color="var(--ink-muted)" />
-                    <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>{tr.chooseFileBtn}</span>
-                    <input type="file" accept="image/*,.pdf" style={{ display: 'none' }}
-                      onChange={async e => {
-                        const f = e.target.files?.[0];
-                        if (!f) return;
-                        setIdCardFile(f);
-                        if (!isPdfUrl(f.name)) {
-                          const preview = await fileToBase64(f);
-                          setIdCardPreview(preview);
-                        } else {
-                          setIdCardPreview('pdf:' + f.name);
-                        }
-                      }}
-                    />
-                  </label>
-                )}
-              </div>
+              {/* ── ID Card Upload (Dual-Sided: Front + Back) ── */}
+              <IdCardDualUploader
+                frontPreview={idCardPreview}
+                backPreview={idCardBackPreview}
+                frontFileName={idCardFile?.name || ''}
+                backFileName={idCardBackFile?.name || ''}
+                onFrontSelect={(file, preview) => { setIdCardFile(file); setIdCardPreview(preview); }}
+                onFrontClear={() => {
+                  setIdCardFile(null);
+                  setIdCardPreview('');
+                  setEForm(p => ({ ...p, id_card_url: '', id_card_key: '' }));
+                }}
+                onBackSelect={(file, preview) => { setIdCardBackFile(file); setIdCardBackPreview(preview); }}
+                onBackClear={() => {
+                  setIdCardBackFile(null);
+                  setIdCardBackPreview('');
+                  setEForm(p => ({ ...p, id_card_back_url: '', id_card_back_key: '' }));
+                }}
+                lang={language}
+                compact
+              />
 
               {/* Guardian (auto-filled or required for school support) */}
               {(guardianRequired || eForm.guardian_name) && (
@@ -3810,27 +3808,6 @@ export default function CourseGroupDetail() {
               </div>
             </form>
           </div>
-        </div>
-      )}
-
-      {/* ── ID CARD LIGHTBOX (in-enrollment preview) ── */}
-      {idCardLightbox && idCardPreview && !isPdfUrl(idCardPreview) && (
-        <div
-          onClick={() => setIdCardLightbox(false)}
-          style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', cursor: 'zoom-out' }}
-        >
-          <img
-            src={idCardPreview}
-            alt="بطاقة الهوية - معاينة"
-            style={{ maxWidth: '90vw', maxHeight: '90vh', objectFit: 'contain', borderRadius: 10, boxShadow: '0 8px 40px rgba(0,0,0,0.6)' }}
-            onClick={ev => ev.stopPropagation()}
-          />
-          <button
-            onClick={() => setIdCardLightbox(false)}
-            style={{ position: 'absolute', top: 16, right: 16, background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: '50%', width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff' }}
-          >
-            <X size={18} />
-          </button>
         </div>
       )}
 

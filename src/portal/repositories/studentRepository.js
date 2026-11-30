@@ -200,7 +200,7 @@ export async function searchStudents(query) {
   const q = query.trim();
   const { data, error } = await portalClient.database
     .from('academy_students')
-    .select('id, student_name, student_code, phone, email, address, guardian_name, guardian_phone, date_of_birth, id_card_url, id_card_key')
+    .select('id, student_name, student_code, phone, email, address, guardian_name, guardian_phone, date_of_birth, id_card_url, id_card_key, id_card_back_url, id_card_back_key')
     .or(`student_name.ilike.%${q}%,phone.ilike.%${q}%,student_code.ilike.%${q}%`)
     .limit(8);
   if (error) {

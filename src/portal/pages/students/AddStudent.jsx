@@ -10,7 +10,8 @@ import {
   Key, Eye, EyeOff, Sparkles, Printer, MessageCircle, Copy, CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
-import { uploadStudentIdCard, isPdfUrl, fileToBase64 } from '../../utils/studentStorageEngine';
+import { uploadDualStudentIdCards } from '../../utils/studentStorageEngine';
+import IdCardDualUploader from '../../components/students/IdCardDualUploader';
 import { resolveStudentPrice } from '../../utils/groupPricingEngine';
 import {
   createStudent,
@@ -862,9 +863,11 @@ export default function AddStudent() {
     });
   }, []);
 
-  // ID card
+  // ID card (Front + Back)
   const [idCardFile, setIdCardFile] = useState(null);
   const [idCardPreview, setIdCardPreview] = useState('');
+  const [idCardBackFile, setIdCardBackFile] = useState(null);
+  const [idCardBackPreview, setIdCardBackPreview] = useState('');
 
   // Open groups & dropdown state
   const [openGroups, setOpenGroups] = useState([]);
@@ -1070,12 +1073,22 @@ export default function AddStudent() {
         notes: form.notes.trim() || null,
       };
 
-      // Upload ID card
-      if (idCardFile) {
+      // Upload ID card (Front & Back in parallel)
+      if (idCardFile || idCardBackFile) {
         try {
-          const up = await uploadStudentIdCard(idCardFile, form.phone.trim() || form.student_name.trim());
-          studentPayload.id_card_url = up.url;
-          studentPayload.id_card_key = up.key;
+          const uploadedCards = await uploadDualStudentIdCards({
+            frontFile: idCardFile,
+            backFile: idCardBackFile,
+            identifier: form.phone.trim() || form.student_name.trim(),
+          });
+          if (uploadedCards.id_card_url) {
+            studentPayload.id_card_url = uploadedCards.id_card_url;
+            studentPayload.id_card_key = uploadedCards.id_card_key;
+          }
+          if (uploadedCards.id_card_back_url) {
+            studentPayload.id_card_back_url = uploadedCards.id_card_back_url;
+            studentPayload.id_card_back_key = uploadedCards.id_card_back_key;
+          }
         } catch (upErr) { console.warn('ID card upload error:', upErr); }
       }
 
@@ -1339,44 +1352,19 @@ export default function AddStudent() {
             </div>
           )}
 
-          {/* ID Card Upload */}
-          <div style={{ marginTop: '0.5rem', background: 'rgba(196,149,42,0.05)', border: '1px dashed rgba(196,149,42,0.4)', borderRadius: 12, padding: '1rem' }}>
-            <p style={{ margin: '0 0 0.65rem', fontSize: '0.82rem', fontWeight: 700, color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: 7 }}>
-              <Image size={15} /> {tr.idCardTitle}
-            </p>
-            {idCardPreview ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                {isPdfUrl(idCardPreview) ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '0.6rem 1rem' }}>
-                    <FileText size={22} color="#ef4444" />
-                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--ink)' }}>{idCardFile?.name || tr.pdfFile}</span>
-                  </div>
-                ) : (
-                  <img src={idCardPreview} alt={tr.idCardAlt} style={{ width: 120, height: 75, objectFit: 'cover', borderRadius: 8, border: '2px solid var(--border)', boxShadow: 'var(--shadow-sm)' }} />
-                )}
-                <button
-                  type="button"
-                  onClick={() => { setIdCardFile(null); setIdCardPreview(''); }}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 7, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#ef4444', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
-                >
-                  <Trash2 size={13} /> {tr.remove}
-                </button>
-              </div>
-            ) : (
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '0.65rem 1.25rem', borderRadius: 9, background: 'var(--cream)', border: '1px solid var(--border)' }}>
-                <Upload size={16} color="var(--ink-muted)" />
-                <span style={{ fontSize: '0.85rem', color: 'var(--ink-muted)', fontWeight: 500 }}>{tr.chooseFile}</span>
-                <input
-                  id="s-idcard" type="file" accept="image/*,.pdf" style={{ display: 'none' }}
-                  onChange={async e => {
-                    const f = e.target.files?.[0]; if (!f) return;
-                    setIdCardFile(f);
-                    if (!isPdfUrl(f.name)) setIdCardPreview(await fileToBase64(f));
-                    else setIdCardPreview('pdf:' + f.name);
-                  }}
-                />
-              </label>
-            )}
+          {/* ID Card Upload (Dual-Sided: Front + Back) */}
+          <div style={{ marginTop: '0.5rem' }}>
+            <IdCardDualUploader
+              frontPreview={idCardPreview}
+              backPreview={idCardBackPreview}
+              frontFileName={idCardFile?.name || ''}
+              backFileName={idCardBackFile?.name || ''}
+              onFrontSelect={(file, preview) => { setIdCardFile(file); setIdCardPreview(preview); }}
+              onFrontClear={() => { setIdCardFile(null); setIdCardPreview(''); }}
+              onBackSelect={(file, preview) => { setIdCardBackFile(file); setIdCardBackPreview(preview); }}
+              onBackClear={() => { setIdCardBackFile(null); setIdCardBackPreview(''); }}
+              lang={lang}
+            />
           </div>
         </div>
 
