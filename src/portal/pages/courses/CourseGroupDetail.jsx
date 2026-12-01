@@ -67,7 +67,9 @@ import {
   calculateStudentAge,
   parseGroupPricing,
   serializeGroupPricing,
-  resolveStudentPrice
+  resolveStudentPrice,
+  validateStudentDob,
+  getStudentDobBounds
 } from '../../utils/groupPricingEngine';
 import { uploadDualStudentIdCards } from '../../utils/studentStorageEngine';
 import IdCardDualUploader from '../../components/students/IdCardDualUploader';
@@ -1669,7 +1671,8 @@ export default function CourseGroupDetail() {
   async function handleEnroll(e) {
     e.preventDefault();
     if (!eForm.student_name) { alert('يرجى إدخال أو اختيار اسم الطالب'); return; }
-    if (!eForm.date_of_birth) { alert('يرجى إدخال تاريخ ميلاد الطالب لتحديد الفئة العمرية والسعر المناسب للمجموعة'); return; }
+    const dobCheck = validateStudentDob(eForm.date_of_birth, language, { required: true });
+    if (!dobCheck.valid) { alert(dobCheck.error); return; }
     setSaving(true);
     try {
       // Upload ID card (Front & Back in parallel) if new files were selected
@@ -3462,21 +3465,40 @@ export default function CourseGroupDetail() {
                 </div>
                 <div>
                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.dobField}</label>
-                  <input
-                    type="date"
-                    required
-                    style={{ ...IS, direction: 'ltr' }}
-                    value={eForm.date_of_birth}
-                    onChange={e => {
-                      const newDob = e.target.value;
-                      const resolved = resolveStudentPrice(group, course, newDob, language);
-                      setEForm(p => ({
-                        ...p,
-                        date_of_birth: newDob,
-                        amount_paid: p.payment_status === 'paid' ? resolved.applicablePrice : p.amount_paid,
-                      }));
-                    }}
-                  />
+                  {(() => {
+                    const dobBounds = getStudentDobBounds();
+                    const dobCheck = eForm.date_of_birth ? validateStudentDob(eForm.date_of_birth, language, { required: false }) : null;
+                    return (
+                      <>
+                        <input
+                          type="date"
+                          required
+                          min={dobBounds.minDate}
+                          max={dobBounds.maxDate}
+                          style={{
+                            ...IS,
+                            direction: 'ltr',
+                            ...(dobCheck && !dobCheck.valid ? { borderColor: '#dc2626' } : {}),
+                          }}
+                          value={eForm.date_of_birth}
+                          onChange={e => {
+                            const newDob = e.target.value;
+                            const resolved = resolveStudentPrice(group, course, newDob, language);
+                            setEForm(p => ({
+                              ...p,
+                              date_of_birth: newDob,
+                              amount_paid: p.payment_status === 'paid' ? resolved.applicablePrice : p.amount_paid,
+                            }));
+                          }}
+                        />
+                        {dobCheck && !dobCheck.valid && (
+                          <div style={{ fontSize: '0.72rem', color: '#dc2626', fontWeight: 700, marginTop: 4 }}>
+                            {dobCheck.error}
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
 

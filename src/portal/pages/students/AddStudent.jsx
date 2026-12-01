@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { uploadDualStudentIdCards } from '../../utils/studentStorageEngine';
 import IdCardDualUploader from '../../components/students/IdCardDualUploader';
-import { resolveStudentPrice } from '../../utils/groupPricingEngine';
+import { resolveStudentPrice, validateStudentDob, getStudentDobBounds } from '../../utils/groupPricingEngine';
 import {
   createStudent,
   createEnrollment,
@@ -44,7 +44,7 @@ const ADD_STUDENT_I18N = {
     fullNamePlaceholder: 'أدخل الاسم الكامل للطالب',
     phone: 'رقم الهاتف *',
     email: 'البريد الإلكتروني',
-    dob: 'تاريخ الميلاد',
+    dob: 'تاريخ الميلاد *',
     nationality: 'الجنسية',
     nationalityPlaceholder: 'الجزائرية',
     address: 'عنوان السكن',
@@ -148,7 +148,7 @@ const ADD_STUDENT_I18N = {
     fullNamePlaceholder: 'Enter student full name',
     phone: 'Phone Number *',
     email: 'Email Address',
-    dob: 'Date of Birth',
+    dob: 'Date of Birth *',
     nationality: 'Nationality',
     nationalityPlaceholder: 'e.g. Algerian',
     address: 'Residential Address',
@@ -252,7 +252,7 @@ const ADD_STUDENT_I18N = {
     fullNamePlaceholder: 'Entrez le nom complet de l\'étudiant',
     phone: 'Numéro de téléphone *',
     email: 'Adresse e-mail',
-    dob: 'Date de naissance',
+    dob: 'Date de naissance *',
     nationality: 'Nationalité',
     nationalityPlaceholder: 'ex. Algérienne',
     address: 'Adresse du domicile',
@@ -1031,6 +1031,12 @@ export default function AddStudent() {
       showToast(tr.errNamePhone, 'warning');
       return;
     }
+    const dobCheck = validateStudentDob(form.date_of_birth, lang, { required: true });
+    if (!dobCheck.valid) {
+      setError(dobCheck.error);
+      showToast(dobCheck.error, 'warning');
+      return;
+    }
     if (!eForm.group_id || !selectedGroup) {
       setError(tr.errSelectGroup);
       showToast(tr.errSelectGroup, 'warning');
@@ -1270,7 +1276,33 @@ export default function AddStudent() {
               <input id="s-email" type="email" value={form.email} onChange={e => set('email', e.target.value)} style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} placeholder="example@email.com" />
             </Field>
             <Field label={tr.dob}>
-              <input id="s-dob" type="date" value={form.date_of_birth} onChange={e => set('date_of_birth', e.target.value)} style={{ ...INPUT_STYLE, colorScheme: 'light' }} />
+              {(() => {
+                const dobBounds = getStudentDobBounds();
+                const dobCheck = form.date_of_birth ? validateStudentDob(form.date_of_birth, lang, { required: false }) : null;
+                return (
+                  <>
+                    <input
+                      id="s-dob"
+                      type="date"
+                      required
+                      min={dobBounds.minDate}
+                      max={dobBounds.maxDate}
+                      value={form.date_of_birth}
+                      onChange={e => set('date_of_birth', e.target.value)}
+                      style={{
+                        ...INPUT_STYLE,
+                        colorScheme: 'light',
+                        ...(dobCheck && !dobCheck.valid ? { borderColor: '#dc2626' } : {}),
+                      }}
+                    />
+                    {dobCheck && !dobCheck.valid && (
+                      <div style={{ fontSize: '0.72rem', color: '#dc2626', fontWeight: 700, marginTop: 4 }}>
+                        {dobCheck.error}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </Field>
             <Field label={tr.nationality}>
               <input id="s-nationality" type="text" value={form.nationality} onChange={e => set('nationality', e.target.value)} style={INPUT_STYLE} placeholder={tr.nationalityPlaceholder} />

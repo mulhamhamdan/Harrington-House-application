@@ -10,7 +10,7 @@ import {
   BookOpen, RotateCcw, ExternalLink, ArrowRightLeft
 } from 'lucide-react';
 import TransferRefundModal from '../../components/courses/TransferRefundModal';
-import { resolveStudentPrice, parseGroupPricing } from '../../utils/groupPricingEngine';
+import { resolveStudentPrice, parseGroupPricing, validateStudentDob, getStudentDobBounds } from '../../utils/groupPricingEngine';
 import { uploadDualStudentIdCards } from '../../utils/studentStorageEngine';
 import IdCardDualUploader, { IdCardPreviewCard } from '../../components/students/IdCardDualUploader';
 import {
@@ -557,6 +557,11 @@ export default function StudentProfile() {
   }, [id]);
 
   async function handleSave() {
+    const dobCheck = validateStudentDob(editForm.date_of_birth, lang, { required: true });
+    if (!dobCheck.valid) {
+      alert(dobCheck.error);
+      return;
+    }
     setSaving(true);
     try {
       const uploadedCards = await uploadDualStudentIdCards({
@@ -875,7 +880,7 @@ export default function StudentProfile() {
                       { key: 'student_name',   label: tr.labelFullName,       type: 'text' },
                       { key: 'phone',           label: tr.labelPhone,          type: 'tel' },
                       { key: 'email',           label: tr.labelEmail,          type: 'email' },
-                      { key: 'date_of_birth',   label: tr.labelDob,            type: 'date' },
+                      { key: 'date_of_birth',   label: `${tr.labelDob} *`,     type: 'date' },
                       { key: 'nationality',     label: tr.labelNationality,    type: 'text' },
                       { key: 'address',         label: tr.labelAddress,        type: 'text' },
                       { key: 'guardian_name',   label: tr.labelGuardian,       type: 'text' },
@@ -883,7 +888,33 @@ export default function StudentProfile() {
                     ].map(f => (
                       <div key={f.key} style={{ marginBottom: '1rem' }}>
                         <label style={{ display: 'block', color: 'var(--ink-muted)', fontSize: '0.75rem', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-ui)', fontWeight: 600 }}>{f.label}</label>
-                        <input type={f.type} value={editForm[f.key] || ''} onChange={e => setEditForm(p => ({ ...p, [f.key]: e.target.value }))} style={INPUT_S} />
+                        {f.key === 'date_of_birth' ? (() => {
+                          const dobBounds = getStudentDobBounds();
+                          const dobCheck = editForm.date_of_birth ? validateStudentDob(editForm.date_of_birth, lang, { required: false }) : null;
+                          return (
+                            <>
+                              <input
+                                type="date"
+                                required
+                                min={dobBounds.minDate}
+                                max={dobBounds.maxDate}
+                                value={editForm[f.key] || ''}
+                                onChange={e => setEditForm(p => ({ ...p, [f.key]: e.target.value }))}
+                                style={{
+                                  ...INPUT_S,
+                                  ...(dobCheck && !dobCheck.valid ? { borderColor: '#dc2626' } : {}),
+                                }}
+                              />
+                              {dobCheck && !dobCheck.valid && (
+                                <div style={{ fontSize: '0.72rem', color: '#dc2626', fontWeight: 700, marginTop: 4 }}>
+                                  {dobCheck.error}
+                                </div>
+                              )}
+                            </>
+                          );
+                        })() : (
+                          <input type={f.type} value={editForm[f.key] || ''} onChange={e => setEditForm(p => ({ ...p, [f.key]: e.target.value }))} style={INPUT_S} />
+                        )}
                       </div>
                     ))}
                     <div style={{ marginBottom: '1rem' }}>

@@ -1,6 +1,71 @@
 // ── Group Pricing & Student Age Calculation Engine ──────────────────────
 // Supports standard pricing and dynamic age-tiered pricing (e.g. < 14 vs >= 14)
 
+export const STUDENT_MIN_AGE = 6;
+export const STUDENT_MAX_AGE = 70;
+
+/**
+ * Returns { minDate, maxDate } (YYYY-MM-DD) for a valid student age between 6 and 70 years.
+ */
+export function getStudentDobBounds(referenceDate = new Date()) {
+  const maxD = new Date(referenceDate.getFullYear() - STUDENT_MIN_AGE, referenceDate.getMonth(), referenceDate.getDate());
+  const minD = new Date(referenceDate.getFullYear() - (STUDENT_MAX_AGE + 1), referenceDate.getMonth(), referenceDate.getDate() + 1);
+  const fmt = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+  return { minDate: fmt(minD), maxDate: fmt(maxD) };
+}
+
+/**
+ * Validates a student's date of birth: must be a valid 4-digit year and age between 6 and 70.
+ */
+export function validateStudentDob(dateOfBirth, lang = 'ar', { required = true } = {}) {
+  const raw = typeof dateOfBirth === 'string' ? dateOfBirth.trim() : '';
+  if (!raw) {
+    if (!required) return { valid: true, age: null, error: null };
+    return {
+      valid: false,
+      age: null,
+      error: lang === 'en'
+        ? 'Please enter the student date of birth.'
+        : lang === 'fr'
+          ? 'Veuillez saisir la date de naissance de l’étudiant.'
+          : 'يرجى إدخال تاريخ ميلاد الطالب.',
+    };
+  }
+
+  const dob = new Date(raw);
+  if (isNaN(dob.getTime()) || dob.getFullYear() < 1900) {
+    return {
+      valid: false,
+      age: null,
+      error: lang === 'en'
+        ? 'Invalid date of birth. Please enter a full 4-digit year (e.g. 2012).'
+        : lang === 'fr'
+          ? 'Date de naissance invalide. Veuillez saisir l’année complète sur 4 chiffres (ex. 2012).'
+          : 'تاريخ الميلاد غير صحيح، يرجى كتابة السنة كاملة بأربعة أرقام (مثال: 2012).',
+    };
+  }
+
+  const age = calculateStudentAge(raw);
+  if (age === null || age < STUDENT_MIN_AGE || age > STUDENT_MAX_AGE) {
+    return {
+      valid: false,
+      age,
+      error: lang === 'en'
+        ? `Student age must be between ${STUDENT_MIN_AGE} and ${STUDENT_MAX_AGE} years.`
+        : lang === 'fr'
+          ? `L’âge de l’étudiant doit être compris entre ${STUDENT_MIN_AGE} et ${STUDENT_MAX_AGE} ans.`
+          : `عمر الطالب غير مقبول: يجب أن يكون العمر بين ${STUDENT_MIN_AGE} و${STUDENT_MAX_AGE} سنة.`,
+    };
+  }
+
+  return { valid: true, age, error: null };
+}
+
 /**
  * Calculates a student's age in completed years from their date of birth.
  * Returns null if invalid or missing.
@@ -8,7 +73,7 @@
 export function calculateStudentAge(dateOfBirth) {
   if (!dateOfBirth) return null;
   const dob = new Date(dateOfBirth);
-  if (isNaN(dob.getTime())) return null;
+  if (isNaN(dob.getTime()) || dob.getFullYear() < 1920) return null;
 
   const today = new Date();
   let age = today.getFullYear() - dob.getFullYear();
