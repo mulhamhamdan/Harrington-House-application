@@ -8,6 +8,7 @@ import {
   fetchTeachersForUserMgmt,
   findUserProfileByEmail,
   getAuthUserIdByEmail,
+  adminCreateAuthUser,
   createUserProfile,
   updateUserProfile,
   toggleUserActive,
@@ -382,25 +383,15 @@ export default function UserManagement() {
       const cleanEmail = form.email.toLowerCase().trim();
 
       // 1. Create auth user in Supabase backend via admin RPC
-      let authUserId = null;
-      try {
-        const { data: authRpcRes, error: rpcErr } = await portalClient.database.rpc('admin_create_auth_user', {
-          p_email: cleanEmail,
-          p_password: form.password,
-          p_name: form.full_name.trim()
-        });
+      const authRpcRes = await adminCreateAuthUser({
+        email: cleanEmail,
+        password: form.password,
+        name: form.full_name.trim(),
+      });
 
-        if (!rpcErr && authRpcRes?.user_id) {
-          authUserId = authRpcRes.user_id;
-        } else {
-          authUserId = await getAuthUserIdByEmail(cleanEmail);
-        }
-      } catch (authErr) {
-        console.warn('Auth creation note:', authErr.message);
-        try {
-          const rpcId = await getAuthUserIdByEmail(cleanEmail);
-          if (rpcId) authUserId = rpcId;
-        } catch (_) {}
+      const authUserId = authRpcRes?.user_id || (await getAuthUserIdByEmail(cleanEmail));
+      if (!authUserId) {
+        throw new Error(tr.toastCreateError);
       }
 
       // Check if a profile record with this email already exists
@@ -408,7 +399,7 @@ export default function UserManagement() {
 
       // 2. Insert or update record in user_profiles table
       const profilePayload = {
-        ...(authUserId ? { auth_user_id: authUserId } : {}),
+        auth_user_id: authUserId,
         full_name: form.full_name.trim(),
         email: cleanEmail,
         role: form.role,

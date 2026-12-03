@@ -43,6 +43,21 @@ export async function getAuthUserIdByEmail(email) {
   return data || null;
 }
 
+/** Create an auth user (or return existing UUID) via admin RPC */
+export async function adminCreateAuthUser({ email, password, name }) {
+  const { data, error } = await portalClient.database
+    .rpc('admin_create_auth_user', {
+      p_email: email,
+      p_password: password,
+      p_name: name || '',
+    });
+  if (error) throw error;
+  if (data?.success === false) {
+    throw new Error(data.error || 'Failed to create auth user');
+  }
+  return data;
+}
+
 /** Create a new user profile */
 export async function createUserProfile(payload) {
   const { error } = await portalClient.database
