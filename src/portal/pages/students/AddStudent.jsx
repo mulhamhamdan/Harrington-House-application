@@ -13,6 +13,7 @@ import {
 import { uploadDualStudentIdCards } from '../../utils/studentStorageEngine';
 import IdCardDualUploader from '../../components/students/IdCardDualUploader';
 import { resolveStudentPrice } from '../../utils/groupPricingEngine';
+import { resolveEffectiveGroupLevel } from '../../services/courseLevelService';
 import {
   createStudent,
   createEnrollment,
@@ -1007,7 +1008,7 @@ export default function AddStudent() {
     const q = groupSearchQuery.trim().toLowerCase();
     const courseTitle = (g.courses?.title_ar || '').toLowerCase() + ' ' + (g.courses?.title_en || '').toLowerCase();
     const groupName = (g.group_name || '').toLowerCase();
-    const level = (g.courses?.level || '').toLowerCase();
+    const level = resolveEffectiveGroupLevel(g, g.courses).toLowerCase();
     return courseTitle.includes(q) || groupName.includes(q) || level.includes(q);
   });
 
@@ -1066,7 +1067,7 @@ export default function AddStudent() {
         guardian_name: form.guardian_name.trim() || null,
         guardian_phone: form.guardian_phone.trim() || null,
         target_language: selectedCourse?.teaching_language || 'english',
-        level: selectedCourse?.level || 'A1',
+        level: resolveEffectiveGroupLevel(selectedGroup, selectedCourse) || 'A1',
         status: 'active',
         enrollment_date: selectedGroup?.start_date || new Date().toISOString().split('T')[0],
         registration_date: new Date().toISOString(),

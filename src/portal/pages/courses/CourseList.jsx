@@ -10,6 +10,7 @@ import {
   fetchTeacherIdByEmail,
   fetchTeacherAllowedCourseIds,
 } from '../../repositories/courseRepository';
+import { getCourseDisplayLevels, formatLevelLabel } from '../../services/courseLevelService';
 
 const AUDIENCE_LABELS = {
   ar: { children: 'أطفال', teens: 'مراهقون', adults: 'بالغون', corporate: 'شركات', kids: 'أطفال', companies: 'شركات' },
@@ -108,7 +109,8 @@ export default function CourseList() {
         rows = rows.filter(c =>
           c.title_ar?.toLowerCase().includes(s) ||
           c.title_en?.toLowerCase().includes(s) ||
-          c.level?.toLowerCase().includes(s)
+          c.level?.toLowerCase().includes(s) ||
+          getCourseDisplayLevels(c).some(l => l.toLowerCase().includes(s))
         );
       }
       setCourses(rows);
@@ -308,11 +310,11 @@ export default function CourseList() {
                       {course.course_categories[`name_${language}`] || course.course_categories.name_ar}
                     </span>
                   )}
-                  {course.level && (
-                    <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(196,149,42,0.1)', color: 'var(--gold)', border: '1px solid rgba(196,149,42,0.2)' }}>
-                      {course.level}
+                  {getCourseDisplayLevels(course).map(lvl => (
+                    <span key={lvl} style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.72rem', fontWeight: 700, background: 'rgba(196,149,42,0.1)', color: 'var(--gold)', border: '1px solid rgba(196,149,42,0.2)' }}>
+                      {formatLevelLabel(lvl, language)}
                     </span>
-                  )}
+                  ))}
                   {course.target_audience && (
                     course.target_audience.split(',').map(rawAud => {
                       const k = rawAud.trim();

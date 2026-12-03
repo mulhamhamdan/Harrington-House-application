@@ -12,4 +12,6 @@ export * from './courseDraftService';
 export * from './roomStorageService';
 export * from './reviewService';
 export * from './evaluationService';
+export * from './courseLevelService';
+export * from './courseExtraService';
 

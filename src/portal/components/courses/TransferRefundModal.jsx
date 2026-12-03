@@ -18,6 +18,7 @@ import {
   updateAcademyPaymentByReceipt,
 } from '../../repositories/financeRepository';
 import { resolveStudentPrice } from '../../utils/groupPricingEngine';
+import { formatLevelLabel, resolveEffectiveGroupLevel } from '../../services/courseLevelService';
 
 const I18N = {
   ar: {
@@ -778,8 +779,15 @@ export default function TransferRefundModal({
                               {ogCourseTitle}
                             </div>
                           )}
-                          <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '0.88rem' }}>
-                            {og.group_name}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: '0.88rem' }}>
+                              {og.group_name}
+                            </div>
+                            {resolveEffectiveGroupLevel(og, og.courses) && (
+                              <span style={{ fontSize: '0.68rem', fontWeight: 800, padding: '1px 7px', borderRadius: 100, background: 'rgba(196,149,42,0.12)', color: 'var(--gold-dark)' }}>
+                                {formatLevelLabel(resolveEffectiveGroupLevel(og, og.courses), lang)}
+                              </span>
+                            )}
                           </div>
                         </div>
                         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

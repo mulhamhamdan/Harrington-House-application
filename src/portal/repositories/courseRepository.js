@@ -8,7 +8,7 @@ import { portalClient } from '../../lib/portalClient';
 export async function fetchAllCourses() {
   const { data, error } = await portalClient.database
     .from('courses')
-    .select('*, course_categories(name_ar, slug), course_subjects(name_ar), course_groups(id, status, enrolled_count, max_students, teacher_id)')
+    .select('*, course_categories(name_ar, slug), course_subjects(name_ar), course_groups(id, status, level, enrolled_count, max_students, teacher_id)')
     .order('created_at', { ascending: false });
 
   if (error) throw error;
@@ -85,7 +85,7 @@ export async function fetchTransferableGroups(excludeGid) {
   let query = portalClient.database
     .from('course_groups')
     .select(`
-      id, course_id, group_name, start_date, end_date, price, discount_info, currency,
+      id, course_id, group_name, level, start_date, end_date, price, discount_info, currency,
       enrolled_count, max_students, min_students, status,
       academy_teachers ( full_name ),
       courses ( id, title_ar, title_en, title_fr, extra_fields, status )
@@ -136,7 +136,7 @@ export async function fetchCourseGroupById(groupId) {
 export async function fetchOpenGroups() {
   const { data, error } = await portalClient.database
     .from('course_groups')
-    .select('id, group_name, price, discount_info, currency, start_date, courses(id, title_ar, title_en, extra_fields)')
+    .select('id, group_name, level, price, discount_info, currency, start_date, courses(id, title_ar, title_en, extra_fields)')
     .eq('status', 'open')
     .order('start_date');
 
@@ -148,7 +148,7 @@ export async function fetchOpenGroups() {
 export async function fetchOpenGroupsForAddStudent() {
   const { data, error } = await portalClient.database
     .from('course_groups')
-    .select('id, group_name, price, discount_info, currency, start_date, enrolled_count, max_students, courses(id, title_ar, title_en, extra_fields, teaching_language, level)')
+    .select('id, group_name, level, price, discount_info, currency, start_date, enrolled_count, max_students, courses(id, title_ar, title_en, extra_fields, teaching_language, level)')
     .in('status', ['open', 'active'])
     .order('start_date');
 
@@ -179,7 +179,7 @@ export async function fetchTeacherAllowedCourseIds(teacherId) {
 export async function fetchCoursesWithGroups() {
   const { data, error } = await portalClient.database
     .from('courses')
-    .select('*, course_categories(name_ar, slug), course_subjects(name_ar), course_groups(id, status, enrolled_count, max_students, teacher_id)')
+    .select('*, course_categories(name_ar, slug), course_subjects(name_ar), course_groups(id, status, level, enrolled_count, max_students, teacher_id)')
     .order('created_at', { ascending: false });
 
   if (error) throw error;
@@ -270,7 +270,7 @@ export async function updateCourseGroup(id, updates) {
 
   // Auto-synchronize linked virtual room
   try {
-    if (updates.group_name || updates.teacher_id) {
+    if (updates.group_name || updates.teacher_id || updates.level !== undefined) {
       const { data: linkedRoom } = await portalClient.database
         .from('virtual_rooms')
         .select('id, course_id, courses(title_ar, title_en, title_fr)')
@@ -290,6 +290,9 @@ export async function updateCourseGroup(id, updates) {
         }
         if (updates.teacher_id) {
           roomUpdates.teacher_id = updates.teacher_id;
+        }
+        if (updates.level) {
+          roomUpdates.level = updates.level;
         }
 
         if (Object.keys(roomUpdates).length > 0) {
@@ -385,7 +388,7 @@ export async function fetchAllSubjects() {
 export async function fetchOpenGroupsForPlacement() {
   const { data, error } = await portalClient.database
     .from('course_groups')
-    .select('*, courses(id, title_ar, title_en, teaching_language, level, extra_fields)')
+    .select('*, courses(id, title_ar, title_en, teaching_language, level, extra_fields, course_categories(slug), course_subjects(slug))')
     .eq('status', 'open')
     .order('start_date');
 

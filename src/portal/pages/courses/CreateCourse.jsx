@@ -6,6 +6,8 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronRight, ChevronLeft, Check, BookMarked, Save, RotateCcw, X, Plus, User, UserPlus, Users, Sparkles } from 'lucide-react';
 import ScheduleSlotsEditor from '../../components/scheduling/ScheduleSlotsEditor';
 import ClassroomSelector from '../../components/courses/ClassroomSelector';
+import GroupLevelSelector from '../../components/courses/GroupLevelSelector';
+import CourseCategoryFieldsEditor from '../../components/courses/CourseCategoryFieldsEditor';
 import {
   fetchCourseCategories,
   fetchActiveTeachersForDropdown,
@@ -90,10 +92,9 @@ const TEXT = {
   pageTitle: { ar: 'إنشاء كورس جديد', en: 'Create New Course', fr: 'Créer un nouveau cours' },
   stepLabel: { ar: 'الخطوة ', en: 'Step ', fr: 'Étape ' },
   steps: {
-    0: { ar: 'المعلومات الأساسية', en: 'Basic Info', fr: 'Informations de base' },
-    1: { ar: 'طريقة التدريس والمحتوى', en: 'Teaching & Content', fr: "Enseignement et contenu" },
-    2: { ar: 'حقول خاصة بالتصنيف', en: 'Category Details', fr: 'Détails par catégorie' },
-    3: { ar: 'بيانات الفوج الأول / المجموعة', en: 'First Cohort / Group', fr: 'Premier groupe' },
+    0: { ar: 'المعلومات الأساسية وطريقة التدريس', en: 'Basic Info & Teaching', fr: 'Informations et enseignement' },
+    1: { ar: 'حقول خاصة بالتصنيف', en: 'Category Details', fr: 'Détails par catégorie' },
+    2: { ar: 'بيانات الفوج الأول / المجموعة', en: 'First Cohort / Group', fr: 'Premier groupe' },
   },
 
   // Step 0
@@ -103,7 +104,6 @@ const TEXT = {
 
   secDesc: { ar: 'الوصف', en: 'Description', fr: 'Description' },
   descShort: { ar: 'وصف مختصر (يظهر في الكتالوج)', en: 'Short Description (Catalog)', fr: 'Description courte (Catalogue)' },
-  descLong: { ar: 'وصف مفصّل', en: 'Detailed Description', fr: 'Description détaillée' },
 
   secCat: { ar: 'التصنيف والفئة', en: 'Category & Target Audience', fr: 'Catégorie et public cible' },
   catMain: { ar: 'التصنيف الرئيسي *', en: 'Main Category *', fr: 'Catégorie principale *' },
@@ -117,9 +117,7 @@ const TEXT = {
   audAdults: { ar: 'بالغون', en: 'Adults', fr: 'Adultes' },
   audCorporate: { ar: 'شركات', en: 'Corporate', fr: 'Entreprises' },
 
-  levelLabel: { ar: 'المستوى', en: 'Level', fr: 'Niveau' },
-  minAge: { ar: 'العمر الأدنى', en: 'Minimum Age', fr: 'Âge minimum' },
-  maxAge: { ar: 'العمر الأقصى', en: 'Maximum Age', fr: 'Âge maximum' },
+  levelLabel: { ar: 'المستوى العام للكورس (اختياري)', en: 'General Course Level (Optional)', fr: 'Niveau général du cours (Optionnel)' },
 
   statusLabel: { ar: 'حالة الكورس', en: 'Course Status', fr: 'Statut du cours' },
   stDraft: { ar: 'مسودة', en: 'Draft', fr: 'Brouillon' },
@@ -138,16 +136,7 @@ const TEXT = {
   fmtIndiv: { ar: 'فردي', en: 'Individual', fr: 'Individuel' },
   fmtIntensive: { ar: 'مكثف', en: 'Intensive', fr: 'Intensif' },
 
-  teachLang: { ar: 'لغة التدريس', en: 'Teaching Language', fr: "Langue d'enseignement" },
-  langAr: { ar: 'العربية', en: 'Arabic', fr: 'Arabe' },
-  langFr: { ar: 'الفرنسية', en: 'French', fr: 'Français' },
-  langEn: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
-  langMixed: { ar: 'مختلطة', en: 'Mixed', fr: 'Mixte' },
-
   certGranted: { ar: 'تُمنح شهادة إتمام', en: 'Completion Certificate Granted', fr: "Certificat de fin d'études accordé" },
-  bookInc: { ar: 'الكتاب مشمول في السعر', en: 'Course Book Included', fr: 'Livre inclus dans le prix' },
-  placementReq: { ar: 'اختبار تحديد مستوى مطلوب', en: 'Placement Test Required', fr: 'Test de niveau requis' },
-  bookTitle: { ar: 'اسم الكتاب المعتمد', en: 'Approved Book Title', fr: 'Titre du livre approuvé' },
 
   secTeacherGroup: { ar: 'المعلم والمجموعة الأولى (اختياري — يمكن إضافة مجموعات لاحقاً)', en: 'Teacher & First Group (Optional)', fr: 'Enseignant et premier groupe (Optionnel)' },
   teacherSelect: { ar: 'المعلم', en: 'Teacher', fr: 'Enseignant' },
@@ -162,15 +151,10 @@ const TEXT = {
   locationLabel: { ar: 'القاعة / المكان', en: 'Location / Room', fr: 'Salle / Emplacement' },
   onlineLink: { ar: 'رابط الحصة', en: 'Session Link', fr: 'Lien de la séance' },
 
-  secObjectives: { ar: 'المحتوى والمتطلبات', en: 'Objectives & Prerequisites', fr: 'Objectifs et prérequis' },
-  objectivesLabel: { ar: 'أهداف الكورس', en: 'Course Objectives', fr: 'Objectifs du cours' },
-  prereqLabel: { ar: 'المتطلبات المسبقة', en: 'Prerequisites', fr: 'Prérequis' },
-
   // Step 2
   secCapacity: { ar: 'السعة والتسجيل', en: 'Capacity & Enrollment', fr: 'Capacité et Inscription' },
   minStudents: { ar: 'الحد الأدنى للطلاب', en: 'Minimum Students', fr: "Nombre minimum d'étudiants" },
   maxStudents: { ar: 'الحد الأقصى للطلاب', en: 'Maximum Students', fr: "Nombre maximum d'étudiants" },
-  deadlineLabel: { ar: 'آخر موعد للتسجيل', en: 'Enrollment Deadline', fr: "Date limite d'inscription" },
 
   secPricing: { ar: 'التسعير ورسوم المجموعة', en: 'Group Pricing & Fees', fr: 'Tarification et frais du groupe' },
   priceLabel: { ar: 'سعر الكورس / المجموعة', en: 'Course / Group Price', fr: 'Prix du cours / groupe' },
@@ -185,45 +169,6 @@ const TEXT = {
   regFeeLabel: { ar: 'رسوم التسجيل', en: 'Registration Fee', fr: "Frais d'inscription" },
   installmentOpt: { ar: 'متاح الدفع بالتقسيط', en: 'Installment Payment Available', fr: 'Paiement échelonné disponible' },
   discountInfoLabel: { ar: 'ملاحظات الخصم أو العروض (اختياري)', en: 'Discount Info / Offers (Optional)', fr: 'Information de réduction (Optionnel)' },
-
-  // Step 3
-  secLangDetails: { ar: 'بيانات خاصة بكورسات اللغات', en: 'Language Course Details', fr: 'Détails du cours de langue' },
-  cefrLabel: { ar: 'مستوى CEFR', en: 'CEFR Level', fr: 'Niveau CECRL' },
-  selectCefr: { ar: 'اختر المستوى...', en: 'Select level...', fr: 'Sélectionner le niveau...' },
-  courseTypeLabel: { ar: 'نوع الكورس', en: 'Course Type', fr: 'Type de cours' },
-  selectType: { ar: 'اختر النوع...', en: 'Select type...', fr: 'Sélectionner le type...' },
-  skillFocusLabel: { ar: 'المهارة المُركَّزة', en: 'Skill Focus', fr: 'Compétence ciblée' },
-  skillsMap: {
-    speaking: { ar: 'المحادثة', en: 'Speaking', fr: 'Expression orale' },
-    writing: { ar: 'الكتابة', en: 'Writing', fr: 'Expression écrite' },
-    reading: { ar: 'القراءة', en: 'Reading', fr: 'Compréhension écrite' },
-    listening: { ar: 'الاستماع', en: 'Listening', fr: 'Compréhension orale' },
-    grammar: { ar: 'القواعد', en: 'Grammar', fr: 'Grammaire' },
-    all: { ar: 'شاملة', en: 'All Skills', fr: 'Toutes compétences' },
-  },
-
-  secSchoolSupport: { ar: 'بيانات خاصة بالدعم المدرسي', en: 'School Support Details', fr: 'Détails du soutien scolaire' },
-  stageLabel: { ar: 'المرحلة الدراسية', en: 'Educational Stage', fr: 'Niveau d\'études' },
-  selectStage: { ar: 'اختر المرحلة...', en: 'Select stage...', fr: 'Sélectionner le niveau...' },
-  stagePrimary: { ar: 'ابتدائي', en: 'Primary', fr: 'Primaire' },
-  stageMiddle: { ar: 'متوسط', en: 'Middle School', fr: 'Collège' },
-  stageHigh: { ar: 'ثانوي', en: 'High School', fr: 'Lycée' },
-  gradeLabel: { ar: 'السنة الدراسية', en: 'Grade / Year', fr: 'Année scolaire' },
-  trackLabel: { ar: 'الشعبة', en: 'Specialization Track', fr: 'Filière' },
-  selectTrack: { ar: 'اختر الشعبة...', en: 'Select track...', fr: 'Sélectionner la filière...' },
-  curriculumLabel: { ar: 'المنهج', en: 'Curriculum', fr: 'Programme' },
-  selectCurriculum: { ar: 'اختر المنهج...', en: 'Select curriculum...', fr: 'Sélectionner le programme...' },
-  currAlgerian: { ar: 'المنهج الجزائري', en: 'Algerian Curriculum', fr: 'Programme algérien' },
-  currFrench: { ar: 'المنهج الفرنسي', en: 'French Curriculum', fr: 'Programme français' },
-  currOther: { ar: 'منهج آخر', en: 'Other Curriculum', fr: 'Autre programme' },
-  goalLabel: { ar: 'الهدف من الكورس', en: 'Course Goal', fr: 'Objectif du cours' },
-  selectGoal: { ar: 'اختر الهدف...', en: 'Select goal...', fr: "Sélectionner l'objectif..." },
-  goalWeekly: { ar: 'متابعة أسبوعية', en: 'Weekly Support', fr: 'Suivi hebdomadaire' },
-  goalRevision: { ar: 'مراجعة وتلخيص', en: 'Revision & Summary', fr: 'Révision et synthèse' },
-  goalBem: { ar: 'تحضير امتحان BEM', en: 'BEM Exam Prep', fr: 'Préparation BEM' },
-  goalBac: { ar: 'تحضير امتحان البكالوريا', en: 'BAC Exam Prep', fr: 'Préparation Baccalauréat' },
-  goalOther: { ar: 'تحضير امتحان آخر', en: 'Other Exam Prep', fr: 'Autre examen' },
-  guardianRequired: { ar: 'معلومات ولي الأمر إلزامية عند التسجيل', en: 'Guardian info mandatory at registration', fr: 'Informations du tuteur obligatoires à l\'inscription' },
 
   // Step 3 (Group / Cohort step)
   secGroupStepTitle: { ar: 'بيانات الفوج الأول / المجموعة', en: 'First Cohort / Group Details', fr: 'Détails du premier groupe' },
@@ -248,6 +193,7 @@ const TEXT = {
   customSpecPlaceholder: { ar: 'اكتب التخصص المحدد هنا...', en: 'Type custom specialization...', fr: 'Saisir la spécialité personnalisée...' },
   saveAndSelectTeacher: { ar: 'حفظ وتعيين المعلم', en: 'Save & Select Teacher', fr: 'Enregistrer et sélectionner' },
   groupNamePlaceholder: { ar: 'مثال: الفوج 1 (صباحي)', en: 'e.g. Cohort 1 (Morning)', fr: 'ex. Groupe 1 (Matin)' },
+  groupLevelLabel: { ar: 'مستوى الفوج / المجموعة', en: 'Cohort / Group Level', fr: 'Niveau du groupe' },
   sessionsPlaceholder: { ar: 'مثال: 24 حصة', en: 'e.g. 24 sessions', fr: 'ex. 24 séances' },
   locationPlaceholder: { ar: 'اختر القاعة أو اكتب اسماً...', en: 'Select room or type a name...', fr: 'Choisir une salle ou saisir un nom...' },
   btnSaveCourseAndGroup: { ar: 'حفظ الكورس وإنشاء الفوج الأول', en: 'Save Course & Create First Group', fr: 'Enregistrer le cours et créer le groupe' },
@@ -318,27 +264,25 @@ export default function CreateCourse() {
   const [form, setForm] = useState({
     // Step 0 – Basic Info
     title_ar: '', title_en: '', title_fr: '',
-    description_short: '', description_long: '',
+    description_short: '',
     category_id: '', subject_id: '',
-    target_audience: ['adults'], min_age: '', max_age: '',
+    target_audience: ['adults'],
     level: '', status: 'draft',
-    // Step 1 – Teaching & Content
+    // Step 0 – Basic Info & Teaching
     teaching_mode: 'in_person', class_format: 'group',
     teaching_language: 'arabic',
-    certificate_granted: false, book_included: false, book_title: '',
-    objectives: '', prerequisites: '', placement_test_required: false,
-    // Step 2 – Extra fields (category specific) stored as JSON
+    certificate_granted: false,
+    // Step 1 – Extra fields (category specific) stored as JSON
     extra: {},
-    // Step 3 – Group / Cohort info (Optional)
+    // Step 2 – Group / Cohort info (Optional)
     create_group_now: true,
-    group_name: '', teacher_id: '',
+    group_name: '', group_level: '', teacher_id: '',
     start_date: '', end_date: '',
     days_of_week: [],
     session_time: '', session_duration_hours: 1.5,
     schedule_slots: [],
     total_sessions: '', location: '',
     min_students: 3, max_students: 15,
-    enrollment_deadline: '',
     pricing_mode: 'age_tiered',
     adult_price: '',
     child_price: '',
@@ -360,7 +304,7 @@ export default function CreateCourse() {
         restored.create_group_now = true;
       }
       setForm(restored);
-      setStep(draft.step ?? 0);
+      setStep(Math.min(draft.step ?? 0, 2));
       setDraftRestored(true);
       setDraftTimestamp(draft.updatedAt ?? null);
     }
@@ -639,25 +583,17 @@ export default function CreateCourse() {
         title_en: form.title_en?.trim() || form.title_ar.trim(),
         title_fr: form.title_fr?.trim() || form.title_ar.trim(),
         description_short: form.description_short?.trim() || '',
-        description_long: form.description_long?.trim() || '',
         category_id: form.category_id,
         subject_id: form.subject_id || null,
         target_audience: Array.isArray(form.target_audience)
           ? (form.target_audience.length > 0 ? form.target_audience.join(',') : 'adults')
           : (form.target_audience || 'adults'),
-        min_age: form.min_age ? parseInt(form.min_age) : null,
-        max_age: form.max_age ? parseInt(form.max_age) : null,
-        level: form.level || '',
+        level: form.level?.trim() || form.extra?.cefr_level || form.extra?.technical_level || '',
         status: form.status || 'draft',
         teaching_mode: form.teaching_mode || 'in_person',
         class_format: form.class_format || 'group',
         teaching_language: form.teaching_language || 'arabic',
         certificate_granted: !!form.certificate_granted,
-        book_included: !!form.book_included,
-        book_title: form.book_title?.trim() || '',
-        objectives: form.objectives?.trim() || '',
-        prerequisites: form.prerequisites?.trim() || '',
-        placement_test_required: !!form.placement_test_required,
         extra_fields: {
           ...(form.extra || {}),
           pricing_config: {
@@ -678,10 +614,13 @@ export default function CreateCourse() {
         const effectiveTime = effectiveSlots[0]?.start_time || form.session_time || null;
         const effectiveDuration = parseFloat(effectiveSlots[0]?.duration_hours || form.session_duration_hours) || 1.5;
 
+        const effectiveGroupLevel = form.group_level?.trim() || form.extra?.cefr_level || form.extra?.technical_level || form.level?.trim() || null;
+
         const groupPayload = {
           course_id: course.id,
           teacher_id: form.teacher_id || null,
           group_name: form.group_name?.trim() || (form.start_date ? `فوج ${new Date(form.start_date).toLocaleDateString('ar-DZ')}` : 'الفوج الأول'),
+          level: effectiveGroupLevel,
           start_date: form.start_date || null,
           end_date: form.end_date || null,
           days_of_week: effectiveDays,
@@ -692,7 +631,6 @@ export default function CreateCourse() {
           location: form.location?.trim() || '',
           min_students: parseInt(form.min_students) || 3,
           max_students: parseInt(form.max_students) || 15,
-          enrollment_deadline: form.enrollment_deadline || null,
           price: effectiveAdultPrice,
           currency: form.currency || 'DZD',
           installment_available: !!form.installment_available,
@@ -779,24 +717,22 @@ export default function CreateCourse() {
                 clearCourseDraft();
                 setForm({
                   title_ar: '', title_en: '', title_fr: '',
-                  description_short: '', description_long: '',
+                  description_short: '',
                   category_id: '', subject_id: '',
-                  target_audience: ['adults'], min_age: '', max_age: '',
+                  target_audience: ['adults'],
                   level: '', status: 'draft',
                   teaching_mode: 'in_person', class_format: 'group',
                   teaching_language: 'arabic',
-                  certificate_granted: false, book_included: false, book_title: '',
-                  objectives: '', prerequisites: '', placement_test_required: false,
+                  certificate_granted: false,
                   extra: {},
                   create_group_now: true,
-                  group_name: '', teacher_id: '',
+                  group_name: '', group_level: '', teacher_id: '',
                   start_date: '', end_date: '',
                   days_of_week: [],
                   session_time: '', session_duration_hours: 1.5,
                   schedule_slots: [],
                   total_sessions: '', location: '',
                   min_students: 3, max_students: 15,
-                  enrollment_deadline: '',
                   price: '', currency: 'DZD',
                   installment_available: false, registration_fee: '',
                   discount_info: '',
@@ -859,7 +795,7 @@ export default function CreateCourse() {
 
       {/* Step Progress */}
       <div style={{ display: 'flex', gap: 0, marginBottom: '2rem', background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
-        {[0, 1, 2, 3].map((i) => (
+        {[0, 1, 2].map((i) => (
           <div
             key={i}
             onClick={() => {
@@ -912,10 +848,6 @@ export default function CreateCourse() {
                 <Label>{t('descShort')}</Label>
                 <input style={IS} value={form.description_short} onChange={e => setF('description_short', e.target.value)} />
               </Field>
-              <Field>
-                <Label>{t('descLong')}</Label>
-                <textarea style={{ ...IS, minHeight: 90, resize: 'vertical' }} value={form.description_long} onChange={e => setF('description_long', e.target.value)} />
-              </Field>
             </Section>
 
             <Section title={t('secCat')}>
@@ -932,7 +864,24 @@ export default function CreateCourse() {
                   <select
                     style={IS}
                     value={form.subject_id}
-                    onChange={e => setF('subject_id', e.target.value)}
+                    onChange={e => {
+                      const nextSubjId = e.target.value;
+                      setF('subject_id', nextSubjId);
+                      const subj = subjects.find(s => s.id === nextSubjId);
+                      const slugLangMap = {
+                        arabic: 'arabic',
+                        english: 'english',
+                        french: 'french',
+                        german: 'german',
+                        spanish: 'spanish',
+                        school_arabic: 'arabic',
+                        school_english: 'english',
+                        school_french: 'french',
+                      };
+                      if (subj?.slug && slugLangMap[subj.slug]) {
+                        setF('teaching_language', slugLangMap[subj.slug]);
+                      }
+                    }}
                     disabled={!form.category_id}
                   >
                     <option value="">
@@ -985,6 +934,9 @@ export default function CreateCourse() {
                               }
                             } else {
                               next = [...audienceList, aud.key];
+                              if (aud.key === 'children' && form.extra?.guardian_required === undefined) {
+                                setExtra('guardian_required', true);
+                              }
                             }
                             setF('target_audience', next);
                           }}
@@ -1024,7 +976,12 @@ export default function CreateCourse() {
               <Row>
                 <Field half>
                   <Label>{t('levelLabel')}</Label>
-                  <input style={IS} value={form.level} onChange={e => setF('level', e.target.value)} placeholder="A1, B2, BEM..." />
+                  <input
+                    style={IS}
+                    value={form.level}
+                    onChange={e => setF('level', e.target.value)}
+                    placeholder={lang === 'en' ? 'e.g. A1–B2, All levels (or set per cohort)' : lang === 'fr' ? 'ex. A1–B2, Tous niveaux (ou par groupe)' : 'مثال: A1–B2، عام، أو يُحدد لكل فوج'}
+                  />
                 </Field>
                 <Field half>
                   <Label>{t('statusLabel')}</Label>
@@ -1035,23 +992,8 @@ export default function CreateCourse() {
                   </select>
                 </Field>
               </Row>
-              <Row>
-                <Field half>
-                  <Label>{t('minAge')}</Label>
-                  <input style={IS} type="number" min={3} value={form.min_age} onChange={e => setF('min_age', e.target.value)} placeholder="7" />
-                </Field>
-                <Field half>
-                  <Label>{t('maxAge')}</Label>
-                  <input style={IS} type="number" min={3} value={form.max_age} onChange={e => setF('max_age', e.target.value)} placeholder="18" />
-                </Field>
-              </Row>
             </Section>
-          </>
-        )}
 
-        {/* ── STEP 1: Teaching & Content ─── */}
-        {step === 1 && (
-          <>
             <Section title={t('secTeaching')}>
               <Row>
                 <Field half>
@@ -1070,219 +1012,42 @@ export default function CreateCourse() {
                   </select>
                 </Field>
               </Row>
-              <Row>
-                <Field half>
-                  <Label>{t('teachLang')}</Label>
-                  <select style={IS} value={form.teaching_language} onChange={e => setF('teaching_language', e.target.value)}>
-                    <option value="arabic">{t('langAr')}</option>
-                    <option value="french">{t('langFr')}</option>
-                    <option value="english">{t('langEn')}</option>
-                    <option value="mixed">{t('langMixed')}</option>
-                  </select>
-                </Field>
-                <Field half style={{ paddingTop: 20 }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 22 }}>
-                    {[
-                      ['certificate_granted', t('certGranted')],
-                      ['book_included', t('bookInc')],
-                      ['placement_test_required', t('placementReq')],
-                    ].map(([key, lbl]) => (
-                      <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, color: 'var(--ink-muted)' }}>
-                        <input type="checkbox" checked={form[key]} onChange={e => setF(key, e.target.checked)}
-                          style={{ width: 16, height: 16, accentColor: 'var(--navy)', cursor: 'pointer' }} />
-                        {lbl}
-                      </label>
-                    ))}
-                  </div>
-                </Field>
-              </Row>
-              {form.book_included && (
-                <Field>
-                  <Label>{t('bookTitle')}</Label>
-                  <input style={IS} value={form.book_title} onChange={e => setF('book_title', e.target.value)} placeholder="English File Intermediate" />
-                </Field>
-              )}
-            </Section>
-
-            <Section title={t('secObjectives')}>
-              <Field>
-                <Label>{t('objectivesLabel')}</Label>
-                <textarea style={{ ...IS, minHeight: 72, resize: 'vertical' }} value={form.objectives} onChange={e => setF('objectives', e.target.value)} placeholder="ما الذي سيتمكن الطالب من فعله بعد إتمام الكورس..." />
-              </Field>
-              <Field>
-                <Label>{t('prereqLabel')}</Label>
-                <input style={IS} value={form.prerequisites} onChange={e => setF('prerequisites', e.target.value)} placeholder="لا يوجد / إتمام مستوى A1 / اجتياز اختبار تحديد المستوى..." />
-              </Field>
-            </Section>
-          </>
-        )}
-
-        {/* ── STEP 2: Type-specific fields (Category Details) ─── */}
-        {step === 2 && (
-          <>
-            {!selectedCategory && (
-              <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--ink-light)', fontSize: '0.9rem' }}>
-                {lang === 'en' ? 'Please select a main category in Step 1 to configure category details.' :
-                  lang === 'fr' ? "Veuillez sélectionner une catégorie à l'étape 1 pour configurer les détails." :
-                    'يرجى اختيار التصنيف الرئيسي في الخطوة الأولى لتخصيص الحقول.'}
+              <div style={{ marginTop: 8 }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, color: 'var(--ink-muted)' }}>
+                  <input
+                    type="checkbox"
+                    checked={form.certificate_granted}
+                    onChange={e => setF('certificate_granted', e.target.checked)}
+                    style={{ width: 16, height: 16, accentColor: 'var(--navy)', cursor: 'pointer' }}
+                  />
+                  {t('certGranted')}
+                </label>
               </div>
-            )}
-
-            {selectedCategory?.slug === 'languages' && (
-              <Section title={t('secLangDetails')}>
-                <Row>
-                  <Field half>
-                    <Label>{t('cefrLabel')}</Label>
-                    <select style={IS} value={form.extra.cefr_level || ''} onChange={e => setExtra('cefr_level', e.target.value)}>
-                      <option value="">{t('selectCefr')}</option>
-                      {['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map(l => <option key={l} value={l}>{l}</option>)}
-                    </select>
-                  </Field>
-                  <Field half>
-                    <Label>{t('courseTypeLabel')}</Label>
-                    <select style={IS} value={form.extra.course_type || ''} onChange={e => setExtra('course_type', e.target.value)}>
-                      <option value="">{t('selectType')}</option>
-                      <option value="general">General</option>
-                      <option value="business">Business</option>
-                      <option value="ielts">IELTS</option>
-                      <option value="toefl">TOEFL</option>
-                      <option value="delf">DELF</option>
-                      <option value="dele">DELE</option>
-                      <option value="goethe">Goethe</option>
-                    </select>
-                  </Field>
-                </Row>
-                <Field>
-                  <Label>{t('skillFocusLabel')}</Label>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
-                    {Object.keys(TEXT.skillsMap).map((key) => {
-                      const skills = form.extra.skill_focus || [];
-                      const active = skills.includes(key);
-                      const lbl = TEXT.skillsMap[key][lang] || TEXT.skillsMap[key].ar;
-                      return (
-                        <button key={key} type="button"
-                          onClick={() => setExtra('skill_focus', active ? skills.filter(s => s !== key) : [...skills, key])}
-                          style={{
-                            padding: '5px 14px', borderRadius: 100, fontSize: '0.8rem', fontWeight: 700,
-                            cursor: 'pointer', fontFamily: 'inherit', border: '1px solid',
-                            background: active ? 'var(--navy)' : 'var(--cream)',
-                            color: active ? '#fff' : 'var(--ink-muted)',
-                            borderColor: active ? 'var(--navy)' : 'var(--border)',
-                          }}>
-                          {lbl}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </Field>
-              </Section>
-            )}
-
-            {selectedCategory?.slug === 'it' && (
-              <Section title={lang === 'en' ? 'IT Course Specifics' : lang === 'fr' ? 'Détails du cours IT' : 'بيانات خاصة بكورسات تكنولوجيا المعلومات (IT)'}>
-                <Row>
-                  <Field half>
-                    <Label>{lang === 'en' ? 'Primary Tool / Technology' : lang === 'fr' ? 'Outil / Technologie' : 'الأداة / لغة البرمجة أو التطبيق'}</Label>
-                    <input style={IS} value={form.extra.primary_tool || ''} onChange={e => setExtra('primary_tool', e.target.value)} placeholder="Python, React, Excel, Photoshop..." />
-                  </Field>
-                  <Field half>
-                    <Label>{lang === 'en' ? 'Technical Level' : lang === 'fr' ? 'Niveau technique' : 'المستوى التقني'}</Label>
-                    <select style={IS} value={form.extra.technical_level || ''} onChange={e => setExtra('technical_level', e.target.value)}>
-                      <option value="">{lang === 'en' ? 'Select level...' : lang === 'fr' ? 'Sélectionner le niveau...' : 'اختر المستوى...'}</option>
-                      <option value="beginner">{lang === 'en' ? 'Beginner (No prerequisites)' : lang === 'fr' ? 'Débutant (Sans prérequis)' : 'مبتدئ (بدون متطلبات مسبقة)'}</option>
-                      <option value="intermediate">{lang === 'en' ? 'Intermediate' : lang === 'fr' ? 'Intermédiaire' : 'متوسط'}</option>
-                      <option value="advanced">{lang === 'en' ? 'Advanced' : lang === 'fr' ? 'Avancé' : 'متقدم'}</option>
-                    </select>
-                  </Field>
-                </Row>
-                <Row>
-                  <Field half>
-                    <Label>{lang === 'en' ? 'Practical Projects' : lang === 'fr' ? 'Projets pratiques' : 'مشاريع تطبيقية'}</Label>
-                    <input style={IS} value={form.extra.practical_projects || ''} onChange={e => setExtra('practical_projects', e.target.value)} placeholder="مثال: بناء موقع كامل أو مشاريع عملية" />
-                  </Field>
-                  <Field half>
-                    <Label>{lang === 'en' ? 'Equipment Required' : lang === 'fr' ? 'Matériel requis' : 'المعدات المطلوبة'}</Label>
-                    <input style={IS} value={form.extra.equipment_required || ''} onChange={e => setExtra('equipment_required', e.target.value)} placeholder="مثال: إحضار لابتوب شخصي" />
-                  </Field>
-                </Row>
-              </Section>
-            )}
-
-            {selectedCategory?.slug === 'other' && (
-              <Section title={lang === 'en' ? 'Additional Details' : lang === 'fr' ? 'Détails complémentaires' : 'معلومات إضافية للكورس'}>
-                <Field>
-                  <Label>{lang === 'en' ? 'Special Requirements / Notes' : lang === 'fr' ? 'Exigences ou remarques' : 'متطلبات خاصة أو ملاحظات'}</Label>
-                  <textarea style={{ ...IS, minHeight: 90 }} value={form.extra.special_requirements || ''} onChange={e => setExtra('special_requirements', e.target.value)} placeholder="أي ملاحظات أو متطلبات خاصة بهذا الكورس..." />
-                </Field>
-              </Section>
-            )}
-
-            {selectedCategory?.slug === 'school_support' && (
-              <Section title={t('secSchoolSupport')}>
-                <Row>
-                  <Field half>
-                    <Label>{t('stageLabel')}</Label>
-                    <select style={IS} value={form.extra.stage || ''} onChange={e => setExtra('stage', e.target.value)}>
-                      <option value="">{t('selectStage')}</option>
-                      <option value="primary">{t('stagePrimary')}</option>
-                      <option value="middle">{t('stageMiddle')}</option>
-                      <option value="high">{t('stageHigh')}</option>
-                    </select>
-                  </Field>
-                  <Field half>
-                    <Label>{t('gradeLabel')}</Label>
-                    <input style={IS} value={form.extra.grade || ''} onChange={e => setExtra('grade', e.target.value)} />
-                  </Field>
-                </Row>
-                {form.extra.stage === 'high' && (
-                  <Field half>
-                    <Label>{t('trackLabel')}</Label>
-                    <select style={IS} value={form.extra.track || ''} onChange={e => setExtra('track', e.target.value)}>
-                      <option value="">{t('selectTrack')}</option>
-                      <option value="sciences">علوم تجريبية</option>
-                      <option value="math">رياضيات</option>
-                      <option value="tech">تقني رياضي</option>
-                      <option value="literary">آداب وفلسفة</option>
-                      <option value="management">تسيير واقتصاد</option>
-                    </select>
-                  </Field>
-                )}
-                <Row>
-                  <Field half>
-                    <Label>{t('curriculumLabel')}</Label>
-                    <select style={IS} value={form.extra.curriculum || ''} onChange={e => setExtra('curriculum', e.target.value)}>
-                      <option value="">{t('selectCurriculum')}</option>
-                      <option value="algerian">{t('currAlgerian')}</option>
-                      <option value="french">{t('currFrench')}</option>
-                      <option value="other">{t('currOther')}</option>
-                    </select>
-                  </Field>
-                  <Field half>
-                    <Label>{t('goalLabel')}</Label>
-                    <select style={IS} value={form.extra.goal || ''} onChange={e => setExtra('goal', e.target.value)}>
-                      <option value="">{t('selectGoal')}</option>
-                      <option value="weekly">{t('goalWeekly')}</option>
-                      <option value="revision">{t('goalRevision')}</option>
-                      <option value="exam_bem">{t('goalBem')}</option>
-                      <option value="exam_bac">{t('goalBac')}</option>
-                      <option value="exam_other">{t('goalOther')}</option>
-                    </select>
-                  </Field>
-                </Row>
-                <Field>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.88rem', fontWeight: 600, color: 'var(--ink-muted)' }}>
-                    <input type="checkbox" checked={!!form.extra.guardian_required} onChange={e => setExtra('guardian_required', e.target.checked)}
-                      style={{ width: 16, height: 16, accentColor: 'var(--navy)', cursor: 'pointer' }} />
-                    {t('guardianRequired')}
-                  </label>
-                </Field>
-              </Section>
-            )}
+            </Section>
           </>
         )}
 
-        {/* ── STEP 3: First Cohort / Group (Optional & Dedicated Step) ─── */}
-        {step === 3 && (
+        {/* ── STEP 1: Type-specific fields (Category Details) ─── */}
+        {step === 1 && (
+          <Section
+            title={
+              selectedCategory
+                ? `${lang === 'en' ? 'Details:' : lang === 'fr' ? 'Détails :' : 'تفاصيل تصنيف:'} ${lang === 'en' && selectedCategory.name_en ? selectedCategory.name_en : lang === 'fr' && selectedCategory.name_fr ? selectedCategory.name_fr : selectedCategory.name_ar}`
+                : (lang === 'en' ? 'Category Details' : lang === 'fr' ? 'Détails par catégorie' : 'حقول خاصة بالتصنيف')
+            }
+          >
+            <CourseCategoryFieldsEditor
+              categorySlug={selectedCategory?.slug || ''}
+              extra={form.extra || {}}
+              onChangeExtra={setExtra}
+              lang={lang}
+              inputStyle={IS}
+            />
+          </Section>
+        )}
+
+        {/* ── STEP 2: First Cohort / Group (Optional & Dedicated Step) ─── */}
+        {step === 2 && (
           <>
             {/* Cohort creation selector cards */}
             <div style={{ marginBottom: '1.75rem' }}>
@@ -1394,7 +1159,7 @@ export default function CreateCourse() {
               <>
                 <Section title={t('secTeacherGroup')}>
                   <Row>
-                    <Field half>
+                    <Field>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                         <Label>{t('teacherSelect')}</Label>
                         <button
@@ -1428,7 +1193,9 @@ export default function CreateCourse() {
                         ))}
                       </select>
                     </Field>
+                  </Row>
 
+                  <Row>
                     <Field half>
                       <Label>{t('groupName')}</Label>
                       <input
@@ -1436,6 +1203,16 @@ export default function CreateCourse() {
                         value={form.group_name}
                         onChange={e => setF('group_name', e.target.value)}
                         placeholder={t('groupNamePlaceholder')}
+                      />
+                    </Field>
+                    <Field half>
+                      <Label>{t('groupLevelLabel')}</Label>
+                      <GroupLevelSelector
+                        value={form.group_level || form.extra?.cefr_level || form.extra?.technical_level || ''}
+                        onChange={val => setF('group_level', val)}
+                        categorySlug={selectedCategory?.slug || ''}
+                        lang={lang}
+                        inputStyle={IS}
                       />
                     </Field>
                   </Row>
@@ -1511,10 +1288,6 @@ export default function CreateCourse() {
                       <input style={IS} type="number" min={1} value={form.max_students} onChange={e => setF('max_students', e.target.value)} />
                     </Field>
                   </Row>
-                  <Field half>
-                    <Label>{t('deadlineLabel')}</Label>
-                    <input style={{ ...IS, direction: 'ltr' }} type="date" value={form.enrollment_deadline} onChange={e => setF('enrollment_deadline', e.target.value)} />
-                  </Field>
                 </Section>
 
                 <Section title={t('secPricing')}>
@@ -1688,7 +1461,7 @@ export default function CreateCourse() {
             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.7rem 1.5rem', background: 'var(--cream)', border: '1px solid var(--border)', borderRadius: 9, color: 'var(--ink-muted)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}>
             {isRtl ? <ChevronRight size={16} /> : <ChevronLeft size={16} />} {step === 0 ? t('btnCancel') : t('btnPrevious')}
           </button>
-          {step < 3 ? (
+          {step < 2 ? (
             <button
               onClick={() => {
                 if (step === 0 && !form.title_ar) {
