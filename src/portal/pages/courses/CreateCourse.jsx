@@ -166,8 +166,6 @@ const TEXT = {
   childPriceLabel: { ar: 'سعر فئة الصغار والأطفال (< الحد العمري)', en: 'Kids / Child Price (< Cutoff)', fr: 'Tarif Enfants (< Seuil)' },
   adultPriceLabel: { ar: 'سعر فئة الكبار واليافعين (≥ الحد العمري)', en: 'Adult / Teen Price (≥ Cutoff)', fr: 'Tarif Adultes (≥ Seuil)' },
   currencyLabel: { ar: 'العملة', en: 'Currency', fr: 'Devise' },
-  regFeeLabel: { ar: 'رسوم التسجيل', en: 'Registration Fee', fr: "Frais d'inscription" },
-  installmentOpt: { ar: 'متاح الدفع بالتقسيط', en: 'Installment Payment Available', fr: 'Paiement échelonné disponible' },
   discountInfoLabel: { ar: 'ملاحظات الخصم أو العروض (اختياري)', en: 'Discount Info / Offers (Optional)', fr: 'Information de réduction (Optionnel)' },
 
   // Step 3 (Group / Cohort step)
@@ -288,7 +286,6 @@ export default function CreateCourse() {
     child_price: '',
     age_threshold: 14,
     price: '', currency: 'DZD',
-    installment_available: false, registration_fee: '',
     discount_info: '',
   });
 
@@ -633,8 +630,6 @@ export default function CreateCourse() {
           max_students: parseInt(form.max_students) || 15,
           price: effectiveAdultPrice,
           currency: form.currency || 'DZD',
-          installment_available: !!form.installment_available,
-          registration_fee: parseFloat(form.registration_fee) || 0,
           discount_info: pricingMeta,
           status: 'open',
         };
@@ -734,7 +729,6 @@ export default function CreateCourse() {
                   total_sessions: '', location: '',
                   min_students: 3, max_students: 15,
                   price: '', currency: 'DZD',
-                  installment_available: false, registration_fee: '',
                   discount_info: '',
                 });
                 setStep(0);
@@ -1429,20 +1423,6 @@ export default function CreateCourse() {
                       </Field>
                     </Row>
                   )}
-
-                  <Row style={{ marginTop: '0.85rem' }}>
-                    <Field half>
-                      <Label>{t('regFeeLabel')}</Label>
-                      <input style={IS} type="number" min={0} value={form.registration_fee} onChange={e => setF('registration_fee', e.target.value)} placeholder="1000" />
-                    </Field>
-                    <Field half style={{ display: 'flex', alignItems: 'flex-end', paddingBottom: 4 }}>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.88rem', fontWeight: 600, color: 'var(--ink-muted)' }}>
-                        <input type="checkbox" checked={form.installment_available} onChange={e => setF('installment_available', e.target.checked)}
-                          style={{ width: 16, height: 16, accentColor: 'var(--navy)', cursor: 'pointer' }} />
-                        {t('installmentOpt')}
-                      </label>
-                    </Field>
-                  </Row>
 
                   <Field>
                     <Label>{t('discountInfoLabel')}</Label>

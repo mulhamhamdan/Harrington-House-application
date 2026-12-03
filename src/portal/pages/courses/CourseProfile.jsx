@@ -362,7 +362,6 @@ export default function CourseProfile() {
     total_sessions: '', location: '',
     min_students: 3, max_students: 15,
     price: '', currency: 'DZD',
-    installment_available: false, registration_fee: '',
     status: 'open',
   });
 
@@ -483,8 +482,6 @@ export default function CourseProfile() {
       age_threshold: coursePricing.ageThreshold || 14,
       price: coursePricing.adultPrice || '',
       currency: coursePricing.currency || 'DZD',
-      installment_available: false,
-      registration_fee: '',
       status: 'open',
     });
     setShowAddGroup(true);
@@ -595,14 +592,12 @@ export default function CourseProfile() {
         max_students: parseInt(groupForm.max_students) || 15,
         price: effectiveAdultPrice,
         currency: groupForm.currency,
-        installment_available: groupForm.installment_available,
-        registration_fee: parseFloat(groupForm.registration_fee) || 0,
         discount_info: pricingMeta,
         status: groupForm.status,
       };
       await createCourseGroup(payload);
       setShowAddGroup(false);
-      setGroupForm({ group_name: '', level: '', teacher_id: '', start_date: '', end_date: '', days_of_week: [], session_time: '', session_duration_hours: 1.5, schedule_slots: [], total_sessions: '', location: '', min_students: 3, max_students: 15, pricing_mode: 'age_tiered', adult_price: '', child_price: '', age_threshold: 14, price: '', currency: 'DZD', installment_available: false, registration_fee: '', status: 'open' });
+      setGroupForm({ group_name: '', level: '', teacher_id: '', start_date: '', end_date: '', days_of_week: [], session_time: '', session_duration_hours: 1.5, schedule_slots: [], total_sessions: '', location: '', min_students: 3, max_students: 15, pricing_mode: 'age_tiered', adult_price: '', child_price: '', age_threshold: 14, price: '', currency: 'DZD', status: 'open' });
       load();
     } catch (err) { alert(err.message); }
     finally { setSavingGroup(false); }

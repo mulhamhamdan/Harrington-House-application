@@ -2020,7 +2020,6 @@ export default function CourseGroupDetail() {
                   return group.price > 0 ? `${parseFloat(group.price).toLocaleString()} ${group.currency || (language === 'ar' ? 'د.ج' : 'DZD')}` : tr.free;
                 })()
               },
-              { label: tr.registrationFee, val: group.registration_fee > 0 ? `${parseFloat(group.registration_fee).toLocaleString()} ${group.currency || (language === 'ar' ? 'د.ج' : 'DZD')}` : '—' },
             ] : []),
           ].map(({ label, val }) => (
             <div key={label} style={{ background: 'var(--cream)', borderRadius: 8, padding: '0.6rem 0.85rem' }}>
