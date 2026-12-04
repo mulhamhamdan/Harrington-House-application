@@ -71,6 +71,8 @@ import {
   validateStudentDob,
   getStudentDobBounds
 } from '../../utils/groupPricingEngine';
+import GroupLevelSelector from '../../components/courses/GroupLevelSelector';
+import { formatLevelLabel, resolveEffectiveGroupLevel } from '../../services/courseLevelService';
 import { uploadDualStudentIdCards } from '../../utils/studentStorageEngine';
 import IdCardDualUploader from '../../components/students/IdCardDualUploader';
 
@@ -1155,7 +1157,7 @@ export default function CourseGroupDetail() {
   const [editConflicts, setEditConflicts] = useState([]);
 
   const [editGroupForm, setEditGroupForm] = useState({
-    group_name: '', teacher_id: '',
+    group_name: '', level: '', teacher_id: '',
     start_date: '', end_date: '',
     days_of_week: [], session_time: '', session_duration_hours: 1.5,
     schedule_slots: [],
@@ -1440,6 +1442,7 @@ export default function CourseGroupDetail() {
 
     setEditGroupForm({
       group_name: group.group_name || '',
+      level: group.level || '',
       teacher_id: group.teacher_id || '',
       start_date: group.start_date || '',
       end_date: group.end_date || '',
@@ -1497,6 +1500,7 @@ export default function CourseGroupDetail() {
 
       const payload = {
         group_name: editGroupForm.group_name,
+        level: editGroupForm.level?.trim() || null,
         teacher_id: editGroupForm.teacher_id || null,
         start_date: editGroupForm.start_date || null,
         end_date: editGroupForm.end_date || null,
@@ -1739,7 +1743,7 @@ export default function CourseGroupDetail() {
               id_card_url: finalIdCardUrl || null,
               id_card_key: finalIdCardKey || null,
               target_language: course?.teaching_language || 'english',
-              level: course?.level || 'A1',
+              level: resolveEffectiveGroupLevel(group, course) || 'A1',
               status: 'active',
             };
             if (finalIdCardBackUrl) {
@@ -1954,7 +1958,14 @@ export default function CourseGroupDetail() {
       <div style={{ background: 'var(--white)', border: '1px solid var(--border)', borderRadius: 16, padding: '1.5rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: 'var(--navy)' }}>{group.group_name}</h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <h1 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: 'var(--navy)' }}>{group.group_name}</h1>
+              {resolveEffectiveGroupLevel(group, course) && (
+                <span style={{ padding: '2px 10px', borderRadius: 100, fontSize: '0.75rem', fontWeight: 800, background: 'rgba(196,149,42,0.12)', color: 'var(--gold)', border: '1px solid rgba(196,149,42,0.28)' }}>
+                  {formatLevelLabel(resolveEffectiveGroupLevel(group, course), language)}
+                </span>
+              )}
+            </div>
             {group.academy_teachers?.full_name && (
               <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--ink-muted)' }}>
                 {tr.teacherPrefix} <strong style={{ color: 'var(--navy)' }}>{group.academy_teachers.full_name}</strong>
@@ -2012,7 +2023,6 @@ export default function CourseGroupDetail() {
                   return group.price > 0 ? `${parseFloat(group.price).toLocaleString()} ${group.currency || (language === 'ar' ? 'د.ج' : 'DZD')}` : tr.free;
                 })()
               },
-              { label: tr.registrationFee, val: group.registration_fee > 0 ? `${parseFloat(group.registration_fee).toLocaleString()} ${group.currency || (language === 'ar' ? 'د.ج' : 'DZD')}` : '—' },
             ] : []),
           ].map(({ label, val }) => (
             <div key={label} style={{ background: 'var(--cream)', borderRadius: 8, padding: '0.6rem 0.85rem' }}>
@@ -3848,12 +3858,24 @@ export default function CourseGroupDetail() {
                   <input required style={IS} value={editGroupForm.group_name} onChange={e => setEditGroupForm(p => ({ ...p, group_name: e.target.value }))} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.assignedTeacherField}</label>
-                  <select style={IS} value={editGroupForm.teacher_id} onChange={e => setEditGroupForm(p => ({ ...p, teacher_id: e.target.value }))}>
-                    <option value="">{tr.noTeacherSelected}</option>
-                    {teachers.map(t => <option key={t.id} value={t.id}>{t.full_name}</option>)}
-                  </select>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    {language === 'en' ? 'Cohort Level' : language === 'fr' ? 'Niveau du groupe' : 'مستوى الفوج'}
+                  </label>
+                  <GroupLevelSelector
+                    value={editGroupForm.level}
+                    onChange={val => setEditGroupForm(p => ({ ...p, level: val }))}
+                    categorySlug={group?.courses?.course_categories?.slug || course?.course_categories?.slug || ''}
+                    lang={language}
+                    inputStyle={IS}
+                  />
                 </div>
+              </div>
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.assignedTeacherField}</label>
+                <select style={IS} value={editGroupForm.teacher_id} onChange={e => setEditGroupForm(p => ({ ...p, teacher_id: e.target.value }))}>
+                  <option value="">{tr.noTeacherSelected}</option>
+                  {teachers.map(t => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+                </select>
               </div>
 
               <div style={{ display: 'flex', gap: 12 }}>

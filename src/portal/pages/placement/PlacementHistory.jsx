@@ -11,6 +11,7 @@ import {
   checkDuplicateEnrollment,
 } from '../../repositories/studentRepository';
 import { fetchOpenGroupsForPlacement } from '../../repositories/courseRepository';
+import { resolveEffectiveGroupLevel, levelsMatch, courseMatchesPlacementLanguage } from '../../services/courseLevelService';
 import EmptyState from '../../components/EmptyState';
 import {
   ClipboardList, CheckCircle, Clock, Search, Eye, Download, Filter,
@@ -458,9 +459,9 @@ export default function PlacementHistory() {
 
     return openGroups.filter(g => {
       const c = g.courses;
-      const langMatch = c?.teaching_language === examLang || c?.teaching_language === 'mixed';
-      const cLevel = c?.level || c?.extra_fields?.cefr_level;
-      const levelMatch = cLevel === examLevel || g.group_name?.includes(examLevel);
+      const langMatch = courseMatchesPlacementLanguage(c, examLang);
+      const effectiveLevel = resolveEffectiveGroupLevel(g, c);
+      const levelMatch = levelsMatch(effectiveLevel, examLevel) || g.group_name?.includes(examLevel);
       return langMatch && levelMatch;
     });
   }, [selectedExam, openGroups]);
@@ -471,8 +472,7 @@ export default function PlacementHistory() {
     const matchingIds = new Set(matchingGroups.map(g => g.id));
     return openGroups.filter(g => {
       if (matchingIds.has(g.id)) return false;
-      const c = g.courses;
-      return c?.teaching_language === examLang || c?.teaching_language === 'mixed';
+      return courseMatchesPlacementLanguage(g.courses, examLang);
     });
   }, [selectedExam, openGroups, matchingGroups]);
 
@@ -941,7 +941,7 @@ export default function PlacementHistory() {
                                   {otherCourse} — {g.group_name}
                                 </strong>
                                 <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginInlineStart: 8 }}>
-                                  ({g.courses?.level || tr.generalLevel} - {parseFloat(g.price || 0).toLocaleString()} {tr.currency})
+                                  ({resolveEffectiveGroupLevel(g, g.courses) || tr.generalLevel} - {parseFloat(g.price || 0).toLocaleString()} {tr.currency})
                                 </span>
                               </div>
                               <button
