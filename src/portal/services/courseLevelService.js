@@ -134,7 +134,7 @@ export function levelsMatch(groupLevel, targetLevel) {
   return false;
 }
 
-const LANGUAGE_SUBJECT_SLUGS = new Set(['arabic', 'english', 'french', 'german', 'spanish']);
+const LANGUAGE_SUBJECT_SLUGS = new Set(['arabic', 'english', 'french', 'german', 'spanish', 'italian']);
 
 /**
  * Checks if a course matches a placement exam language using its category, subject slug, and teaching language.

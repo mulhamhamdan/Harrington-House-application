@@ -18,6 +18,7 @@ const LANG_COLORS = {
   french:  '#8b5cf6',
   german:  '#f59e0b',
   spanish: '#ec4899',
+  italian: '#10b981',
 };
 
 const LANG_LABELS = {
@@ -25,6 +26,7 @@ const LANG_LABELS = {
   french:  { ar: 'الفرنسية',  en: 'French',  fr: 'Français' },
   german:  { ar: 'الألمانية',  en: 'German',  fr: 'Allemand' },
   spanish: { ar: 'الإسبانية',  en: 'Spanish', fr: 'Espagnol' },
+  italian: { ar: 'الإيطالية',  en: 'Italian', fr: 'Italien' },
 };
 
 const STATUS_CONFIG = {

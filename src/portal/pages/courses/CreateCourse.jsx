@@ -868,6 +868,7 @@ export default function CreateCourse() {
                         french: 'french',
                         german: 'german',
                         spanish: 'spanish',
+                        italian: 'italian',
                         school_arabic: 'arabic',
                         school_english: 'english',
                         school_french: 'french',

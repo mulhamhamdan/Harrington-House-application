@@ -25,8 +25,9 @@ const LANG_MAP = {
   french:  { ar: 'الفرنسية',  en: 'French',  fr: 'Français' },
   german:  { ar: 'الألمانية',  en: 'German',  fr: 'Allemand' },
   spanish: { ar: 'الإسبانية',  en: 'Spanish', fr: 'Espagnol' },
+  italian: { ar: 'الإيطالية',  en: 'Italian', fr: 'Italien' },
 };
-const LANG_COLORS = { english: '#3b82f6', french: '#8b5cf6', german: '#f59e0b', spanish: '#ec4899' };
+const LANG_COLORS = { english: '#3b82f6', french: '#8b5cf6', german: '#f59e0b', spanish: '#ec4899', italian: '#10b981' };
 
 function getCourseTitle(course, lang) {
   if (!course) return '';
