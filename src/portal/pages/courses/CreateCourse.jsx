@@ -28,6 +28,7 @@ import {
   TEACHER_SPECIALIZATION_GROUPS,
   getSpecializationLabel,
 } from '../../constants/teacherSpecializations';
+import { sanitizePhoneInput } from '../../../utils/phoneInput';
 import {
   serializeGroupPricing,
   parseGroupPricing,
@@ -1575,9 +1576,10 @@ export default function CreateCourse() {
                       <input
                         style={{ ...IS, background: 'var(--white)', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}
                         type="tel"
+                        inputMode="tel"
                         required
                         value={quickTeacher.phone}
-                        onChange={e => setQuickTeacher(prev => ({ ...prev, phone: e.target.value }))}
+                        onChange={e => setQuickTeacher(prev => ({ ...prev, phone: sanitizePhoneInput(e.target.value) }))}
                         placeholder="+213 xxx xxx xxx"
                       />
                     </div>

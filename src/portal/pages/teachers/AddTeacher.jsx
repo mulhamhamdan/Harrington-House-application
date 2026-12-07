@@ -23,6 +23,7 @@ import {
   printTeacherAccessSlip,
   getTeacherWhatsAppMessage
 } from '../../utils/teacherAccessSlip';
+import { sanitizePhoneInput } from '../../../utils/phoneInput';
 
 function Field({ label, children }) {
   return (
@@ -345,8 +346,9 @@ export default function AddTeacher() {
             <Field label={t('phone')}>
               <input
                 type="tel"
+                inputMode="tel"
                 value={form.phone}
-                onChange={e => set('phone', e.target.value)}
+                onChange={e => set('phone', sanitizePhoneInput(e.target.value))}
                 required
                 style={{
                   ...INPUT_STYLE,

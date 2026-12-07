@@ -65,21 +65,46 @@ export async function updateStudent(id, updates) {
 
 /**
  * Check if a student is already enrolled in a specific group.
- * Returns the existing enrollment record or null.
- * Only active enrollments are checked (excludes refunded/cancelled).
+ * Checks by studentId first, and falls back to normalized studentName when studentId is absent.
+ * Returns the existing active enrollment record or null (excludes refunded/cancelled).
  */
-export async function checkDuplicateEnrollment(studentId, groupId) {
-  if (!studentId || !groupId) return null;
-  const { data, error } = await portalClient.database
-    .from('course_enrollments')
-    .select('id, student_name, status, payment_status, receipt_number, created_at')
-    .eq('student_id', studentId)
-    .eq('group_id', groupId)
-    .not('status', 'in', '("refunded","cancelled")')
-    .maybeSingle();
+export async function checkDuplicateEnrollment(studentId, groupId, { studentName } = {}) {
+  if (!groupId) return null;
 
-  if (error) return null; // fail-open: don't block enrollment on query error
-  return data || null;
+  if (studentId) {
+    const { data, error } = await portalClient.database
+      .from('course_enrollments')
+      .select('id, student_id, student_name, status, payment_status, receipt_number, created_at')
+      .eq('student_id', studentId)
+      .eq('group_id', groupId)
+      .not('status', 'in', '("refunded","cancelled")')
+      .limit(1);
+
+    if (error) {
+      console.warn('checkDuplicateEnrollment by studentId error:', error);
+      throw error;
+    }
+    if (data && data.length > 0) return data[0];
+  }
+
+  const cleanName = (studentName || '').trim().replace(/\s+/g, ' ');
+  if (cleanName) {
+    const { data, error } = await portalClient.database
+      .from('course_enrollments')
+      .select('id, student_id, student_name, student_phone, status, payment_status, receipt_number, created_at')
+      .eq('group_id', groupId)
+      .ilike('student_name', cleanName)
+      .not('status', 'in', '("refunded","cancelled")')
+      .limit(1);
+
+    if (error) {
+      console.warn('checkDuplicateEnrollment by studentName error:', error);
+      throw error;
+    }
+    if (data && data.length > 0) return data[0];
+  }
+
+  return null;
 }
 
 /** Enroll a student into a course group */
@@ -90,7 +115,14 @@ export async function createEnrollment(payload) {
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    if (error.code === '23505') {
+      const dupErr = new Error('هذا الطالب مسجل مسبقاً في هذه المجموعة.');
+      dupErr.code = 'DUPLICATE_ENROLLMENT';
+      throw dupErr;
+    }
+    throw error;
+  }
   return data;
 }
 

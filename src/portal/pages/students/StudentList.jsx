@@ -246,7 +246,7 @@ export default function StudentList() {
 
   // Handle Quick Enroll
   async function handleQuickEnroll() {
-    if (!enrollModalStudent || !selectedGroup) return;
+    if (enrolling || !enrollModalStudent || !selectedGroup) return;
     setEnrolling(true);
     try {
       const group = openGroups.find(g => g.id === selectedGroup);

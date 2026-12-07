@@ -75,6 +75,7 @@ import GroupLevelSelector from '../../components/courses/GroupLevelSelector';
 import { formatLevelLabel, resolveEffectiveGroupLevel } from '../../services/courseLevelService';
 import { uploadDualStudentIdCards } from '../../utils/studentStorageEngine';
 import IdCardDualUploader from '../../components/students/IdCardDualUploader';
+import { sanitizePhoneInput } from '../../../utils/phoneInput';
 
 const DAYS_I18N = {
   ar: { sunday: 'الأحد', monday: 'الاثنين', tuesday: 'الثلاثاء', wednesday: 'الأربعاء', thursday: 'الخميس', friday: 'الجمعة', saturday: 'السبت' },
@@ -1674,11 +1675,67 @@ export default function CourseGroupDetail() {
 
   async function handleEnroll(e) {
     e.preventDefault();
-    if (!eForm.student_name) { alert('يرجى إدخال أو اختيار اسم الطالب'); return; }
+    if (saving) return;
+    const cleanName = (eForm.student_name || '').trim();
+    const cleanPhone = (eForm.student_phone || '').trim();
+    const cleanGuardianPhone = (eForm.guardian_phone || '').trim();
+    if (!cleanName) {
+      alert(language === 'en' ? 'Please enter or select the student name.' : language === 'fr' ? 'Veuillez saisir ou sélectionner le nom de l\'étudiant.' : 'يرجى إدخال أو اختيار اسم الطالب');
+      return;
+    }
+    if (!eForm.studentId && !cleanPhone && !cleanGuardianPhone) {
+      alert(
+        language === 'en'
+          ? 'Please enter the student phone number (or guardian phone) before registering.'
+          : language === 'fr'
+            ? 'Veuillez saisir le numéro de téléphone de l\'étudiant (ou du tuteur) avant l\'inscription.'
+            : 'يرجى إدخال رقم هاتف الطالب (أو هاتف ولي الأمر) قبل التسجيل لمنع تكرار الحسابات.'
+      );
+      return;
+    }
     const dobCheck = validateStudentDob(eForm.date_of_birth, language, { required: true });
     if (!dobCheck.valid) { alert(dobCheck.error); return; }
     setSaving(true);
     try {
+      let assignedStudentId = eForm.studentId || null;
+      let assignedCode = eForm.student_code || null;
+      let generatedPass = null;
+      let loginEmail = null;
+
+      // Resolve existing student by phone BEFORE duplicate check or file upload
+      if (!assignedStudentId && cleanPhone) {
+        try {
+          const existingStudent = await findStudentByPhone(cleanPhone);
+          if (existingStudent?.id) {
+            assignedStudentId = existingStudent.id;
+            assignedCode = existingStudent.student_code || null;
+          }
+        } catch (lookupErr) {
+          console.warn('findStudentByPhone error:', lookupErr);
+        }
+      }
+
+      // ── Duplicate enrollment guard (runs BEFORE creating student/uploading files) ──
+      const duplicate = await checkDuplicateEnrollment(
+        assignedStudentId,
+        gid,
+        assignedStudentId ? undefined : { studentName: cleanName }
+      );
+      if (duplicate) {
+        const enrollDate = new Date(duplicate.created_at).toLocaleDateString(
+          language === 'en' ? 'en-GB' : language === 'fr' ? 'fr-FR' : 'ar-DZ'
+        );
+        alert(
+          language === 'en'
+            ? `This student is already enrolled in this group (since ${enrollDate}).`
+            : language === 'fr'
+              ? `Cet étudiant est déjà inscrit dans ce groupe (depuis le ${enrollDate}).`
+              : `هذا الطالب مسجل مسبقاً في هذه المجموعة (منذ ${enrollDate}).`
+        );
+        return;
+      }
+      // ────────────────────────────────────────────────────────────────────────────────
+
       // Upload ID card (Front & Back in parallel) if new files were selected
       const uploadedCards = await uploadDualStudentIdCards({
         frontFile: idCardFile,
@@ -1687,7 +1744,7 @@ export default function CourseGroupDetail() {
         existingFrontKey: eForm.id_card_key || '',
         existingBackUrl: eForm.id_card_back_url || '',
         existingBackKey: eForm.id_card_back_key || '',
-        identifier: eForm.student_phone || eForm.student_name,
+        identifier: cleanPhone || cleanGuardianPhone || cleanName,
       });
       const finalIdCardUrl = uploadedCards.id_card_url;
       const finalIdCardKey = uploadedCards.id_card_key;
@@ -1720,66 +1777,50 @@ export default function CourseGroupDetail() {
       const finalEnrollStatus = isPaidInFull ? 'confirmed' : eForm.status;
       const receiptNo = paidAmount > 0 ? `REC-${Date.now().toString().slice(-6)}` : null;
 
-      let assignedStudentId = eForm.studentId || null;
-      let assignedCode = eForm.student_code || null;
-      let generatedPass = null;
-      let loginEmail = null;
-
-      if (!assignedStudentId && eForm.student_phone) {
-        try {
-          const existingStudent = await findStudentByPhone(eForm.student_phone);
-          if (existingStudent?.id) {
-            assignedStudentId = existingStudent.id;
-            assignedCode = existingStudent.student_code || null;
-          } else {
-            const newStudentPayload = {
-              student_name: eForm.student_name,
-              phone: eForm.student_phone,
-              email: eForm.email || null,
-              address: eForm.address || null,
-              date_of_birth: eForm.date_of_birth || null,
-              guardian_name: eForm.guardian_name || null,
-              guardian_phone: eForm.guardian_phone || null,
-              id_card_url: finalIdCardUrl || null,
-              id_card_key: finalIdCardKey || null,
-              target_language: course?.teaching_language || 'english',
-              level: resolveEffectiveGroupLevel(group, course) || 'A1',
-              status: 'active',
-            };
-            if (finalIdCardBackUrl) {
-              newStudentPayload.id_card_back_url = finalIdCardBackUrl;
-              newStudentPayload.id_card_back_key = finalIdCardBackKey || null;
-            }
-            const newStudent = await createStudent(newStudentPayload);
-            if (newStudent?.id) {
-              assignedStudentId = newStudent.id;
-              assignedCode = newStudent.student_code || null;
-
-              // Auto-provision 1-step student portal account
-              try {
-                const autoPassword = generateStudentSimplePassword(eForm.student_name, assignedCode || '1001');
-                const autoEmail = generateStudentLoginEmail(assignedCode);
-                const rpcRes = await adminSetStudentAccount({
-                  studentId: newStudent.id,
-                  password: autoPassword,
-                  customCode: assignedCode || undefined,
-                  loginEmail: autoEmail,
-                });
-                if (rpcRes?.student_code) assignedCode = rpcRes.student_code;
-                if (rpcRes?.email) loginEmail = rpcRes.email;
-                generatedPass = autoPassword;
-              } catch (accErr) {
-                console.warn('Student account auto-provision error:', accErr);
-              }
-            }
-          }
-        } catch (syncErr) {
-          console.warn('Sync student error:', syncErr);
+      // Always create a student record when none matched so student_id is never left null
+      if (!assignedStudentId) {
+        const newStudentPayload = {
+          student_name: cleanName,
+          phone: cleanPhone || cleanGuardianPhone,
+          email: eForm.email || null,
+          address: eForm.address || null,
+          date_of_birth: eForm.date_of_birth || null,
+          guardian_name: eForm.guardian_name || null,
+          guardian_phone: cleanGuardianPhone || null,
+          id_card_url: finalIdCardUrl || null,
+          id_card_key: finalIdCardKey || null,
+          target_language: course?.teaching_language || 'english',
+          level: resolveEffectiveGroupLevel(group, course) || 'A1',
+          status: 'active',
+        };
+        if (finalIdCardBackUrl) {
+          newStudentPayload.id_card_back_url = finalIdCardBackUrl;
+          newStudentPayload.id_card_back_key = finalIdCardBackKey || null;
         }
-      }
+        const newStudent = await createStudent(newStudentPayload);
+        if (newStudent?.id) {
+          assignedStudentId = newStudent.id;
+          assignedCode = newStudent.student_code || null;
 
-      // If existing student, update date_of_birth, email, address, id_card if provided
-      if (assignedStudentId) {
+          // Auto-provision 1-step student portal account
+          try {
+            const autoPassword = generateStudentSimplePassword(cleanName, assignedCode || '1001');
+            const autoEmail = generateStudentLoginEmail(assignedCode);
+            const rpcRes = await adminSetStudentAccount({
+              studentId: newStudent.id,
+              password: autoPassword,
+              customCode: assignedCode || undefined,
+              loginEmail: autoEmail,
+            });
+            if (rpcRes?.student_code) assignedCode = rpcRes.student_code;
+            if (rpcRes?.email) loginEmail = rpcRes.email;
+            generatedPass = autoPassword;
+          } catch (accErr) {
+            console.warn('Student account auto-provision error:', accErr);
+          }
+        }
+      } else {
+        // Existing student: update date_of_birth, email, address, id_card if provided
         try {
           const updateFields = { date_of_birth: eForm.date_of_birth || undefined };
           if (eForm.email) updateFields.email = eForm.email;
@@ -1792,35 +1833,16 @@ export default function CourseGroupDetail() {
         }
       }
 
-      // ── Duplicate enrollment guard ─────────────────────────────────
-      if (assignedStudentId) {
-        const duplicate = await checkDuplicateEnrollment(assignedStudentId, gid);
-        if (duplicate) {
-          const enrollDate = new Date(duplicate.created_at).toLocaleDateString('ar-DZ');
-          showToast(
-            language === 'en'
-              ? `This student is already enrolled in this group (since ${new Date(duplicate.created_at).toLocaleDateString()}).`
-              : language === 'fr'
-                ? `Cet étudiant est déjà inscrit dans ce groupe (depuis le ${new Date(duplicate.created_at).toLocaleDateString()}).`
-                : `هذا الطالب مسجل مسبقاً في هذه المجموعة (منذ ${enrollDate}).`,
-            'warning'
-          );
-          setSavingEnroll(false);
-          return;
-        }
-      }
-      // ───────────────────────────────────────────────────────────────
-
       const tierNote = `[فئة السعر: ${studentPriceInfo.tierLabel} - ${studentPrice.toLocaleString()} ${group?.currency || 'د.ج'}]`;
       const combinedNotes = eForm.notes ? `${tierNote} ${eForm.notes}` : tierNote;
 
       const payload = {
         group_id: gid,
         student_id: assignedStudentId,
-        student_name: eForm.student_name,
-        student_phone: eForm.student_phone,
+        student_name: cleanName,
+        student_phone: cleanPhone || cleanGuardianPhone,
         guardian_name: eForm.guardian_name,
-        guardian_phone: eForm.guardian_phone,
+        guardian_phone: cleanGuardianPhone,
         status: finalEnrollStatus,
         payment_status: finalPaymentStatus,
         payment_due_date: finalDueDate,
@@ -1838,8 +1860,8 @@ export default function CourseGroupDetail() {
           await createAcademyPayment({
             receipt_number: receiptNo,
             student_id: assignedStudentId,
-            student_name: eForm.student_name,
-            student_phone: eForm.student_phone,
+            student_name: cleanName,
+            student_phone: cleanPhone || cleanGuardianPhone,
             course_name: `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
             total_fee: studentPrice,
             amount_paid: paidAmount,
@@ -1874,8 +1896,8 @@ export default function CourseGroupDetail() {
       const receiptData = {
         receipt_number: receiptNo || `REC-${Date.now().toString().slice(-6)}`,
         student_id: assignedStudentId,
-        student_name: eForm.student_name,
-        student_phone: eForm.student_phone,
+        student_name: cleanName,
+        student_phone: cleanPhone || cleanGuardianPhone,
         course_name: `${course?.title_ar || 'الكورس'} - ${group?.group_name || ''}`,
         total_fee: studentPrice,
         amount_paid: paidAmount,
@@ -3470,8 +3492,10 @@ export default function CourseGroupDetail() {
                   <input required style={IS} value={eForm.student_name} onChange={e => setEForm(p => ({ ...p, student_name: e.target.value }))} />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.studentPhoneField}</label>
-                  <input style={{ ...IS, direction: 'ltr' }} value={eForm.student_phone} onChange={e => setEForm(p => ({ ...p, student_phone: e.target.value }))} />
+                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>
+                    {tr.studentPhoneField}{!eForm.studentId && !eForm.guardian_phone?.trim() ? ' *' : ''}
+                  </label>
+                  <input type="tel" inputMode="tel" required={!eForm.studentId && !eForm.guardian_phone?.trim()} style={{ ...IS, direction: 'ltr' }} value={eForm.student_phone} onChange={e => setEForm(p => ({ ...p, student_phone: sanitizePhoneInput(e.target.value) }))} />
                 </div>
                 <div>
                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 4 }}>{tr.dobField}</label>
@@ -3620,7 +3644,7 @@ export default function CourseGroupDetail() {
                     </div>
                     <div style={{ flex: 1 }}>
                       <label style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-muted)', display: 'block', marginBottom: 3 }}>{tr.guardianPhoneField}</label>
-                      <input required={guardianRequired} style={{ ...IS, direction: 'ltr' }} value={eForm.guardian_phone} onChange={e => setEForm(p => ({ ...p, guardian_phone: e.target.value }))} />
+                      <input type="tel" inputMode="tel" required={guardianRequired} style={{ ...IS, direction: 'ltr' }} value={eForm.guardian_phone} onChange={e => setEForm(p => ({ ...p, guardian_phone: sanitizePhoneInput(e.target.value) }))} />
                     </div>
                   </div>
                 </div>

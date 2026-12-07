@@ -7,6 +7,7 @@ import {
   fetchStudentById,
   updateStudent,
   createEnrollment,
+  checkDuplicateEnrollment,
   updateEnrollment,
 } from '../repositories/studentRepository';
 import { fetchOpenGroups } from '../repositories/courseRepository';
@@ -58,6 +59,13 @@ export function useStudentProfile(studentId) {
 
   /** Enroll student in a new group */
   async function enrollInGroup(groupId, paymentPayload) {
+    const duplicate = await checkDuplicateEnrollment(studentId, groupId);
+    if (duplicate) {
+      const dupErr = new Error('هذا الطالب مسجل مسبقاً في هذه المجموعة.');
+      dupErr.code = 'DUPLICATE_ENROLLMENT';
+      throw dupErr;
+    }
+
     const result = await createEnrollment({
       student_id: studentId,
       group_id: groupId,

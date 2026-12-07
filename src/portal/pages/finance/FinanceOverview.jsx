@@ -8,6 +8,7 @@ import {
   createAcademyPayment,
   createAcademyExpense,
 } from '../../repositories/financeRepository';
+import { sanitizePhoneInput } from '../../../utils/phoneInput';
 
 const FINANCE_I18N = {
   ar: {
@@ -640,7 +641,7 @@ export default function FinanceOverview() {
               </div>
               <div>
                 <label style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.labelPhone}</label>
-                <input type="tel" value={paymentForm.student_phone} onChange={e => setPaymentForm({ ...paymentForm, student_phone: e.target.value })} style={{ width: '100%', padding: '0.6rem', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--cream)', boxSizing: 'border-box', direction: 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: 'inherit' }} />
+                <input type="tel" inputMode="tel" value={paymentForm.student_phone} onChange={e => setPaymentForm({ ...paymentForm, student_phone: sanitizePhoneInput(e.target.value) })} style={{ width: '100%', padding: '0.6rem', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--cream)', boxSizing: 'border-box', direction: 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: 'inherit' }} />
               </div>
               <div>
                 <label style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', fontWeight: 600 }}>{tr.labelCourseName}</label>

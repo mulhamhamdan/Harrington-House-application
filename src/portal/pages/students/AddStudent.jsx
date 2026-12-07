@@ -17,6 +17,7 @@ import { resolveEffectiveGroupLevel } from '../../services/courseLevelService';
 import {
   createStudent,
   createEnrollment,
+  checkDuplicateEnrollment,
   updateGroupEnrolledCount,
   recordPaymentReceipt,
   adminSetStudentAccount,
@@ -30,6 +31,7 @@ import {
   printStudentAccessSlip,
 } from '../../utils/studentAccessSlip';
 import { fetchOpenGroupsForAddStudent } from '../../repositories/courseRepository';
+import { sanitizePhoneInput } from '../../../utils/phoneInput';
 
 /* ─── i18n Dictionary ─── */
 const ADD_STUDENT_I18N = {
@@ -1027,6 +1029,7 @@ export default function AddStudent() {
   /* ── submit ── */
   async function handleSubmit(e) {
     e.preventDefault();
+    if (saving) return;
     if (!form.student_name.trim() || !form.phone.trim()) {
       setError(tr.errNamePhone);
       showToast(tr.errNamePhone, 'warning');
@@ -1062,6 +1065,23 @@ export default function AddStudent() {
     setError('');
     setSaving(true);
     try {
+      // Check if an active enrollment with the same student name already exists in this group
+      const nameDup = await checkDuplicateEnrollment(
+        existingStudentAlert?.id || null,
+        eForm.group_id,
+        { studentName: form.student_name.trim() }
+      );
+      if (nameDup) {
+        const confirmMsg = lang === 'en'
+          ? `A student named "${nameDup.student_name}" is already enrolled in this group. Are you sure this is a different person?`
+          : lang === 'fr'
+            ? `Un étudiant nommé "${nameDup.student_name}" est déjà inscrit dans ce groupe. Êtes-vous sûr qu'il s'agit d'une autre personne ?`
+            : `يوجد طالب مسجل مسبقاً بنفس الاسم "${nameDup.student_name}" في هذه المجموعة. هل أنت متأكد أنه شخص مختلف؟`;
+        if (!window.confirm(confirmMsg)) {
+          return;
+        }
+      }
+
       // Build student payload
       const studentPayload = {
         student_name: form.student_name.trim(),
@@ -1271,7 +1291,7 @@ export default function AddStudent() {
               <input id="s-name" type="text" value={form.student_name} onChange={e => set('student_name', e.target.value)} required style={INPUT_STYLE} placeholder={tr.fullNamePlaceholder} />
             </Field>
             <Field label={tr.phone}>
-              <input id="s-phone" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} required style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} placeholder="+213 xxx xxx xxx" />
+              <input id="s-phone" type="tel" inputMode="tel" value={form.phone} onChange={e => set('phone', sanitizePhoneInput(e.target.value))} required style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} placeholder="+213 xxx xxx xxx" />
             </Field>
             <Field label={tr.email}>
               <input id="s-email" type="email" value={form.email} onChange={e => set('email', e.target.value)} style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} placeholder="example@email.com" />
@@ -1411,7 +1431,7 @@ export default function AddStudent() {
               <input id="s-guardian-name" type="text" value={form.guardian_name} onChange={e => set('guardian_name', e.target.value)} style={INPUT_STYLE} placeholder={tr.guardianNamePlaceholder} />
             </Field>
             <Field label={tr.guardianPhone}>
-              <input id="s-guardian-phone" type="tel" value={form.guardian_phone} onChange={e => set('guardian_phone', e.target.value)} style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} placeholder="+213 xxx xxx xxx" />
+              <input id="s-guardian-phone" type="tel" inputMode="tel" value={form.guardian_phone} onChange={e => set('guardian_phone', sanitizePhoneInput(e.target.value))} style={{ ...INPUT_STYLE, direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }} placeholder="+213 xxx xxx xxx" />
             </Field>
           </div>
         </div>

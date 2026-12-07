@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle, HelpCircle, ChevronDown, Award, Sparkles, ArrowRight, ShieldCheck } from 'lucide-react';
 import { insforge } from '../lib/insforge.js';
 import { useLanguage } from '../context/LanguageContext.jsx';
+import { sanitizePhoneInput } from '../utils/phoneInput.js';
 
 export default function Enrolment({ setTab }) {
   const { language, t, isRtl } = useLanguage();
@@ -293,7 +294,7 @@ export default function Enrolment({ setTab }) {
 
                   <div className="form-group" style={{ textAlign: isRtl ? 'right' : 'left' }}>
                     <label className="form-label">{t('enrol.form_phone')}</label>
-                    <input className="form-input" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder={t('enrol.form_phone_placeholder')} style={{ textAlign: isRtl ? 'right' : 'left' }} />
+                    <input type="tel" inputMode="tel" className="form-input" value={form.phone} onChange={e => set('phone', sanitizePhoneInput(e.target.value))} placeholder={t('enrol.form_phone_placeholder')} style={{ textAlign: isRtl ? 'right' : 'left', direction: 'ltr' }} />
                   </div>
 
                   <div className="form-group" style={{ textAlign: isRtl ? 'right' : 'left' }}>

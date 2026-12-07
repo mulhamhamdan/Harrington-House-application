@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, CheckCircle, ChevronRight, Globe, Mail, MapPin, Users, Utensils } from 'lucide-react';
 import { insforge } from '../lib/insforge.js';
 import { useLanguage } from '../context/LanguageContext.jsx';
+import { sanitizePhoneInput } from '../utils/phoneInput.js';
 
 export default function Volunteer({ setTab }) {
   const { language, t, isRtl } = useLanguage();
@@ -427,7 +428,7 @@ export default function Volunteer({ setTab }) {
               <div className="grid-2 mb-3">
                 <div className="form-group" style={{ textAlign: isRtl ? 'right' : 'left' }}>
                   <label className="form-label">{t('volunteer.ph_phone')}</label>
-                  <input className="form-input" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder={t('volunteer.ph_phone')} style={{ textAlign: isRtl ? 'right' : 'left' }} />
+                  <input type="tel" inputMode="tel" className="form-input" value={form.phone} onChange={e => set('phone', sanitizePhoneInput(e.target.value))} placeholder={t('volunteer.ph_phone')} style={{ textAlign: isRtl ? 'right' : 'left', direction: 'ltr' }} />
                 </div>
                 <div className="form-group" style={{ textAlign: isRtl ? 'right' : 'left' }}>
                   <label className="form-label">{t('volunteer.lbl_role')}</label>

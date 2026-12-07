@@ -26,6 +26,7 @@ import {
   printTeacherAccessSlip,
   getTeacherWhatsAppMessage
 } from '../../utils/teacherAccessSlip';
+import { sanitizePhoneInput } from '../../../utils/phoneInput';
 import {
   fetchTeacherById,
   updateTeacher,
@@ -485,9 +486,10 @@ export default function TeacherProfile() {
                     {language === 'en' ? 'Phone Number *' : language === 'fr' ? 'Téléphone *' : 'رقم الهاتف *'}
                   </label>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="tel"
                     value={editForm.phone || ''}
-                    onChange={e => setEditForm({ ...editForm, phone: e.target.value })}
+                    onChange={e => setEditForm({ ...editForm, phone: sanitizePhoneInput(e.target.value) })}
                     style={{ width: '100%', padding: '0.6rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}
                   />
                 </div>

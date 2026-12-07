@@ -10,6 +10,7 @@ import StudentSessionJoin from '../components/placement/StudentSessionJoin';
 import AdminDashboard from '../components/placement/AdminDashboard';
 import { Users, UserCheck, PlusCircle, KeyRound, Award, Shield, ArrowLeft, Globe } from 'lucide-react';
 import { createClient } from '../lib/supabaseClient.js';
+import { sanitizePhoneInput } from '../utils/phoneInput.js';
 
 const insforgeClient = createClient();
 
@@ -485,10 +486,11 @@ export default function PlacementExam({ onNavigateEnrol }) {
                     <label className="form-label">{isRtl ? 'رقم الهاتف' : 'Phone Number'}</label>
                     <input 
                       type="tel"
+                      inputMode="tel"
                       className="form-input"
                       placeholder={isRtl ? 'الهاتف' : 'Phone'}
                       value={candidateForm.studentPhone}
-                      onChange={(e) => setCandidateForm({...candidateForm, studentPhone: e.target.value})}
+                      onChange={(e) => setCandidateForm({...candidateForm, studentPhone: sanitizePhoneInput(e.target.value)})}
                       required
                     />
                   </div>

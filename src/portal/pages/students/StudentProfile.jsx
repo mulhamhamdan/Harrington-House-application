@@ -17,6 +17,7 @@ import {
   fetchStudentById,
   updateStudent,
   createEnrollment,
+  checkDuplicateEnrollment,
   updateGroupEnrolledCount,
   fetchOpenGroupsForEnrollment,
   fetchStudentExamsByPhone,
@@ -30,6 +31,7 @@ import {
 } from '../../utils/studentAccessSlip';
 import { getStudentEvaluationsHistory, saveStudentEvaluationPayload } from '../../services/evaluationService';
 import StudentEvaluationModal from '../../components/evaluations/StudentEvaluationModal';
+import { sanitizePhoneInput } from '../../../utils/phoneInput';
 
 /* ── Translations ── */
 const T = {
@@ -494,8 +496,21 @@ export default function StudentProfile() {
   }
 
   async function handleEnrollInGroup(group) {
+    if (enrolling) return;
     setEnrolling(group.id);
     try {
+      const duplicate = await checkDuplicateEnrollment(student.id, group.id);
+      if (duplicate) {
+        alert(
+          lang === 'en'
+            ? 'This student is already enrolled in this group.'
+            : lang === 'fr'
+              ? 'Cet étudiant est déjà inscrit dans ce groupe.'
+              : 'هذا الطالب مسجل مسبقاً في هذه المجموعة.'
+        );
+        return;
+      }
+
       const guardianRequired = !!group.courses?.extra_fields?.guardian_required;
       const priceInfo = resolveStudentPrice(group, group.courses, student?.date_of_birth, lang);
       const studentPrice = priceInfo.applicablePrice;
@@ -913,7 +928,7 @@ export default function StudentProfile() {
                             </>
                           );
                         })() : (
-                          <input type={f.type} value={editForm[f.key] || ''} onChange={e => setEditForm(p => ({ ...p, [f.key]: e.target.value }))} style={INPUT_S} />
+                          <input type={f.type} inputMode={f.type === 'tel' ? 'tel' : undefined} value={editForm[f.key] || ''} onChange={e => setEditForm(p => ({ ...p, [f.key]: f.type === 'tel' ? sanitizePhoneInput(e.target.value) : e.target.value }))} style={INPUT_S} />
                         )}
                       </div>
                     ))}

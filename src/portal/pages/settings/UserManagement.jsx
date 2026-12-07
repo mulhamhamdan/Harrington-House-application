@@ -19,6 +19,7 @@ import {
   Search, Filter, CheckCircle2, XCircle, Edit2, Loader2,
   GraduationCap, Briefcase, DollarSign, UserCheck, Key, Eye, EyeOff
 } from 'lucide-react';
+import { sanitizePhoneInput } from '../../../utils/phoneInput';
 
 export const ROLE_CONFIG = {
   admin: {
@@ -937,8 +938,9 @@ export default function UserManagement() {
                   </label>
                   <input
                     type="tel"
+                    inputMode="tel"
                     value={form.phone}
-                    onChange={e => setForm({ ...form, phone: e.target.value })}
+                    onChange={e => setForm({ ...form, phone: sanitizePhoneInput(e.target.value) })}
                     placeholder="0550 12 34 56"
                     style={{ width: '100%', padding: '0.55rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}
                   />
@@ -1066,8 +1068,9 @@ export default function UserManagement() {
                   </label>
                   <input
                     type="tel"
+                    inputMode="tel"
                     value={editForm.phone}
-                    onChange={e => setEditForm({ ...editForm, phone: e.target.value })}
+                    onChange={e => setEditForm({ ...editForm, phone: sanitizePhoneInput(e.target.value) })}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: 7, border: '1px solid var(--border)', boxSizing: 'border-box', direction: 'ltr', textAlign: isRtl ? 'right' : 'left' }}
                   />
                 </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { KeyRound, User, Phone, Mail, ArrowRight, ShieldAlert, Sparkles, Layers } from 'lucide-react';
 import { createClient } from '../../lib/supabaseClient.js';
 import { LEVEL_LABELS } from '../../lib/adaptivePlacementEngine';
+import { sanitizePhoneInput } from '../../utils/phoneInput.js';
 
 const insforgeClient = createClient();
 
@@ -299,10 +300,11 @@ export default function StudentSessionJoin({
             <div style={{ position: 'relative' }}>
               <input 
                 type="tel"
+                inputMode="tel"
                 className="form-input"
                 placeholder="05 / 06 / 07..."
                 value={studentPhone}
-                onChange={(e) => setStudentPhone(e.target.value)}
+                onChange={(e) => setStudentPhone(sanitizePhoneInput(e.target.value))}
                 style={{
                   paddingLeft: isRtl ? '1rem' : '2.75rem',
                   paddingRight: isRtl ? '2.75rem' : '1rem'

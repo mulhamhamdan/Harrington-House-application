@@ -13,6 +13,7 @@ import {
   CONTRACT_UI_TEXT,
   interpolateContractText
 } from '../../constants/teacherContractTemplates';
+import { sanitizePhoneInput } from '../../../utils/phoneInput';
 
 export default function TeacherContractModal({
   teacher,
@@ -808,8 +809,9 @@ export default function TeacherContractModal({
                   </label>
                   <input
                     type="tel"
+                    inputMode="tel"
                     value={meta.phone}
-                    onChange={e => setMeta({ ...meta, phone: e.target.value })}
+                    onChange={e => setMeta({ ...meta, phone: sanitizePhoneInput(e.target.value) })}
                     style={{ width: '100%', padding: '0.55rem', borderRadius: 7, border: '1px solid #cbd5e1', boxSizing: 'border-box', direction: 'ltr' }}
                   />
                 </div>

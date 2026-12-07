@@ -9,6 +9,7 @@ import {
   Save, Eye, EyeOff, Loader2, KeyRound, Edit3, AlertTriangle
 } from 'lucide-react';
 import { ROLE_CONFIG, getRoleLabel } from './UserManagement';
+import { sanitizePhoneInput } from '../../../utils/phoneInput';
 
 const ACCOUNT_SETTINGS_I18N = {
   ar: {
@@ -381,8 +382,9 @@ export default function AccountSettings() {
                   </label>
                   <input
                     type="tel"
+                    inputMode="tel"
                     value={profileForm.phone}
-                    onChange={e => setProfileForm({ ...profileForm, phone: e.target.value })}
+                    onChange={e => setProfileForm({ ...profileForm, phone: sanitizePhoneInput(e.target.value) })}
                     placeholder="0550 12 34 56"
                     style={{ width: '100%', padding: '0.55rem', borderRadius: 8, border: '1px solid var(--border)', boxSizing: 'border-box', direction: 'ltr', textAlign: isRtl ? 'right' : 'left', fontFamily: 'inherit', fontSize: '0.88rem' }}
                   />

@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   fetchAllStudents,
   createEnrollment,
+  checkDuplicateEnrollment,
   recordPaymentReceipt,
   updateGroupEnrolledCount,
   deleteStudent,
@@ -49,6 +50,13 @@ export function useStudents() {
    * @param {number} newGroupCount  — updated enrolled_count for the group
    */
   async function quickEnroll(studentId, groupId, enrollPayload, paymentPayload, newGroupCount) {
+    const duplicate = await checkDuplicateEnrollment(studentId, groupId);
+    if (duplicate) {
+      const dupErr = new Error('هذا الطالب مسجل مسبقاً في هذه المجموعة.');
+      dupErr.code = 'DUPLICATE_ENROLLMENT';
+      throw dupErr;
+    }
+
     await createEnrollment({ student_id: studentId, group_id: groupId, ...enrollPayload });
 
     if (paymentPayload) {
