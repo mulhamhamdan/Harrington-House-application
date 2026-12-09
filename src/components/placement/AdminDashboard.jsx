@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '../../lib/supabaseClient.js';
 import LiveSessionMonitor from './LiveSessionMonitor';
+import { getPlacementExamStatus, getPlacementProgressText } from '../../utils/placementStatus.js';
 
 const insforgeClient = createClient();
 
@@ -31,6 +32,8 @@ export default function AdminDashboard({
   const [filterLevel, setFilterLevel] = useState('ALL');
   const [filterMode, setFilterMode] = useState('ALL');
   const [filterLanguage, setFilterLanguage] = useState('ALL');
+  const [filterStatus, setFilterStatus] = useState('ALL');
+  const [closedSessionCodes, setClosedSessionCodes] = useState(() => new Set());
   const [selectedCandidateDetail, setSelectedCandidateDetail] = useState(null);
 
   // --- 2. STAFF MANAGEMENT STATE (Admin Only) ---
@@ -109,13 +112,22 @@ export default function AdminDashboard({
   const fetchCandidatesData = async () => {
     setIsLoadingCandidates(true);
     try {
-      const { data, error } = await insforgeClient.database
-        .from('placement_exams')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const [examsRes, closedRes] = await Promise.all([
+        insforgeClient.database
+          .from('placement_exams')
+          .select('*')
+          .order('created_at', { ascending: false }),
+        insforgeClient.database
+          .from('exam_sessions')
+          .select('session_code')
+          .eq('status', 'CLOSED'),
+      ]);
 
-      if (!error && data) {
-        setCandidates(data);
+      if (!examsRes.error && examsRes.data) {
+        setCandidates(examsRes.data);
+      }
+      if (!closedRes.error && closedRes.data) {
+        setClosedSessionCodes(new Set(closedRes.data.map(s => s.session_code).filter(Boolean)));
       }
     } catch (err) {
       console.warn('Error fetching candidates:', err);
@@ -239,8 +251,9 @@ export default function AdminDashboard({
 
   // --- STATS CALCULATIONS ---
   const totalStudents = candidates.length;
-  const completedStudents = candidates.filter(c => c.is_completed || c.final_level).length;
-  const inProgressStudents = totalStudents - completedStudents;
+  const completedStudents = candidates.filter(c => getPlacementExamStatus(c, { closedSessionCodes }) === 'completed').length;
+  const inProgressStudents = candidates.filter(c => getPlacementExamStatus(c, { closedSessionCodes }) === 'in_progress').length;
+  const abandonedStudents = candidates.filter(c => getPlacementExamStatus(c, { closedSessionCodes }) === 'abandoned').length;
 
   // Language Breakdown
   const langCounts = { english: 0, spanish: 0, german: 0 };
@@ -271,8 +284,10 @@ export default function AdminDashboard({
     const matchesMode = filterMode === 'ALL' || (filterMode === 'GROUP' && isGroup) || (filterMode === 'WALKIN' && !isGroup);
     const candLang = getCandidateLanguage(c);
     const matchesLanguage = filterLanguage === 'ALL' || candLang === filterLanguage;
+    const examStatus = getPlacementExamStatus(c, { closedSessionCodes });
+    const matchesStatus = filterStatus === 'ALL' || examStatus === filterStatus;
 
-    return matchesSearch && matchesLevel && matchesMode && matchesLanguage;
+    return matchesSearch && matchesLevel && matchesMode && matchesLanguage && matchesStatus;
   });
 
   return (
@@ -473,13 +488,6 @@ export default function AdminDashboard({
         <div>
           {/* Stat KPI Cards Grid */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem', marginBottom: '2rem' }}>
-            
-            <div className="card" style={{ padding: '1.25rem', borderLeft: '4px solid var(--navy)' }}>
-              <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', textTransform: 'uppercase' }}>{isRtl ? 'إجمالي الطلاب الذين اختبروا' : 'Total Candidates Tested'}</div>
-              <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--navy)', margin: '0.25rem 0' }}>{totalStudents}</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--ink-light)' }}>{isRtl ? 'مسجلين بقاعدة البيانات' : 'Recorded in system DB'}</div>
-            </div>
-
             <div className="card" style={{ padding: '1.25rem', borderLeft: '4px solid #059669' }}>
               <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', textTransform: 'uppercase' }}>{isRtl ? 'الامتحانات المكتملة' : 'Completed Exams'}</div>
               <div style={{ fontSize: '2rem', fontWeight: 800, color: '#059669', margin: '0.25rem 0' }}>{completedStudents}</div>
@@ -489,7 +497,13 @@ export default function AdminDashboard({
             <div className="card" style={{ padding: '1.25rem', borderLeft: '4px solid #D97706' }}>
               <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', textTransform: 'uppercase' }}>{isRtl ? 'قيد الإجابة الآن' : 'In Progress'}</div>
               <div style={{ fontSize: '2rem', fontWeight: 800, color: '#D97706', margin: '0.25rem 0' }}>{inProgressStudents}</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--ink-light)' }}>{isRtl ? 'في الجلسات أو الاستقبال' : 'Active candidate sessions'}</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--ink-light)' }}>{isRtl ? 'نشط خلال آخر 45 دقيقة' : 'Active within last 45m'}</div>
+            </div>
+
+            <div className="card" style={{ padding: '1.25rem', borderLeft: '4px solid #64748B' }}>
+              <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', textTransform: 'uppercase' }}>{isRtl ? 'لم يكمل الاختبار' : 'Incomplete / Stopped'}</div>
+              <div style={{ fontSize: '2rem', fontWeight: 800, color: '#475569', margin: '0.25rem 0' }}>{abandonedStudents}</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--ink-light)' }}>{isRtl ? 'توقف أو غادر قبل الإنهاء' : 'Left before finishing'}</div>
             </div>
 
             <div className="card" style={{ padding: '1.25rem', borderLeft: '4px solid var(--gold)' }}>
@@ -585,6 +599,18 @@ export default function AdminDashboard({
                 <option value="GROUP">{isRtl ? 'جلسة جماعية (Group Broadcast)' : 'Group Broadcast'}</option>
               </select>
 
+              <select 
+                className="form-input"
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
+                style={{ width: 'auto', fontWeight: 600 }}
+              >
+                <option value="ALL">{isRtl ? 'جميع الحالات' : 'All Statuses'}</option>
+                <option value="completed">{isRtl ? 'مكتمل' : 'Completed'}</option>
+                <option value="in_progress">{isRtl ? 'قيد الإجابة' : 'In Progress'}</option>
+                <option value="abandoned">{isRtl ? 'لم يكمل الاختبار' : 'Incomplete'}</option>
+              </select>
+
               <button onClick={fetchCandidatesData} className="btn btn-outline" style={{ padding: '0.6rem 0.85rem' }}>
                 <RefreshCw size={15} className={isLoadingCandidates ? 'spin' : ''} />
               </button>
@@ -621,7 +647,10 @@ export default function AdminDashboard({
                   </thead>
                   <tbody>
                     {filteredCandidates.map(cand => {
-                      const isDone = cand.is_completed || cand.final_level;
+                      const examStatus = getPlacementExamStatus(cand, { closedSessionCodes });
+                      const isDone = examStatus === 'completed';
+                      const isAbandoned = examStatus === 'abandoned';
+                      const progressText = getPlacementProgressText(cand);
                       const placedLvl = cand.final_level || cand.current_level || cand.initial_level || 'A2';
                       const candLang = getCandidateLanguage(cand);
                       return (
@@ -678,9 +707,13 @@ export default function AdminDashboard({
                               <span style={{ color: '#059669', background: '#D1FAE5', padding: '0.2rem 0.6rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600 }}>
                                 {isRtl ? 'مكتمل ✅' : 'Completed ✅'}
                               </span>
+                            ) : isAbandoned ? (
+                              <span style={{ color: '#475569', background: '#F1F5F9', border: '1px solid #CBD5E1', padding: '0.2rem 0.6rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                                {isRtl ? `لم يكمل (${progressText}) ⏸️` : `Incomplete (${progressText}) ⏸️`}
+                              </span>
                             ) : (
-                              <span style={{ color: '#D97706', background: '#FEF3C7', padding: '0.2rem 0.6rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600 }}>
-                                {isRtl ? 'قيد الإجابة 🟢' : 'In Progress 🟢'}
+                              <span style={{ color: '#D97706', background: '#FEF3C7', padding: '0.2rem 0.6rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                                {isRtl ? `قيد الإجابة (${progressText}) 🟢` : `In Progress (${progressText}) 🟢`}
                               </span>
                             )}
                           </td>
@@ -693,6 +726,10 @@ export default function AdminDashboard({
                               >
                                 <Printer size={13} /> {isRtl ? 'الشهادة' : 'Certificate'}
                               </button>
+                            ) : isAbandoned ? (
+                              <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>
+                                {isRtl ? 'غير مكتمل' : 'Not Finished'}
+                              </span>
                             ) : (
                               <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)' }}>{isRtl ? 'في الانتظار' : 'Pending'}</span>
                             )}

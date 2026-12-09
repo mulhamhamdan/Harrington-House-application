@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Copy, Check, RefreshCw, Printer, Shield, ArrowRight, Power, Clock } from 'lucide-react';
 import { createClient } from '../../lib/supabaseClient.js';
+import { getPlacementExamStatus, getPlacementProgressText } from '../../utils/placementStatus.js';
 
 const insforgeClient = createClient();
 
@@ -69,6 +70,12 @@ export default function LiveSessionMonitor({
         .from('exam_sessions')
         .update({ status: 'CLOSED' })
         .eq('session_code', session.session_code);
+
+      await insforgeClient.database
+        .from('placement_exams')
+        .update({ status: 'abandoned', last_activity_at: new Date().toISOString() })
+        .eq('session_code', session.session_code)
+        .eq('is_completed', false);
     } catch (err) {
       console.warn('DB session close notice:', err);
     } finally {
@@ -76,8 +83,9 @@ export default function LiveSessionMonitor({
     }
   };
 
-  const activeCount = candidates.filter(c => !c.is_completed).length;
-  const completedCount = candidates.filter(c => c.is_completed).length;
+  const closedCodes = session?.status === 'CLOSED' ? new Set([session.session_code]) : null;
+  const activeCount = candidates.filter(c => getPlacementExamStatus(c, { closedSessionCodes: closedCodes }) === 'in_progress').length;
+  const completedCount = candidates.filter(c => getPlacementExamStatus(c, { closedSessionCodes: closedCodes }) === 'completed').length;
 
   return (
     <div style={{ maxWidth: '1000px', margin: '0 auto', direction: isRtl ? 'rtl' : 'ltr' }}>
@@ -243,7 +251,10 @@ export default function LiveSessionMonitor({
               </thead>
               <tbody>
                 {candidates.map((cand) => {
-                  const isFinished = cand.is_completed || cand.final_level;
+                  const examStatus = getPlacementExamStatus(cand, { closedSessionCodes: closedCodes });
+                  const isFinished = examStatus === 'completed';
+                  const isAbandoned = examStatus === 'abandoned';
+                  const progressText = getPlacementProgressText(cand);
                   return (
                     <tr key={cand.id} style={{ borderBottom: '1px solid var(--border)', transition: 'background 0.2s ease' }}>
                       <td style={{ padding: '1rem 1.5rem', fontWeight: 600, color: 'var(--navy)' }}>
@@ -272,6 +283,10 @@ export default function LiveSessionMonitor({
                           <span style={{ color: '#059669', background: '#D1FAE5', padding: '0.25rem 0.65rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600 }}>
                             {isRtl ? 'مكتمل ✅' : 'Completed ✅'}
                           </span>
+                        ) : isAbandoned ? (
+                          <span style={{ color: '#475569', background: '#F1F5F9', border: '1px solid #CBD5E1', padding: '0.25rem 0.65rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600 }}>
+                            {isRtl ? `لم يكمل (${progressText}) ⏸️` : `Incomplete (${progressText}) ⏸️`}
+                          </span>
                         ) : (
                           <span style={{ color: '#D97706', background: '#FEF3C7', padding: '0.25rem 0.65rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600 }}>
                             {isRtl ? 'قيد الإجابة 🟢' : 'In Progress 🟢'}
@@ -287,6 +302,10 @@ export default function LiveSessionMonitor({
                           >
                             <Printer size={13} /> {isRtl ? 'طباعة الشهادة' : 'Print Cert'}
                           </button>
+                        ) : isAbandoned ? (
+                          <span style={{ fontSize: '0.75rem', color: '#64748B', fontStyle: 'italic' }}>
+                            {isRtl ? 'غير مكتمل' : 'Not Finished'}
+                          </span>
                         ) : (
                           <span style={{ fontSize: '0.75rem', color: 'var(--ink-light)', fontStyle: 'italic' }}>
                             {isRtl ? 'في الانتظار' : 'Pending'}

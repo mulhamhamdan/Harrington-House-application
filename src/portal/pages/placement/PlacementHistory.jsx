@@ -19,6 +19,7 @@ import {
   ArrowRight, ArrowLeft, Check, Sparkles, CreditCard, ChevronRight
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { getPlacementExamStatus, getPlacementProgressText } from '../../../utils/placementStatus';
 
 const LANG_MAP = {
   english: { ar: 'الإنجليزية', en: 'English', fr: 'Anglais' },
@@ -58,6 +59,7 @@ const PLACEMENT_I18N = {
     colAction: 'التوجيه والتسجيل',
     statusCompleted: 'مكتمل',
     statusInProgress: 'جارٍ',
+    statusAbandoned: 'لم يكمل',
     btnGuideCourse: 'توجيه للكورس المناسب',
     prevPage: 'السابق',
     nextPage: 'التالي',
@@ -124,6 +126,7 @@ const PLACEMENT_I18N = {
     colAction: 'Guidance & Enrollment',
     statusCompleted: 'Completed',
     statusInProgress: 'In Progress',
+    statusAbandoned: 'Incomplete',
     btnGuideCourse: 'Guide to Suitable Course',
     prevPage: 'Previous',
     nextPage: 'Next',
@@ -190,6 +193,7 @@ const PLACEMENT_I18N = {
     colAction: 'Orientation & Inscription',
     statusCompleted: 'Terminé',
     statusInProgress: 'En cours',
+    statusAbandoned: 'Non terminé',
     btnGuideCourse: 'Orienter vers le cours adapté',
     prevPage: 'Précédent',
     nextPage: 'Suivant',
@@ -653,10 +657,29 @@ export default function PlacementHistory() {
                         {exam.certificate_code || '—'}
                       </td>
                       <td style={{ padding: '0.9rem 1rem' }}>
-                        {exam.is_completed
-                          ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#16a34a', fontSize: '0.8rem', fontWeight: 600 }}><CheckCircle size={13} /> {tr.statusCompleted}</span>
-                          : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#d97706', fontSize: '0.8rem', fontWeight: 600 }}><Clock size={13} /> {tr.statusInProgress}</span>
-                        }
+                        {(() => {
+                          const examStatus = getPlacementExamStatus(exam);
+                          const progressText = getPlacementProgressText(exam);
+                          if (examStatus === 'completed') {
+                            return (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#16a34a', fontSize: '0.8rem', fontWeight: 600 }}>
+                                <CheckCircle size={13} /> {tr.statusCompleted}
+                              </span>
+                            );
+                          }
+                          if (examStatus === 'abandoned') {
+                            return (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#64748b', fontSize: '0.8rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                                <Clock size={13} /> {tr.statusAbandoned} ({progressText})
+                              </span>
+                            );
+                          }
+                          return (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#d97706', fontSize: '0.8rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                              <Clock size={13} /> {tr.statusInProgress} ({progressText})
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td style={{ padding: '0.9rem 1rem', color: 'var(--ink-light)', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
                         {new Date(exam.created_at).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' })}

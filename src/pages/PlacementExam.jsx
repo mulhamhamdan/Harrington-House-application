@@ -9,7 +9,7 @@ import LiveSessionMonitor from '../components/placement/LiveSessionMonitor';
 import StudentSessionJoin from '../components/placement/StudentSessionJoin';
 import AdminDashboard from '../components/placement/AdminDashboard';
 import { Users, UserCheck, PlusCircle, KeyRound, Award, Shield, ArrowLeft, Globe } from 'lucide-react';
-import { createClient } from '../lib/supabaseClient.js';
+import { createClient, SUPABASE_URL, SUPABASE_ANON_KEY } from '../lib/supabaseClient.js';
 import { sanitizePhoneInput } from '../utils/phoneInput.js';
 
 const insforgeClient = createClient();
@@ -67,6 +67,49 @@ export default function PlacementExam({ onNavigateEnrol }) {
       setViewMode('STUDENT_JOIN');
     }
   }, []);
+
+  // Keep last_activity_at fresh (heartbeat every 60s) and mark abandoned if user leaves mid-test
+  useEffect(() => {
+    if (viewMode !== 'TESTING' || !candidateDbId) return;
+
+    const heartbeatId = setInterval(() => {
+      if (!candidateDbIdRef.current) return;
+      insforgeClient.database
+        .from('placement_exams')
+        .update({ last_activity_at: new Date().toISOString() })
+        .eq('id', candidateDbIdRef.current)
+        .eq('is_completed', false)
+        .then(() => {})
+        .catch(() => {});
+    }, 60000);
+
+    const handlePageHide = () => {
+      const id = candidateDbIdRef.current;
+      if (!id) return;
+      try {
+        fetch(`${SUPABASE_URL}/rest/v1/placement_exams?id=eq.${encodeURIComponent(id)}&is_completed=eq.false`, {
+          method: 'PATCH',
+          keepalive: true,
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal',
+          },
+          body: JSON.stringify({
+            status: 'abandoned',
+            last_activity_at: new Date().toISOString(),
+          }),
+        }).catch(() => {});
+      } catch (_) {}
+    };
+
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      clearInterval(heartbeatId);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [viewMode, candidateDbId]);
 
   // Staff creates a new Group Exam Session
   const handleCreateGroupSession = async (e) => {
@@ -130,7 +173,9 @@ export default function PlacementExam({ onNavigateEnrol }) {
           subject_language: studentData.subjectLanguage || 'english',
           current_level: studentData.initialLevel || 'A2',
           current_question_index: 0,
-          is_completed: false
+          is_completed: false,
+          status: 'in_progress',
+          last_activity_at: new Date().toISOString()
         }])
         .select()
         .single();
@@ -167,7 +212,9 @@ export default function PlacementExam({ onNavigateEnrol }) {
           subject_language: subjectLanguage || candidateForm.subjectLanguage || 'english',
           current_level: candidateForm.initialLevel,
           current_question_index: 0,
-          is_completed: false
+          is_completed: false,
+          status: 'in_progress',
+          last_activity_at: new Date().toISOString()
         }])
         .select()
         .single();
@@ -206,7 +253,8 @@ export default function PlacementExam({ onNavigateEnrol }) {
             .update({
               current_level: evaluation.nextLevel,
               current_question_index: 0,
-              attempts_history: updatedHistory
+              attempts_history: updatedHistory,
+              last_activity_at: new Date().toISOString()
             })
             .eq('id', candidateDbIdRef.current);
         } catch (err) {
@@ -245,7 +293,8 @@ export default function PlacementExam({ onNavigateEnrol }) {
                 attempts_history: updatedHistory,
                 certificate_code: certCode,
                 is_completed: true,
-                status: 'completed'
+                status: 'completed',
+                last_activity_at: new Date().toISOString()
               })
               .eq('id', candidateDbIdRef.current);
             
@@ -270,7 +319,8 @@ export default function PlacementExam({ onNavigateEnrol }) {
                 attempts_history: updatedHistory,
                 certificate_code: certCode,
                 is_completed: true,
-                status: 'completed'
+                status: 'completed',
+                last_activity_at: new Date().toISOString()
               }])
               .select()
               .single();
@@ -579,15 +629,17 @@ export default function PlacementExam({ onNavigateEnrol }) {
                   questions={currentQuestions}
                   onAttemptComplete={handleAttemptComplete}
                   onQuestionChange={async (newIndex) => {
-                    if (candidateDbId) {
+                    const activeId = candidateDbIdRef.current;
+                    if (activeId) {
                       try {
                         await insforgeClient.database
                           .from('placement_exams')
                           .update({
                             current_question_index: newIndex,
-                            current_level: activeLevel
+                            current_level: activeLevel,
+                            last_activity_at: new Date().toISOString()
                           })
-                          .eq('id', candidateDbId);
+                          .eq('id', activeId);
                       } catch (err) {
                         console.warn('Live progress update notice:', err);
                       }
