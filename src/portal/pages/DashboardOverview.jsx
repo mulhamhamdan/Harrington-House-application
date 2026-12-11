@@ -12,6 +12,7 @@ import {
   Users, GraduationCap, DollarSign, ClipboardList, TrendingUp,
   CheckCircle, Clock, UserPlus, BookOpen, BookMarked, CalendarDays,
 } from 'lucide-react';
+import { getPlacementExamStatus, getPlacementProgressText } from '../../utils/placementStatus';
 
 function StatCard({ icon: Icon, label, value, sub, color = '#c4952a', trend, isRtl, language }) {
   return (
@@ -414,7 +415,12 @@ export default function DashboardOverview() {
                     {language === 'en' ? 'No exam records yet' : language === 'fr' ? 'Aucun examen enregistré' : 'لا توجد بيانات بعد'}
                   </td>
                 </tr>
-              ) : recentExams.map((exam, i) => (
+              ) : recentExams.map((exam, i) => {
+                const examStatus = getPlacementExamStatus(exam);
+                const progressText = getPlacementProgressText(exam);
+                const isCompleted = examStatus === 'completed';
+                const isAbandoned = examStatus === 'abandoned';
+                return (
                 <tr key={i} style={{ borderBottom: '1px solid var(--border)', transition: 'background 0.15s' }}
                   onMouseEnter={e => e.currentTarget.style.background = 'var(--cream)'}
                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
@@ -425,19 +431,23 @@ export default function DashboardOverview() {
                   </td>
                   <td style={{ padding: '0.85rem 1rem' }}>
                     <span style={{ background: 'var(--cream)', border: '1px solid var(--border)', color: 'var(--gold)', padding: '2px 10px', borderRadius: 100, fontWeight: 700, fontSize: '0.8rem' }}>
-                      {exam.final_level || '—'}
+                      {isCompleted ? (exam.final_level || '—') : '—'}
                     </span>
                   </td>
                   <td style={{ padding: '0.85rem 1rem', color: 'var(--ink)', fontFamily: 'monospace', fontWeight: 600 }}>
-                    {exam.score != null ? `${exam.score}/${exam.total_questions || '?'}` : '—'}
+                    {isCompleted && exam.score != null ? `${exam.score}/${exam.total_questions || '?'}` : '—'}
                   </td>
                   <td style={{ padding: '0.85rem 1rem' }}>
-                    {exam.is_completed
+                    {isCompleted
                       ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#4ade80', fontSize: '0.8rem' }}>
                           <CheckCircle size={13} /> {language === 'en' ? 'Completed' : language === 'fr' ? 'Terminé' : 'مكتمل'}
                         </span>
-                      : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#fbbf24', fontSize: '0.8rem' }}>
-                          <Clock size={13} /> {language === 'en' ? 'In Progress' : language === 'fr' ? 'En cours' : 'جارٍ'}
+                      : isAbandoned
+                      ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#64748b', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                          <Clock size={13} /> {language === 'en' ? `Incomplete (${progressText})` : language === 'fr' ? `Non terminé (${progressText})` : `لم يكمل (${progressText})`}
+                        </span>
+                      : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#fbbf24', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                          <Clock size={13} /> {language === 'en' ? `In Progress (${progressText})` : language === 'fr' ? `En cours (${progressText})` : `جارٍ (${progressText})`}
                         </span>
                     }
                   </td>
@@ -445,7 +455,8 @@ export default function DashboardOverview() {
                     {new Date(exam.created_at).toLocaleDateString(language === 'ar' ? 'ar-DZ' : language === 'fr' ? 'fr-FR' : 'en-US', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

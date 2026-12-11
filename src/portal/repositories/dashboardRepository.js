@@ -46,7 +46,7 @@ export async function fetchAdminDashboardStats(fetchPayments) {
       ? portalClient.database.from('academy_payments').select('amount_paid')
       : Promise.resolve({ data: [] }),
     portalClient.database.from('placement_exams')
-      .select('student_name, subject_language, final_level, score, total_questions, created_at, is_completed')
+      .select('student_name, subject_language, final_level, score, total_questions, created_at, is_completed, status, last_activity_at, current_question_index, session_code')
       .order('created_at', { ascending: false })
       .limit(5),
   ]);
